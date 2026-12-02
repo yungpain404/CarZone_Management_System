@@ -28,7 +28,7 @@ public class HoaDon {
 	private Date thoiGianThanhToan;
 	private String maGiaoDich;
 
-	// ---- Thuộc tính suy diễn: đọc từ view, không có setter ----
+	// ---- Các số tiền đã lưu trong bảng HoaDon (tầng Business tính toán từ V8) ----
 	private double tongTienDichVu;
 	private double tongTienLinhKien;
 	private double tienGiam;
@@ -87,7 +87,9 @@ public class HoaDon {
 		return khuyenMai;
 	}
 	public void setKhuyenMai(KhuyenMai khuyenMai) {
-		if (khuyenMai != null && !khuyenMai.conHieuLucTai(ngayLap)) {
+		if (khuyenMai != null && ngayLap != null
+				&& khuyenMai.getNgayBatDau() != null && khuyenMai.getNgayKetThuc() != null
+				&& !khuyenMai.conHieuLucTai(ngayLap)) {
 			throw new IllegalArgumentException("Khuyến mãi không còn hiệu lực áp dụng.");
 		}
 		this.khuyenMai = khuyenMai;
@@ -97,7 +99,8 @@ public class HoaDon {
 	}
 	public void setNgayLap(Date ngayLap) {
 		if (ngayLap == null || ngayLap.after(new Date())) throw new IllegalArgumentException("Ngày lập hóa đơn không hợp lệ.");
-		if (khuyenMai != null && !khuyenMai.conHieuLucTai(ngayLap)) {
+		if (khuyenMai != null && khuyenMai.getNgayBatDau() != null && khuyenMai.getNgayKetThuc() != null
+				&& !khuyenMai.conHieuLucTai(ngayLap)) {
 			throw new IllegalArgumentException("Khuyến mãi không còn hiệu lực áp dụng.");
 		}
 		this.ngayLap = ngayLap;
@@ -150,39 +153,42 @@ public class HoaDon {
 		this.maGiaoDich = coMa ? maGiaoDich : null;
 	}
 
-	// ---- Chỉ getter (thuộc tính suy diễn từ view vw_HoaDon_TongTien) ----
 	public double getTongTienDichVu() {
 		return tongTienDichVu;
 	}
+	public void setTongTienDichVu(double tongTienDichVu) {
+		if (!Double.isFinite(tongTienDichVu) || tongTienDichVu < 0) throw new IllegalArgumentException("Tổng tiền dịch vụ không hợp lệ.");
+		this.tongTienDichVu = tongTienDichVu;
+	}
 	public double getTongTienLinhKien() {
 		return tongTienLinhKien;
+	}
+	public void setTongTienLinhKien(double tongTienLinhKien) {
+		if (!Double.isFinite(tongTienLinhKien) || tongTienLinhKien < 0) throw new IllegalArgumentException("Tổng tiền linh kiện không hợp lệ.");
+		this.tongTienLinhKien = tongTienLinhKien;
 	}
 	/** Số tiền được giảm bởi khuyến mãi (0 nếu không có khuyến mãi). */
 	public double getTienGiam() {
 		return tienGiam;
 	}
+	public void setTienGiam(double tienGiam) {
+		if (!Double.isFinite(tienGiam) || tienGiam < 0) throw new IllegalArgumentException("Tiền giảm giá không hợp lệ.");
+		this.tienGiam = tienGiam;
+	}
 	public double getThue() {
 		return thue;
+	}
+	public void setThue(double thue) {
+		if (!Double.isFinite(thue) || thue < 0) throw new IllegalArgumentException("Thuế không hợp lệ.");
+		this.thue = thue;
 	}
 	public double getTongThanhToan() {
 		return tongThanhToan;
 	}
-
-	// ── Raw setters dùng trong DAO khi đọc từ CSDL / view ──
-	public void setMaHoaDonRaw(String maHoaDon) { this.maHoaDon = maHoaDon; }
-	public void setPhieuSuaChuaRaw(PhieuTiepNhanSuaChua phieuSuaChua) { this.phieuSuaChua = phieuSuaChua; }
-	public void setNhanVienRaw(NhanVien nhanVien) { this.nhanVien = nhanVien; }
-	public void setKhuyenMaiRaw(KhuyenMai khuyenMai) { this.khuyenMai = khuyenMai; }
-	public void setNgayLapRaw(Date ngayLap) { this.ngayLap = ngayLap; }
-	public void setPhuongThucTTRaw(PhuongThucThanhToan phuongThucTT) { this.phuongThucTT = phuongThucTT; }
-	public void setTrangThaiThanhToanRaw(TrangThaiThanhToan trangThaiThanhToan) { this.trangThaiThanhToan = trangThaiThanhToan; }
-	public void setThoiGianThanhToanRaw(Date thoiGianThanhToan) { this.thoiGianThanhToan = thoiGianThanhToan; }
-	public void setMaGiaoDichRaw(String maGiaoDich) { this.maGiaoDich = maGiaoDich; }
-	public void setTongTienDichVuRaw(double tongTienDichVu) { this.tongTienDichVu = tongTienDichVu; }
-	public void setTongTienLinhKienRaw(double tongTienLinhKien) { this.tongTienLinhKien = tongTienLinhKien; }
-	public void setTienGiamRaw(double tienGiam) { this.tienGiam = tienGiam; }
-	public void setThueRaw(double thue) { this.thue = thue; }
-	public void setTongThanhToanRaw(double tongThanhToan) { this.tongThanhToan = tongThanhToan; }
+	public void setTongThanhToan(double tongThanhToan) {
+		if (!Double.isFinite(tongThanhToan) || tongThanhToan < 0) throw new IllegalArgumentException("Tổng thanh toán không hợp lệ.");
+		this.tongThanhToan = tongThanhToan;
+	}
 
 	@Override public int hashCode() {
 		return Objects.hash(maHoaDon);

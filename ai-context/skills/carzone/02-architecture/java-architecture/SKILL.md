@@ -40,7 +40,7 @@ session <- business / ui (đọc phiên)
 - Mỗi bảng/nhóm nghiệp vụ là MỘT class duy nhất `<Entity>DAO` (đã bỏ interface và `dao.impl`).
 - JDBC thuần, `PreparedStatement`, `CallableStatement`.
 - `try-with-resources`.
-- Mapping ResultSet, dùng raw setter cho dữ liệu DB; trả về Entity hoặc DTO độc lập trong `src/dto/`.
+- Mapping ResultSet qua setter chuẩn (đúng thứ tự phụ thuộc và đủ cột quan hệ); trả về Entity hoặc DTO độc lập trong `src/dto/`.
 - Gọi procedure khi DB đã có.
 - Không giữ inner DTO công khai trong DAO.
 
@@ -50,8 +50,8 @@ session <- business / ui (đọc phiên)
 
 ### `entity`
 
-- POJO, validation trong setter thường.
-- Raw setter cho DAO.
+- POJO thuần chỉ có `get`/`set`, giữ nguyên validation trong setter thường.
+- Không có `setXxxRaw` hay `setMatKhauHash`.
 - Không annotation JPA.
 - Không gọi DB.
 

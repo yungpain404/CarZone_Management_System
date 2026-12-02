@@ -128,17 +128,17 @@ public class TaoPhieuDoiTraBusiness {
             throw new IllegalArgumentException("Vui lòng chọn ít nhất một hạng mục đổi trả.");
         }
 
-        // Tái kiểm tra điều kiện đổi trả
-        timHoaDonDuDieuKienDoiTra(hoaDon.getMaHoaDon());
+        // Tái kiểm tra điều kiện đổi trả và lấy hóa đơn đầy đủ (có ngayLap & trangThaiThanhToan)
+        HoaDon hdDayDu = timHoaDonDuDieuKienDoiTra(hoaDon.getMaHoaDon());
 
         NhanVien nhanVien = UserSession.getInstance().getNhanVien();
 
         PhieuDoiTra pdt = new PhieuDoiTra();
-        pdt.setHoaDonRaw(hoaDon);
-        pdt.setNhanVienRaw(nhanVien);
-        pdt.setNgayLapRaw(new Date());
-        pdt.setLyDoDoiTraRaw(lyDo.trim());
-        pdt.setSoTienHoanTraRaw(tinhTienHoanTra(dsChiTiet));
+        pdt.setHoaDon(hdDayDu);
+        pdt.setNhanVien(nhanVien);
+        pdt.setNgayLap(new Date());
+        pdt.setLyDoDoiTra(lyDo.trim());
+        pdt.setSoTienHoanTra(tinhTienHoanTra(dsChiTiet));
 
         String maPhieuDT = phieuDoiTraDao.lapPhieuDoiTra(pdt, dsChiTiet);
         if (maPhieuDT == null || maPhieuDT.isBlank()) {

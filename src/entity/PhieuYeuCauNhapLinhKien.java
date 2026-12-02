@@ -102,20 +102,17 @@ public class PhieuYeuCauNhapLinhKien {
         if (soLuongNhapThucTe != null && soLuongNhapThucTe <= 0) throw new IllegalArgumentException("Số lượng thực nhận phải lớn hơn 0.");
         this.soLuongNhapThucTe = soLuongNhapThucTe;
     }
-    public void setSoLuongNhapThucTeRaw(Integer soLuongNhapThucTe) {
-        this.soLuongNhapThucTe = soLuongNhapThucTe;
-    }
     public TrangThaiYeuCau getTrangThai() {
     	return trangThai;
     }
     public void setTrangThai(TrangThaiYeuCau trangThai) {
         if (trangThai == null) throw new IllegalArgumentException("Trạng thái yêu cầu không được để trống.");
-        boolean hopLe = this.trangThai == null
-                ? trangThai == TrangThaiYeuCau.CHO_DUYET
-                : this.trangThai == TrangThaiYeuCau.CHO_DUYET
+        if (this.trangThai != null) {
+            boolean hopLe = this.trangThai == TrangThaiYeuCau.CHO_DUYET
                     ? trangThai == TrangThaiYeuCau.DA_DUYET || trangThai == TrangThaiYeuCau.TU_CHOI
                     : this.trangThai == TrangThaiYeuCau.DA_DUYET && trangThai == TrangThaiYeuCau.DA_NHAP_KHO;
-        if (!hopLe) throw new IllegalArgumentException("Chuyển trạng thái yêu cầu không hợp lệ.");
+            if (!hopLe) throw new IllegalArgumentException("Chuyển trạng thái yêu cầu không hợp lệ.");
+        }
     	this.trangThai = trangThai;
     }
     public String getGhiChu() {

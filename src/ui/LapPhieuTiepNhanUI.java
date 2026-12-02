@@ -957,12 +957,11 @@ public class LapPhieuTiepNhanUI extends JPanel {
             }
 
             ChiTietDichVu ctMoi = new ChiTietDichVu();
-            ctMoi.setSttRaw(modalDsChiTietDV.size() + 1);
-            ctMoi.setDichVuRaw(dv);
-            ctMoi.setSoLuongRaw((int) spnSoLuongDV.getValue());
-            ctMoi.setDonGiaThucHienRaw(dv.getDonGia());
+            ctMoi.setDichVu(dv);
+            ctMoi.setSoLuong((int) spnSoLuongDV.getValue());
+            ctMoi.setDonGiaThucHien(dv.getDonGia());
             String gh = txtGhiChuDV.getText().trim();
-            ctMoi.setGhiChuRaw(gh.isEmpty() ? null : gh);
+            ctMoi.setGhiChu(gh.isEmpty() ? null : gh);
             modalDsChiTietDV.add(ctMoi);
 
             capNhatBangDVModal();
@@ -977,9 +976,6 @@ public class LapPhieuTiepNhanUI extends JPanel {
                 return;
             }
             modalDsChiTietDV.remove(row);
-            for (int i = 0; i < modalDsChiTietDV.size(); i++) {
-                modalDsChiTietDV.get(i).setSttRaw(i + 1);
-            }
             capNhatBangDVModal();
         }
 

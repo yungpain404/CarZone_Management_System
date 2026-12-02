@@ -1247,20 +1247,20 @@ public class TaoPhieuDoiTraUI extends JPanel {
             }
 
             ChiTietDoiTra ctMoi = new ChiTietDoiTra();
-            ctMoi.setSttRaw(dsChiTietDoiTra.size() + 1);
-            ctMoi.setMaPhieuRaw(hoaDonDangChon.getPhieuSuaChua().getMaPhieu());
+            ctMoi.setStt(dsChiTietDoiTra.size() + 1);
+            ctMoi.setMaPhieu(hoaDonDangChon.getPhieuSuaChua().getMaPhieu());
             if (item.isDichVu) {
-                ctMoi.setMaDVRaw(item.ma);
-                ctMoi.setMaLKRaw(null);
+                ctMoi.setMaDV(item.ma);
+                ctMoi.setMaLK(null);
             } else {
-                ctMoi.setMaLKRaw(item.ma);
-                ctMoi.setMaDVRaw(null);
+                ctMoi.setMaLK(item.ma);
+                ctMoi.setMaDV(null);
             }
-            ctMoi.setTenHangMucRaw(item.ten);
-            ctMoi.setDonViTinhRaw(item.donViTinh);
-            ctMoi.setSoLuongRaw(sl);
-            ctMoi.setDonGiaRaw(item.donGia);
-            ctMoi.setHuongXuLyRaw(huongXuLy);
+            ctMoi.setTenHangMuc(item.ten);
+            ctMoi.setDonViTinh(item.donViTinh);
+            ctMoi.setSoLuong(sl);
+            ctMoi.setDonGia(item.donGia);
+            ctMoi.setHuongXuLy(huongXuLy);
 
             dsChiTietDoiTra.add(ctMoi);
             capNhatBangDoiTra();
@@ -1275,7 +1275,7 @@ public class TaoPhieuDoiTraUI extends JPanel {
             }
             dsChiTietDoiTra.remove(row);
             for (int i = 0; i < dsChiTietDoiTra.size(); i++) {
-                dsChiTietDoiTra.get(i).setSttRaw(i + 1);
+                dsChiTietDoiTra.get(i).setStt(i + 1);
             }
             capNhatBangDoiTra();
             onChonHangMuc();

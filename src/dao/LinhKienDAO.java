@@ -128,9 +128,9 @@ public class LinhKienDAO {
 
     private static LinhKien mapRow(ResultSet rs) throws SQLException {
         LinhKien lk = new LinhKien();
-        lk.setMaLKRaw(rs.getString("maLK")); lk.setTenLKRaw(rs.getString("tenLK"));
-        lk.setDonGiaRaw(rs.getDouble("donGia")); lk.setDonViTinhRaw(rs.getString("donViTinh"));
-        lk.setSoLuongTonRaw(rs.getInt("soLuongTon")); lk.setDangKinhDoanhRaw(rs.getBoolean("dangKinhDoanh"));
+        lk.setMaLK(rs.getString("maLK")); lk.setTenLK(rs.getString("tenLK"));
+        lk.setDonGia(rs.getDouble("donGia")); lk.setDonViTinh(rs.getString("donViTinh"));
+        lk.setSoLuongTon(rs.getInt("soLuongTon")); lk.setDangKinhDoanh(rs.getBoolean("dangKinhDoanh"));
         return lk;
     }
 

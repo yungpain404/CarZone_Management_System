@@ -720,16 +720,21 @@ public class QuanLyKhachHangVaXeUI extends JPanel {
             }
 
             KhachHang kh = khachHangCu != null ? khachHangCu : new KhachHang();
-            kh.setHoTenRaw(hoTen);
-            kh.setSoDienThoaiRaw(sdt);
-            kh.setCCCDRaw(cccd.isEmpty() ? null : cccd);
-            kh.setGhiChuRaw(ghiChu.isEmpty() ? null : ghiChu);
-            if (khachHangCu != null) {
-                kh.setThanhVienThanThietRaw(khachHangCu.isThanhVienThanThiet());
-                kh.setDiemTichLuyRaw(khachHangCu.getDiemTichLuy());
-            } else {
-                kh.setThanhVienThanThietRaw(false);
-                kh.setDiemTichLuyRaw(0.0);
+            try {
+                kh.setHoTen(hoTen);
+                kh.setSoDienThoai(sdt);
+                kh.setCCCD(cccd.isEmpty() ? null : cccd);
+                kh.setGhiChu(ghiChu.isEmpty() ? null : ghiChu);
+                if (khachHangCu != null) {
+                    kh.setThanhVienThanThiet(khachHangCu.isThanhVienThanThiet());
+                    kh.setDiemTichLuy(khachHangCu.getDiemTichLuy());
+                } else {
+                    kh.setThanhVienThanThiet(false);
+                    kh.setDiemTichLuy(0.0);
+                }
+            } catch (IllegalArgumentException ex) {
+                lblErr.setText(ex.getMessage());
+                return;
             }
 
             btnLuu.setEnabled(false);
@@ -961,13 +966,18 @@ public class QuanLyKhachHangVaXeUI extends JPanel {
             }
 
             Xe xe = xeCu != null ? xeCu : new Xe();
-            xe.setBienSoXeRaw(bienSo);
-            xe.setHangXeRaw(hangXe);
-            xe.setModelRaw(model);
-            xe.setMauSacRaw(mauSac.isEmpty() ? null : mauSac);
-            xe.setNamSanXuatRaw(namSX);
-            xe.setSoKmHienTaiRaw(soKm);
-            xe.setChuXeRaw(chuXe);
+            try {
+                xe.setBienSoXe(bienSo);
+                xe.setHangXe(hangXe);
+                xe.setModel(model);
+                xe.setMauSac(mauSac.isEmpty() ? null : mauSac);
+                xe.setNamSanXuat(namSX);
+                xe.setSoKmHienTai(soKm);
+                xe.setChuXe(chuXe);
+            } catch (IllegalArgumentException ex) {
+                lblErr.setText(ex.getMessage());
+                return;
+            }
 
             btnLuu.setEnabled(false);
             btnLuu.setText("Đang lưu...");

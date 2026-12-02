@@ -132,12 +132,12 @@ public class DichVuDAO {
 
     private static DichVu mapRow(ResultSet rs) throws SQLException {
         DichVu dv = new DichVu();
-        dv.setMaDVRaw(rs.getString("maDV"));
-        dv.setTenDVRaw(rs.getString("tenDV"));
-        dv.setDonGiaRaw(rs.getDouble("donGia"));
-        dv.setDonViTinhRaw(rs.getString("donViTinh"));
-        dv.setMoTaRaw(rs.getString("moTa"));
-        dv.setDangCungCapRaw(rs.getBoolean("dangCungCap"));
+        dv.setMaDV(rs.getString("maDV"));
+        dv.setTenDV(rs.getString("tenDV"));
+        dv.setDonGia(rs.getDouble("donGia"));
+        dv.setDonViTinh(rs.getString("donViTinh"));
+        dv.setMoTa(rs.getString("moTa"));
+        dv.setDangCungCap(rs.getBoolean("dangCungCap"));
         return dv;
     }
 

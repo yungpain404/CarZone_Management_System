@@ -56,20 +56,27 @@ public class ChiTietDoiTra {
         if (stt <= 0 || stt > Short.MAX_VALUE) throw new IllegalArgumentException("Số thứ tự dòng đổi trả không hợp lệ.");
     	this.stt = stt;
     }
-    public void setSttRaw(int stt) { this.stt = stt; }
     public String getMaPhieu() {
     	return maPhieu;
+    }
+    public void setMaPhieu(String maPhieu) {
+        if (maPhieu == null || maPhieu.isBlank()) throw new IllegalArgumentException("Mã phiếu sửa chữa gốc không được để trống.");
+        this.maPhieu = maPhieu;
     }
     public String getMaDV() {
     	return maDV;
     }
+    public void setMaDV(String maDV) {
+        if (maDV != null && maDV.isBlank()) throw new IllegalArgumentException("Mã dịch vụ không hợp lệ.");
+        this.maDV = maDV;
+    }
     public String getMaLK() {
     	return maLK;
     }
-
-    public void setMaPhieuRaw(String maPhieu) { this.maPhieu = maPhieu; }
-    public void setMaDVRaw(String maDV) { this.maDV = maDV; }
-    public void setMaLKRaw(String maLK) { this.maLK = maLK; }
+    public void setMaLK(String maLK) {
+        if (maLK != null && maLK.isBlank()) throw new IllegalArgumentException("Mã linh kiện không hợp lệ.");
+        this.maLK = maLK;
+    }
 
     public String getTenHangMuc() {
         return tenHangMuc;
@@ -108,7 +115,6 @@ public class ChiTietDoiTra {
         if (soLuong <= 0) throw new IllegalArgumentException("Số lượng đổi trả phải lớn hơn 0.");
     	this.soLuong = soLuong;
     }
-    public void setSoLuongRaw(int soLuong) { this.soLuong = soLuong; }
     public double getDonGia() {
     	return donGia;
     }
@@ -116,7 +122,6 @@ public class ChiTietDoiTra {
         if (!Double.isFinite(donGia) || donGia < 0) throw new IllegalArgumentException("Đơn giá không hợp lệ.");
     	this.donGia = donGia;
     }
-    public void setDonGiaRaw(double donGia) { this.donGia = donGia; }
     public HuongXuLyDoiTra getHuongXuLy() {
     	return huongXuLy;
     }
@@ -124,16 +129,11 @@ public class ChiTietDoiTra {
         if (huongXuLy == null) throw new IllegalArgumentException("Hướng xử lý đổi trả không hợp lệ.");
     	this.huongXuLy = huongXuLy;
     }
-    public void setHuongXuLyRaw(HuongXuLyDoiTra huongXuLy) { this.huongXuLy = huongXuLy; }
 
     /** Thuộc tính suy diễn: chỉ tính tiền khi hoàn tiền (trùng cột tính toán thanhTien trong DB). */
     public double getThanhTien() {
         return huongXuLy == HuongXuLyDoiTra.HOAN_TIEN ? soLuong * donGia : 0;
     }
-
-    // ── Raw setters dùng trong DAO khi map từ ResultSet ───────────────────────
-    public void setTenHangMucRaw(String ten) { this.tenHangMuc = ten; }
-    public void setDonViTinhRaw(String dvt) { this.donViTinh = dvt; }
 
     @Override public int hashCode() {
     	return Objects.hash(phieuDT != null ? phieuDT.getMaPhieuDT() : null, stt);

@@ -244,10 +244,10 @@ public class PhieuYeuCauNhapLinhKienDAO {
 
     private static PhieuYeuCauNhapLinhKien mapRow(ResultSet rs) throws SQLException {
         LinhKien lk = new LinhKien();
-        lk.setMaLKRaw(rs.getString("maLK"));
-        lk.setTenLKRaw(rs.getString("tenLK"));
-        lk.setDonViTinhRaw(rs.getString("donViTinh"));
-        lk.setSoLuongTonRaw(rs.getInt("soLuongTon"));
+        lk.setMaLK(rs.getString("maLK"));
+        lk.setTenLK(rs.getString("tenLK"));
+        lk.setDonViTinh(rs.getString("donViTinh"));
+        lk.setSoLuongTon(rs.getInt("soLuongTon"));
 
         NhanVien nguoiLap = nhanVien(rs.getString("maNVLap"), rs.getNString("tenNVLap"), VaiTro.KY_THUAT_VIEN);
         PhieuYeuCauNhapLinhKien item = new PhieuYeuCauNhapLinhKien();
@@ -258,12 +258,10 @@ public class PhieuYeuCauNhapLinhKienDAO {
         item.setNgayTao(ngayTao == null ? null : new Date(ngayTao.getTime()));
         item.setSoLuongYeuCau(rs.getInt("soLuongYeuCau"));
         int actualQuantity = rs.getInt("soLuongNhapThucTe");
-        if (!rs.wasNull()) item.setSoLuongNhapThucTeRaw(actualQuantity);
+        if (!rs.wasNull()) item.setSoLuongNhapThucTe(actualQuantity);
         item.setGhiChu(rs.getNString("ghiChu"));
         TrangThaiYeuCau state = TrangThaiYeuCau.valueOf(rs.getString("trangThai"));
-        item.setTrangThai(TrangThaiYeuCau.CHO_DUYET);
-        if (state == TrangThaiYeuCau.DA_NHAP_KHO) item.setTrangThai(TrangThaiYeuCau.DA_DUYET);
-        if (state != TrangThaiYeuCau.CHO_DUYET) item.setTrangThai(state);
+        item.setTrangThai(state);
         String maXuLy = rs.getString("maNVXuLy");
         if (maXuLy != null) {
             item.setNhanVienXuLy(nhanVien(maXuLy, rs.getNString("tenNVXuLy"), VaiTro.CHU_CUA_HANG));
@@ -276,9 +274,9 @@ public class PhieuYeuCauNhapLinhKienDAO {
 
     private static NhanVien nhanVien(String maNV, String hoTen, VaiTro vaiTro) {
         NhanVien nv = new NhanVien();
-        nv.setMaNVRaw(maNV);
-        nv.setHoTenRaw(hoTen);
-        nv.setVaiTroRaw(vaiTro);
+        nv.setMaNV(maNV);
+        nv.setHoTen(hoTen);
+        nv.setVaiTro(vaiTro);
         return nv;
     }
 }

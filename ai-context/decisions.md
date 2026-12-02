@@ -50,7 +50,10 @@ Mục đích là tránh hai bên làm trùng hoặc mâu thuẫn:
   + `vw_DoanhThuTheoNgay` chỉ `SUM`/`GROUP BY` theo ngày trên các số tiền tổng đã được `business` tính và lưu sẵn trong `HoaDon`/`PhieuDoiTra` (không còn công thức thuế/khuyến mãi trong DB).
   + `vw_PhieuSuaChua_TongTien` và `vw_LichSuSuaChua` chỉ `SUM(thanhTien)` chi tiết dịch vụ/linh kiện của phiếu sửa chữa để phục vụ tra cứu/hiển thị danh sách (cùng mục đích với cột `thanhTien` `PERSISTED` cấp dòng trên `ChiTietDichVu`, `ChiTietLinhKien`, `ChiTietDoiTra`).
   + Giữ các phép tổng hợp SQL thuần (`SUM`/`COUNT`/`GROUP BY`) ở DB cho báo cáo và tra cứu giúp tránh tải hàng loạt dòng chi tiết lên Java chỉ để cộng, trong khi toàn bộ **luật nghiệp vụ** (thuế suất 1,5%/7%/4,5%, điều kiện áp khuyến mãi, quy tắc tính hoàn tiền) vẫn nằm hoàn toàn tại tầng `business`.
-- Entity bổ sung raw setters (`setXxxRaw(...)`) để DAO gán dữ liệu từ `ResultSet` mà không bị chạy lại validation.
+- Từ **chuẩn hóa 3 tầng (02/12/2026, nhánh `refactor/three-tier`)**: đã **gỡ bỏ hoàn toàn các hàm `setXxxRaw(...)` và `TaiKhoan.setMatKhauHash`** khỏi tất cả entity. Entity giữ nguyên validation trong các `setXxx(...)` chuẩn (POJO thuần chỉ có `get`/`set`, không đẻ hàm `*Raw`), còn DAO/Business/UI gọi thẳng `setXxx(...)` chuẩn theo đúng thứ tự và nạp đủ trường quan hệ khi cần (`HoaDonDAO`, `PhieuDoiTraDAO`).
+  + Riêng `PhieuTiepNhanSuaChua.setTrangThai` và `PhieuYeuCauNhapLinhKien.setTrangThai` phân biệt gán trạng thái khởi tạo khi `this.trangThai == null` (nạp từ DB hoặc tạo mới) với kiểm tra chuyển trạng thái khi `this.trangThai != null`.
+  + `TaiKhoan.setMatKhau` nhận cả mật khẩu gốc (kiểm tra độ mạnh + băm SHA-256) và chuỗi băm 64 ký tự hex từ DB (không trùng tập mật khẩu gốc hợp lệ nên không băm lặp).
+  + `Xe` cho phép `model`/`mauSac` = `null` và `namSanXuat == 0` khớp cột nullable trong `V1`. `ChiTietLinhKien.setSoLuong` kiểm tra `> 0` (kiểm tồn kho thực hiện ở `PhieuTiepNhanSuaChuaBusiness` + trigger `trg_CTLK_KiemTra`).
 - FlatLaf **3.7**, Java **17**.
 - Mật khẩu: băm SHA-256, hex in hoa, trong `TaiKhoan.setMatKhau`.
 

@@ -36,7 +36,8 @@ public class HoaDonDAO {
             "       p.trangThai AS trangThaiPhieu, p.ngayGioTiepNhan, p.yeuCauBanDau, p.bienSoXe, " +
             "       x.hangXe, x.model, x.mauSac, x.namSanXuat, x.soKmHienTai, x.maKH, " +
             "       kh.hoTen AS tenChuXe, kh.soDienThoai AS sdtChuXe, " +
-            "       nv.vaiTro AS vaiTroNhanVien, nv.hoTen AS tenNhanVien, km.tenChuongTrinh " +
+            "       nv.vaiTro AS vaiTroNhanVien, nv.hoTen AS tenNhanVien, " +
+            "       km.tenChuongTrinh, km.ngayBatDau AS kmNgayBatDau, km.ngayKetThuc AS kmNgayKetThuc " +
             "FROM HoaDon h " +
             "LEFT JOIN PhieuTiepNhanSuaChua p ON p.maPhieu = h.maPhieu " +
             "LEFT JOIN Xe x ON x.bienSoXe = p.bienSoXe " +
@@ -227,78 +228,83 @@ public class HoaDonDAO {
     }
 
     private HoaDon mapRow(ResultSet rs) throws SQLException {
-        HoaDon hd = new HoaDon(rs.getString("maHoaDon"));
+        HoaDon hd = new HoaDon();
+        hd.setMaHoaDon(rs.getString("maHoaDon"));
 
         String maPhieu = rs.getString("maPhieu");
         if (maPhieu != null) {
             PhieuTiepNhanSuaChua phieu = new PhieuTiepNhanSuaChua(maPhieu);
             String trangThaiPhieu = rs.getString("trangThaiPhieu");
-            if (trangThaiPhieu != null) phieu.setTrangThaiRaw(TrangThaiPhieu.valueOf(trangThaiPhieu));
+            if (trangThaiPhieu != null) phieu.setTrangThai(TrangThaiPhieu.valueOf(trangThaiPhieu));
             Timestamp ngayTiepNhan = rs.getTimestamp("ngayGioTiepNhan");
-            if (ngayTiepNhan != null) phieu.setNgayGioTiepNhanRaw(new java.util.Date(ngayTiepNhan.getTime()));
-            phieu.setYeuCauBanDauRaw(rs.getString("yeuCauBanDau"));
+            if (ngayTiepNhan != null) phieu.setNgayGioTiepNhan(new java.util.Date(ngayTiepNhan.getTime()));
+            phieu.setYeuCauBanDau(rs.getString("yeuCauBanDau"));
 
             String bienSoXe = rs.getString("bienSoXe");
             if (bienSoXe != null) {
                 Xe xe = new Xe();
-                xe.setBienSoXeRaw(bienSoXe);
-                xe.setHangXeRaw(rs.getString("hangXe"));
-                xe.setModelRaw(rs.getString("model"));
-                xe.setMauSacRaw(rs.getString("mauSac"));
-                xe.setNamSanXuatRaw(rs.getInt("namSanXuat"));
-                xe.setSoKmHienTaiRaw(rs.getInt("soKmHienTai"));
+                xe.setBienSoXe(bienSoXe);
+                xe.setHangXe(rs.getString("hangXe"));
+                xe.setModel(rs.getString("model"));
+                xe.setMauSac(rs.getString("mauSac"));
+                xe.setNamSanXuat(rs.getInt("namSanXuat"));
+                xe.setSoKmHienTai(rs.getInt("soKmHienTai"));
 
                 String maKH = rs.getString("maKH");
                 if (maKH != null) {
                     KhachHang kh = new KhachHang();
-                    kh.setMaKHRaw(maKH);
-                    kh.setHoTenRaw(rs.getString("tenChuXe"));
-                    kh.setSoDienThoaiRaw(rs.getString("sdtChuXe"));
-                    xe.setChuXeRaw(kh);
+                    kh.setMaKH(maKH);
+                    kh.setHoTen(rs.getString("tenChuXe"));
+                    kh.setSoDienThoai(rs.getString("sdtChuXe"));
+                    xe.setChuXe(kh);
                 }
-                phieu.setXeRaw(xe);
+                phieu.setXe(xe);
             }
-            hd.setPhieuSuaChuaRaw(phieu);
+            hd.setPhieuSuaChua(phieu);
         }
 
         String maNV = rs.getString("maNV");
         if (maNV != null) {
             NhanVien nhanVien = new NhanVien(maNV);
-            nhanVien.setHoTenRaw(rs.getString("tenNhanVien"));
+            nhanVien.setHoTen(rs.getString("tenNhanVien"));
             String vaiTro = rs.getString("vaiTroNhanVien");
-            if (vaiTro != null) nhanVien.setVaiTroRaw(VaiTro.valueOf(vaiTro));
-            hd.setNhanVienRaw(nhanVien);
+            if (vaiTro != null) nhanVien.setVaiTro(VaiTro.valueOf(vaiTro));
+            hd.setNhanVien(nhanVien);
         }
+
+        Timestamp ngayLap = rs.getTimestamp("ngayLap");
+        if (ngayLap != null) hd.setNgayLap(new java.util.Date(ngayLap.getTime()));
 
         String maKM = rs.getString("maKM");
         if (maKM != null) {
             KhuyenMai khuyenMai = new KhuyenMai(maKM);
             String tenChuongTrinh = rs.getString("tenChuongTrinh");
             if (tenChuongTrinh != null) khuyenMai.setTenChuongTrinh(tenChuongTrinh);
-            hd.setKhuyenMaiRaw(khuyenMai);
+            java.sql.Date kmBatDau = rs.getDate("kmNgayBatDau");
+            java.sql.Date kmKetThuc = rs.getDate("kmNgayKetThuc");
+            if (kmBatDau != null) khuyenMai.setNgayBatDau(kmBatDau);
+            if (kmKetThuc != null) khuyenMai.setNgayKetThuc(kmKetThuc);
+            hd.setKhuyenMai(khuyenMai);
         }
 
-        Timestamp ngayLap = rs.getTimestamp("ngayLap");
-        if (ngayLap != null) hd.setNgayLapRaw(new java.util.Date(ngayLap.getTime()));
-
         String pt = rs.getString("phuongThucTT");
-        if (pt != null) hd.setPhuongThucTTRaw(PhuongThucThanhToan.valueOf(pt));
+        if (pt != null) hd.setPhuongThucTT(PhuongThucThanhToan.valueOf(pt));
 
         String tt = rs.getString("trangThaiThanhToan");
-        if (tt != null) hd.setTrangThaiThanhToanRaw(TrangThaiThanhToan.valueOf(tt));
+        if (tt != null) hd.setTrangThaiThanhToan(TrangThaiThanhToan.valueOf(tt));
 
         Timestamp thoiGianTT = rs.getTimestamp("thoiGianThanhToan");
-        if (thoiGianTT != null) hd.setThoiGianThanhToanRaw(new java.util.Date(thoiGianTT.getTime()));
+        if (thoiGianTT != null) hd.setThoiGianThanhToan(new java.util.Date(thoiGianTT.getTime()));
 
         String maGD = rs.getString("maGiaoDich");
-        if (maGD != null) hd.setMaGiaoDichRaw(maGD);
+        if (maGD != null) hd.setMaGiaoDich(maGD);
 
         // Các cột số tiền đã được tầng Business tính và lưu trong HoaDon (V8)
-        hd.setTongTienDichVuRaw(rs.getDouble("tongTienDichVu"));
-        hd.setTongTienLinhKienRaw(rs.getDouble("tongTienLinhKien"));
-        hd.setTienGiamRaw(rs.getDouble("tienGiam"));
-        hd.setThueRaw(rs.getDouble("thue"));
-        hd.setTongThanhToanRaw(rs.getDouble("tongThanhToan"));
+        hd.setTongTienDichVu(rs.getDouble("tongTienDichVu"));
+        hd.setTongTienLinhKien(rs.getDouble("tongTienLinhKien"));
+        hd.setTienGiam(rs.getDouble("tienGiam"));
+        hd.setThue(rs.getDouble("thue"));
+        hd.setTongThanhToan(rs.getDouble("tongThanhToan"));
 
         return hd;
     }

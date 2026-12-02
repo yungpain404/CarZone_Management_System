@@ -77,7 +77,7 @@ public class PhieuTiepNhanSuaChuaDAO {
                     }
                 }
                 con.commit();
-                phieu.setMaPhieuRaw(maPhieu);
+                phieu.setMaPhieu(maPhieu);
                 return maPhieu;
             } catch (SQLException | RuntimeException e) {
                 try { con.rollback(); } catch (SQLException rollbackError) { e.addSuppressed(rollbackError); }
@@ -161,26 +161,26 @@ public class PhieuTiepNhanSuaChuaDAO {
 
     private PhieuTiepNhanSuaChua mapTiepNhanRow(ResultSet rs) throws SQLException {
         PhieuTiepNhanSuaChua p = new PhieuTiepNhanSuaChua();
-        p.setMaPhieuRaw(rs.getString("maPhieu"));
+        p.setMaPhieu(rs.getString("maPhieu"));
         Xe xe = new Xe();
-        xe.setBienSoXeRaw(rs.getString("bienSoXe")); xe.setHangXeRaw(rs.getString("hangXe"));
-        xe.setModelRaw(rs.getString("model")); xe.setMauSacRaw(rs.getString("mauSac"));
-        xe.setNamSanXuatRaw(rs.getInt("namSanXuat")); xe.setSoKmHienTaiRaw(rs.getInt("soKmHienTai"));
+        xe.setBienSoXe(rs.getString("bienSoXe")); xe.setHangXe(rs.getString("hangXe"));
+        xe.setModel(rs.getString("model")); xe.setMauSac(rs.getString("mauSac"));
+        xe.setNamSanXuat(rs.getInt("namSanXuat")); xe.setSoKmHienTai(rs.getInt("soKmHienTai"));
         KhachHang kh = new KhachHang();
-        kh.setMaKHRaw(rs.getString("maKH")); kh.setHoTenRaw(rs.getString("tenChuXe"));
-        kh.setSoDienThoaiRaw(rs.getString("sdtChuXe")); xe.setChuXeRaw(kh); p.setXeRaw(xe);
+        kh.setMaKH(rs.getString("maKH")); kh.setHoTen(rs.getString("tenChuXe"));
+        kh.setSoDienThoai(rs.getString("sdtChuXe")); xe.setChuXe(kh); p.setXe(xe);
         NhanVien tnv = new NhanVien(rs.getString("maNVTiepNhan"));
-        tnv.setHoTenRaw(rs.getString("tenNVTiepNhan")); tnv.setVaiTroRaw(VaiTro.TIEP_NHAN_VIEN); p.setNhanVienLapRaw(tnv);
+        tnv.setHoTen(rs.getString("tenNVTiepNhan")); tnv.setVaiTro(VaiTro.TIEP_NHAN_VIEN); p.setNhanVienLap(tnv);
         String maKTV = rs.getString("maNVKyThuat");
         if (maKTV != null) {
-            NhanVien ktv = new NhanVien(maKTV); ktv.setHoTenRaw(rs.getString("tenNVKyThuat"));
-            ktv.setVaiTroRaw(VaiTro.KY_THUAT_VIEN); p.setNhanVienSuaChuaRaw(ktv);
+            NhanVien ktv = new NhanVien(maKTV); ktv.setHoTen(rs.getString("tenNVKyThuat"));
+            ktv.setVaiTro(VaiTro.KY_THUAT_VIEN); p.setNhanVienSuaChua(ktv);
         }
         Timestamp ngayNhan = rs.getTimestamp("ngayGioTiepNhan");
-        if (ngayNhan != null) p.setNgayGioTiepNhanRaw(new Date(ngayNhan.getTime()));
-        p.setYeuCauBanDauRaw(rs.getString("yeuCauBanDau"));
+        if (ngayNhan != null) p.setNgayGioTiepNhan(new Date(ngayNhan.getTime()));
+        p.setYeuCauBanDau(rs.getString("yeuCauBanDau"));
         String status = rs.getString("trangThai");
-        if (status != null) p.setTrangThaiRaw(TrangThaiPhieu.valueOf(status));
+        if (status != null) p.setTrangThai(TrangThaiPhieu.valueOf(status));
         return p;
     }
 

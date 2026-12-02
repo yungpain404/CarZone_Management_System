@@ -137,24 +137,24 @@ public class XeDAO {
 
     private Xe mapRow(ResultSet rs) throws SQLException {
         Xe xe = new Xe();
-        xe.setBienSoXeRaw(rs.getString("bienSoXe"));
-        xe.setHangXeRaw(rs.getString("hangXe"));
-        xe.setModelRaw(rs.getString("model"));
-        xe.setMauSacRaw(rs.getString("mauSac"));
-        xe.setNamSanXuatRaw(rs.getInt("namSanXuat"));
-        xe.setSoKmHienTaiRaw(rs.getInt("soKmHienTai"));
+        xe.setBienSoXe(rs.getString("bienSoXe"));
+        xe.setHangXe(rs.getString("hangXe"));
+        xe.setModel(rs.getString("model"));
+        xe.setMauSac(rs.getString("mauSac"));
+        xe.setNamSanXuat(rs.getInt("namSanXuat"));
+        xe.setSoKmHienTai(rs.getInt("soKmHienTai"));
 
         String maKH = rs.getString("maKH");
         if (maKH != null) {
             KhachHang kh = new KhachHang();
-            kh.setMaKHRaw(maKH);
-            kh.setHoTenRaw(rs.getString("hoTen"));
-            kh.setSoDienThoaiRaw(rs.getString("soDienThoai"));
-            kh.setGhiChuRaw(rs.getString("ghiChu"));
-            kh.setCCCDRaw(rs.getString("CCCD"));
-            kh.setThanhVienThanThietRaw(rs.getBoolean("thanhVienThanThiet"));
-            kh.setDiemTichLuyRaw(rs.getDouble("diemTichLuy"));
-            xe.setChuXeRaw(kh);
+            kh.setMaKH(maKH);
+            kh.setHoTen(rs.getString("hoTen"));
+            kh.setSoDienThoai(rs.getString("soDienThoai"));
+            kh.setGhiChu(rs.getString("ghiChu"));
+            kh.setCCCD(rs.getString("CCCD"));
+            kh.setThanhVienThanThiet(rs.getBoolean("thanhVienThanThiet"));
+            kh.setDiemTichLuy(rs.getDouble("diemTichLuy"));
+            xe.setChuXe(kh);
         }
         return xe;
     }

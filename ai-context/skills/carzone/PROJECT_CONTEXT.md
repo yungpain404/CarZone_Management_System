@@ -79,7 +79,7 @@ session <- business / ui (chỉ đọc thông tin phiên)
 - `business`: kiểm tra quyền từ `UserSession`, validate sớm, tính toán nghiệp vụ (tạm tính hóa đơn, hoàn tiền, thống kê...), điều phối DAO, dịch lỗi DB sang thông báo tiếng Việt, trả DTO/kết quả cho UI. Không import Swing/AWT/UI hay SQL/`DbUtil`.
 - `dao`: lớp JDBC thuần duy nhất cho mỗi bảng/nhóm (`*DAO.java`), `PreparedStatement`, `try-with-resources`, mapping ResultSet, gọi procedure.
 - `dto`: DTO độc lập truyền dữ liệu giữa các tầng.
-- `entity`: POJO, validate trong setter thường, có `setXxxRaw` cho DAO.
+- `entity`: POJO thuần chỉ có `get`/`set` (không còn `setXxxRaw`/`setMatKhauHash`), vẫn validate ràng buộc miền giá trị trong setter thường.
 - `enums`: `VaiTro`, `TrangThaiPhieu`, `TrangThaiThanhToan`, `TrangThaiYeuCau`, `PhuongThucThanhToan`, `HuongXuLyDoiTra`, `CheDoTruyCap`.
 - `session.UserSession`: Singleton giữ `TaiKhoan`, `NhanVien`, cấu hình quyền, thời điểm đăng nhập.
 
@@ -89,7 +89,7 @@ session <- business / ui (chỉ đọc thông tin phiên)
 
 - Giữ tên lớp/thuộc tính tiếng Việt không dấu theo tài liệu: `HoaDon`, `maHoaDon`, `PhieuTiepNhanSuaChua`.
 - Entity phần lớn dùng `java.util.Date` và `double` theo quyết định nhóm; không tự đổi sang `LocalDateTime`/`BigDecimal`. Ngoại lệ đã có trong code: `NhanVien.ngaySinh` và `NhanVien.ngayVaoLam` dùng `java.time.LocalDate`; giữ nguyên, không đổi hàng loạt khi chưa được duyệt (xem D18).
-- DAO đọc dữ liệu DB đã hợp lệ thì dùng raw setter; setter thường dùng cho dữ liệu người dùng nhập.
+- DAO, Business và UI đều dùng setter chuẩn của Entity (đảm bảo đúng thứ tự phụ thuộc giữa các trường và nạp đủ cột quan hệ khi cần).
 - Tiền/thuế/khuyến mại/hoàn trả được tính tại tầng `business` (`LapHoaDonThanhToanBusiness`, `TaoPhieuDoiTraBusiness`) và lưu trực tiếp xuống bảng `HoaDon` / `PhieuDoiTra` từ migration V8; view `vw_HoaDon_TongTien` và `vw_PhieuDoiTra_HoanTien` chỉ chiếu thuần cho báo cáo.
 - Mã do DB sinh khi đã có procedure/sequence; Java không tự sinh. Ngoại lệ: `DichVu.maDV`, `LinhKien.maLK` chưa có cơ chế sinh mã (xem D19).
 - Tồn kho do trigger `trg_CTLK_KiemTra` và `trg_PYCNLK_KiemTra` cập nhật; Java không tự trừ/cộng.

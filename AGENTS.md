@@ -20,7 +20,7 @@ src/
 ├── connectDB/    # Kết nối JDBC thuần (DatabaseConfig.java, DbUtil.java)
 ├── dao/          # Lớp DAO JDBC thuần, mỗi bảng/nhóm 1 class (TaiKhoanDAO, NhanVienDAO, HoaDonDAO, DashboardDAO, ...)
 ├── dto/          # Các DTO trung gian dùng giữa DAO, Business và UI (TamTinhHoaDonDTO, PhieuSuaChuaItem, ...)
-├── entity/       # Thực thể POJO (validate trong setter, raw setters cho DAO map DB)
+├── entity/       # Thực thể POJO thuần (chỉ có get/set, validate trong setter chuẩn, KHÔNG còn *Raw)
 ├── enums/        # Các enum trạng thái và vai trò
 ├── session/      # Quản lý phiên làm việc người dùng (UserSession Singleton)
 └── ui/           # Giao diện Swing FlatLaf bám sát Figma (MainFrame, DashboardUI, DangNhapUI, KhoiDongUI, SwingPinUiHandler, ...)
@@ -41,7 +41,7 @@ Làm việc trên nhánh `develop`; chủ repo tự merge sau, agent KHÔNG merg
 - `dao`: **Mỗi bảng/nhóm nghiệp vụ là MỘT class duy nhất** đặt tại `src/dao/` (từ 30/10/2026 đã bỏ interface và subpackage `dao.impl`):
   + Tên file viết hoa ký tự đầu, không tiền tố `I`, không hậu tố `Impl` (ví dụ `TaiKhoanDao.java`, `NhanVienDao.java`, `HoaDonDao.java`).
   + Class đó chính là lớp thực thi JDBC thuần qua `DbUtil.getConnection()`, luôn đóng tài nguyên trong `try-with-resources`.
-- `entity`: POJO thuần Java, validate logic chặt chẽ trong các setter thông thường. Cung cấp thêm các raw setters (`setXxxRaw(...)`) để DAO gán dữ liệu trực tiếp khi đọc từ `ResultSet` mà không bị kiểm tra lặp.
+- `entity`: POJO thuần Java chỉ có `get`/`set` chuẩn (không có `setXxxRaw(...)` hay `setMatKhauHash`), giữ nguyên validate nghiệp vụ trong từng setter thường; DAO khi đọc từ `ResultSet` cũng gán trực tiếp qua các setter chuẩn (nạp đủ thông tin liên quan hoặc đảm bảo thứ tự gọi setter đúng ràng buộc).
 - **Luật nghiệp vụ kết hợp hai tầng (đã chốt):** DB có trigger/stored procedure/CHECK (V1) và Java cũng validate. DB sinh mã và trừ/cộng tồn kho, Java không làm hai việc này; Java validate sớm, kiểm quyền, dịch lỗi DB (50xxx) sang tiếng Việt. Đổi luật thì sửa `docs/business-rules.md` trước rồi cập nhật cả hai tầng.
 
 ## Luật nghiệp vụ (chi tiết: `docs/business-rules.md`)

@@ -76,7 +76,7 @@ public class ThongTinCaNhanUI extends JPanel {
     private JComponent buildPersonalProfileTab() {
         NhanVien nv = UserSession.getInstance().getNhanVien();
         if (nv == null) {
-            nv = new NhanVien("NV001");
+            nv = new NhanVien("CCH001");
             nv.setHoTen("Người dùng CarZone");
             nv.setVaiTro(VaiTro.CHU_CUA_HANG);
         }

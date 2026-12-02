@@ -140,7 +140,7 @@ public class NhanVienDAO {
             cs.setString(8, nv.getEmail());
             cs.registerOutParameter(9, Types.VARCHAR);
             cs.execute();
-            nv.setMaNVRaw(cs.getString(9));
+            nv.setMaNV(cs.getString(9));
             return nv.getMaNV() != null;
         } catch (SQLException e) {
             throw new RuntimeException("Lỗi thêm nhân viên: " + e.getMessage(), e);
@@ -181,21 +181,21 @@ public class NhanVienDAO {
     private NhanVien mapRow(ResultSet rs) throws SQLException {
         NhanVien nv = new NhanVien();
         nv.setMaNV(rs.getString("maNV"));
-        nv.setHoTenRaw(rs.getString("hoTen"));
+        nv.setHoTen(rs.getString("hoTen"));
         Date ngaySinhSql = rs.getDate("ngaySinh");
-        if (ngaySinhSql != null) nv.setNgaySinhRaw(ngaySinhSql.toLocalDate());
-        nv.setSoDienThoaiRaw(rs.getString("soDienThoai"));
-        nv.setEmailRaw(rs.getString("email"));
-        nv.setCCCDRaw(rs.getString("CCCD"));
+        if (ngaySinhSql != null) nv.setNgaySinh(ngaySinhSql.toLocalDate());
+        nv.setSoDienThoai(rs.getString("soDienThoai"));
+        nv.setEmail(rs.getString("email"));
+        nv.setCCCD(rs.getString("CCCD"));
         nv.setDiaChi(rs.getString("diaChi"));
         Date ngayVaoLamSql = rs.getDate("ngayVaoLam");
-        if (ngayVaoLamSql != null) nv.setNgayVaoLamRaw(ngayVaoLamSql.toLocalDate());
-        nv.setVaiTroRaw(VaiTro.valueOf(rs.getString("vaiTro")));
+        if (ngayVaoLamSql != null) nv.setNgayVaoLam(ngayVaoLamSql.toLocalDate());
+        nv.setVaiTro(VaiTro.valueOf(rs.getString("vaiTro")));
         String tenDangNhap = rs.getString("tenDangNhap");
         if (tenDangNhap != null) {
             entity.TaiKhoan tk = new entity.TaiKhoan();
-            tk.setNhanVienRaw(nv);
-            tk.setTenDangNhapRaw(tenDangNhap);
+            tk.setNhanVien(nv);
+            tk.setTenDangNhap(tenDangNhap);
             tk.setTrangThaiHoatDong(rs.getBoolean("trangThaiHoatDong"));
             nv.setTaiKhoan(tk);
         }

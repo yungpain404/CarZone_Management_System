@@ -98,28 +98,19 @@ public class PhieuTiepNhanSuaChua {
 
     public void setTrangThai(TrangThaiPhieu trangThai) {
         if (trangThai == null) throw new IllegalArgumentException("Trạng thái phiếu không được để trống.");
-        boolean hopLe = this.trangThai == null
-                ? trangThai == TrangThaiPhieu.CHO_SUA
-                : this.trangThai == TrangThaiPhieu.CHO_SUA
+        if (this.trangThai != null) {
+            boolean hopLe = this.trangThai == TrangThaiPhieu.CHO_SUA
                     ? trangThai == TrangThaiPhieu.DANG_SUA
                     : this.trangThai == TrangThaiPhieu.DANG_SUA
                         ? trangThai == TrangThaiPhieu.CHO_LINH_KIEN || trangThai == TrangThaiPhieu.HOAN_TAT
                         : this.trangThai == TrangThaiPhieu.CHO_LINH_KIEN && trangThai == TrangThaiPhieu.DANG_SUA;
-        if (!hopLe) throw new IllegalArgumentException("Chuyển trạng thái phiếu không đúng quy trình.");
+            if (!hopLe) throw new IllegalArgumentException("Chuyển trạng thái phiếu không đúng quy trình.");
+        }
         if (trangThai == TrangThaiPhieu.DANG_SUA && nhanVienSuaChua == null) {
             throw new IllegalStateException("Phiếu phải có kỹ thuật viên chính trước khi chuyển sang Đang sửa.");
         }
         this.trangThai = trangThai;
     }
-
-    // ── Raw setters dùng trong DAO khi map từ ResultSet ───────────────────────
-    public void setMaPhieuRaw(String maPhieu) { this.maPhieu = maPhieu; }
-    public void setXeRaw(Xe xe) { this.xe = xe; }
-    public void setNhanVienLapRaw(NhanVien nhanVienLap) { this.nhanVienLap = nhanVienLap; }
-    public void setNhanVienSuaChuaRaw(NhanVien nhanVienSuaChua) { this.nhanVienSuaChua = nhanVienSuaChua; }
-    public void setNgayGioTiepNhanRaw(Date ngayGioTiepNhan) { this.ngayGioTiepNhan = ngayGioTiepNhan; }
-    public void setYeuCauBanDauRaw(String yeuCauBanDau) { this.yeuCauBanDau = yeuCauBanDau; }
-    public void setTrangThaiRaw(TrangThaiPhieu trangThai) { this.trangThai = trangThai; }
 
     @Override public int hashCode() {
         return Objects.hash(maPhieu);

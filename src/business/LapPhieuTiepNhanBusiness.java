@@ -127,11 +127,11 @@ public class LapPhieuTiepNhanBusiness {
         }
 
         PhieuTiepNhanSuaChua phieu = new PhieuTiepNhanSuaChua();
-        phieu.setXeRaw(xe);
-        phieu.setNhanVienLapRaw(nvTiepNhan);
-        phieu.setNgayGioTiepNhanRaw(new Date());
-        phieu.setYeuCauBanDauRaw(yeuCauBanDau.trim());
-        phieu.setTrangThaiRaw(TrangThaiPhieu.CHO_SUA);
+        phieu.setXe(xe);
+        phieu.setNhanVienLap(nvTiepNhan);
+        phieu.setNgayGioTiepNhan(new Date());
+        phieu.setYeuCauBanDau(yeuCauBanDau.trim());
+        phieu.setTrangThai(TrangThaiPhieu.CHO_SUA);
 
         if (maKTV != null && !maKTV.isBlank()) {
             NhanVien ktv = nhanVienDao.timTheoMa(maKTV);
@@ -139,7 +139,7 @@ public class LapPhieuTiepNhanBusiness {
                 if (ktv.getMaNV().equals(nvTiepNhan.getMaNV())) {
                     throw new IllegalArgumentException("Kỹ thuật viên chính phải khác với nhân viên tiếp nhận.");
                 }
-                phieu.setNhanVienSuaChuaRaw(ktv);
+                phieu.setNhanVienSuaChua(ktv);
             }
         }
 
@@ -196,9 +196,9 @@ public class LapPhieuTiepNhanBusiness {
         }
 
         PhieuTiepNhanSuaChua phieu = new PhieuTiepNhanSuaChua(maPhieu.trim());
-        phieu.setXeRaw(xe);
-        phieu.setYeuCauBanDauRaw(yeuCauBanDau.trim());
-        phieu.setTrangThaiRaw(TrangThaiPhieu.CHO_SUA);
+        phieu.setXe(xe);
+        phieu.setYeuCauBanDau(yeuCauBanDau.trim());
+        phieu.setTrangThai(TrangThaiPhieu.CHO_SUA);
 
         if (maKTV != null && !maKTV.isBlank()) {
             NhanVien ktv = nhanVienDao.timTheoMa(maKTV.trim());
@@ -206,7 +206,7 @@ public class LapPhieuTiepNhanBusiness {
                 if (phieuCu.getNhanVienLap() != null && ktv.getMaNV().equals(phieuCu.getNhanVienLap().getMaNV())) {
                     throw new IllegalArgumentException("Kỹ thuật viên chính phải khác với nhân viên tiếp nhận.");
                 }
-                phieu.setNhanVienSuaChuaRaw(ktv);
+                phieu.setNhanVienSuaChua(ktv);
             }
         }
 

@@ -92,22 +92,22 @@ public class TaiKhoanDAO {
 
     private static NhanVien mapHoSo(ResultSet rs) throws SQLException {
         NhanVien nv = new NhanVien();
-        nv.setMaNVRaw(rs.getString("maNV"));
-        nv.setHoTenRaw(rs.getString("hoTen"));
+        nv.setMaNV(rs.getString("maNV"));
+        nv.setHoTen(rs.getString("hoTen"));
         Date ngaySinh = rs.getDate("ngaySinh");
-        if (ngaySinh != null) nv.setNgaySinhRaw(ngaySinh.toLocalDate());
-        nv.setSoDienThoaiRaw(rs.getString("soDienThoai"));
-        nv.setEmailRaw(rs.getString("email"));
-        nv.setCCCDRaw(rs.getString("CCCD"));
+        if (ngaySinh != null) nv.setNgaySinh(ngaySinh.toLocalDate());
+        nv.setSoDienThoai(rs.getString("soDienThoai"));
+        nv.setEmail(rs.getString("email"));
+        nv.setCCCD(rs.getString("CCCD"));
         nv.setDiaChi(rs.getString("diaChi"));
         Date ngayVaoLam = rs.getDate("ngayVaoLam");
-        if (ngayVaoLam != null) nv.setNgayVaoLamRaw(ngayVaoLam.toLocalDate());
-        nv.setVaiTroRaw(VaiTro.valueOf(rs.getString("vaiTro")));
+        if (ngayVaoLam != null) nv.setNgayVaoLam(ngayVaoLam.toLocalDate());
+        nv.setVaiTro(VaiTro.valueOf(rs.getString("vaiTro")));
         String tenDangNhap = rs.getString("tenDangNhap");
         if (tenDangNhap != null) {
             TaiKhoan tk = new TaiKhoan();
-            tk.setNhanVienRaw(nv);
-            tk.setTenDangNhapRaw(tenDangNhap);
+            tk.setNhanVien(nv);
+            tk.setTenDangNhap(tenDangNhap);
             tk.setTrangThaiHoatDong(rs.getBoolean("trangThaiHoatDong"));
             nv.setTaiKhoan(tk);
         }
@@ -185,21 +185,21 @@ public class TaiKhoanDAO {
     private TaiKhoan mapRow(ResultSet rs) throws SQLException {
         NhanVien nv = new NhanVien();
         nv.setMaNV(rs.getString("maNV"));
-        nv.setHoTenRaw(rs.getString("hoTen"));
+        nv.setHoTen(rs.getString("hoTen"));
         java.sql.Date ngaySinhSql = rs.getDate("ngaySinh");
-        if (ngaySinhSql != null) nv.setNgaySinhRaw(ngaySinhSql.toLocalDate());
-        nv.setSoDienThoaiRaw(rs.getString("soDienThoai"));
-        nv.setEmailRaw(rs.getString("email"));
-        nv.setCCCDRaw(rs.getString("CCCD"));
+        if (ngaySinhSql != null) nv.setNgaySinh(ngaySinhSql.toLocalDate());
+        nv.setSoDienThoai(rs.getString("soDienThoai"));
+        nv.setEmail(rs.getString("email"));
+        nv.setCCCD(rs.getString("CCCD"));
         nv.setDiaChi(rs.getString("diaChi"));
         java.sql.Date ngayVaoLamSql = rs.getDate("ngayVaoLam");
-        if (ngayVaoLamSql != null) nv.setNgayVaoLamRaw(ngayVaoLamSql.toLocalDate());
-        nv.setVaiTroRaw(VaiTro.valueOf(rs.getString("vaiTro")));
+        if (ngayVaoLamSql != null) nv.setNgayVaoLam(ngayVaoLamSql.toLocalDate());
+        nv.setVaiTro(VaiTro.valueOf(rs.getString("vaiTro")));
 
         TaiKhoan tk = new TaiKhoan();
-        tk.setNhanVienRaw(nv);
-        tk.setTenDangNhapRaw(rs.getString("tenDangNhap"));
-        tk.setMatKhauHash(rs.getString("matKhau"));
+        tk.setNhanVien(nv);
+        tk.setTenDangNhap(rs.getString("tenDangNhap"));
+        tk.setMatKhau(rs.getString("matKhau"));
         tk.setTrangThaiHoatDong(rs.getBoolean("trangThaiHoatDong"));
         return tk;
     }

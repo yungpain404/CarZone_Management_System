@@ -3,6 +3,8 @@ package dao;
 import connectDB.DbUtil;
 import entity.*;
 import enums.HuongXuLyDoiTra;
+import enums.TrangThaiPhieu;
+import enums.TrangThaiThanhToan;
 import enums.VaiTro;
 
 import java.sql.*;
@@ -17,7 +19,8 @@ public class PhieuDoiTraDAO {
     private static final String SELECT_BASE =
             "SELECT p.maPhieuDT, p.maHoaDon, p.maNV, p.ngayLap, p.lyDoDoiTra, " +
             "       p.soTienHoanTra, nv.hoTen AS tenNhanVien, " +
-            "       h.maPhieu, pt.bienSoXe, kh.hoTen AS tenKhachHang " +
+            "       h.maPhieu, h.ngayLap AS ngayLapHoaDon, h.trangThaiThanhToan, " +
+            "       pt.trangThai AS trangThaiPhieu, pt.bienSoXe, kh.hoTen AS tenKhachHang " +
             "FROM PhieuDoiTra p " +
             "LEFT JOIN NhanVien nv ON p.maNV = nv.maNV " +
             "LEFT JOIN HoaDon h ON p.maHoaDon = h.maHoaDon " +
@@ -83,16 +86,16 @@ public class PhieuDoiTraDAO {
                 while (rs.next()) {
                     ChiTietDoiTra ct = new ChiTietDoiTra();
                     ct.setPhieuDT(new PhieuDoiTra(rs.getString("maPhieuDT")));
-                    ct.setSttRaw(rs.getInt("stt"));
-                    ct.setMaPhieuRaw(rs.getString("maPhieu"));
-                    ct.setMaDVRaw(rs.getString("maDV"));
-                    ct.setMaLKRaw(rs.getString("maLK"));
-                    ct.setSoLuongRaw(rs.getInt("soLuong"));
-                    ct.setDonGiaRaw(rs.getDouble("donGia"));
+                    ct.setStt(rs.getInt("stt"));
+                    ct.setMaPhieu(rs.getString("maPhieu"));
+                    ct.setMaDV(rs.getString("maDV"));
+                    ct.setMaLK(rs.getString("maLK"));
+                    ct.setSoLuong(rs.getInt("soLuong"));
+                    ct.setDonGia(rs.getDouble("donGia"));
                     String hx = rs.getString("huongXuLy");
-                    if (hx != null) ct.setHuongXuLyRaw(HuongXuLyDoiTra.valueOf(hx));
-                    ct.setTenHangMucRaw(rs.getString("tenHangMuc"));
-                    ct.setDonViTinhRaw(rs.getString("donViTinh"));
+                    if (hx != null) ct.setHuongXuLy(HuongXuLyDoiTra.valueOf(hx));
+                    ct.setTenHangMuc(rs.getString("tenHangMuc"));
+                    ct.setDonViTinh(rs.getString("donViTinh"));
                     list.add(ct);
                 }
             }
@@ -139,7 +142,7 @@ public class PhieuDoiTraDAO {
             }
 
             con.commit();
-            pdt.setMaPhieuDTRaw(maPhieuDT);
+            pdt.setMaPhieuDT(maPhieuDT);
             return maPhieuDT;
         } catch (SQLException e) {
             if (e.getErrorCode() == 50151) {
@@ -188,45 +191,52 @@ public class PhieuDoiTraDAO {
 
     private PhieuDoiTra mapRow(ResultSet rs) throws SQLException {
         PhieuDoiTra p = new PhieuDoiTra();
-        p.setMaPhieuDTRaw(rs.getString("maPhieuDT").trim());
+        p.setMaPhieuDT(rs.getString("maPhieuDT").trim());
 
         String maHD = rs.getString("maHoaDon");
         if (maHD != null) {
-            HoaDon hd = new HoaDon(maHD.trim());
+            HoaDon hd = new HoaDon();
+            hd.setMaHoaDon(maHD.trim());
             String maPhieu = rs.getString("maPhieu");
             if (maPhieu != null) {
                 PhieuTiepNhanSuaChua pt = new PhieuTiepNhanSuaChua(maPhieu);
+                String ttPhieu = rs.getString("trangThaiPhieu");
+                if (ttPhieu != null) pt.setTrangThai(TrangThaiPhieu.valueOf(ttPhieu));
                 String bienSo = rs.getString("bienSoXe");
                 if (bienSo != null) {
                     Xe xe = new Xe(bienSo);
                     String tenKh = rs.getString("tenKhachHang");
                     if (tenKh != null) {
                         KhachHang kh = new KhachHang();
-                        kh.setHoTenRaw(tenKh);
-                        xe.setChuXeRaw(kh);
+                        kh.setHoTen(tenKh);
+                        xe.setChuXe(kh);
                     }
-                    pt.setXeRaw(xe);
+                    pt.setXe(xe);
                 }
-                hd.setPhieuSuaChuaRaw(pt);
+                hd.setPhieuSuaChua(pt);
             }
-            p.setHoaDonRaw(hd);
+            Timestamp tsHD = rs.getTimestamp("ngayLapHoaDon");
+            if (tsHD != null) hd.setNgayLap(new java.util.Date(tsHD.getTime()));
+            String ttHD = rs.getString("trangThaiThanhToan");
+            if (ttHD != null) hd.setTrangThaiThanhToan(TrangThaiThanhToan.valueOf(ttHD));
+            p.setHoaDon(hd);
         }
 
         String maNV = rs.getString("maNV");
         if (maNV != null) {
             NhanVien nv = new NhanVien(maNV);
-            nv.setHoTenRaw(rs.getString("tenNhanVien"));
-            nv.setVaiTroRaw(VaiTro.TIEP_NHAN_VIEN);
-            p.setNhanVienRaw(nv);
+            nv.setHoTen(rs.getString("tenNhanVien"));
+            nv.setVaiTro(VaiTro.TIEP_NHAN_VIEN);
+            p.setNhanVien(nv);
         }
 
         Timestamp ts = rs.getTimestamp("ngayLap");
         if (ts != null) {
-            p.setNgayLapRaw(new java.util.Date(ts.getTime()));
+            p.setNgayLap(new java.util.Date(ts.getTime()));
         }
 
-        p.setLyDoDoiTraRaw(rs.getString("lyDoDoiTra"));
-        p.setSoTienHoanTraRaw(rs.getDouble("soTienHoanTra"));
+        p.setLyDoDoiTra(rs.getString("lyDoDoiTra"));
+        p.setSoTienHoanTra(rs.getDouble("soTienHoanTra"));
 
         return p;
     }

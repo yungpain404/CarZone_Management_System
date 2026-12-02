@@ -75,11 +75,15 @@ public class TaiKhoan {
     }
 
     /**
-     * Nhận mật khẩu GỐC, kiểm tra độ mạnh rồi lưu bản BĂM SHA-256 (64 ký tự hex in hoa), cùng dạng
-     * với dữ liệu mẫu trong DB (HASHBYTES('SHA2_256', ...)). Không truyền chuỗi đã băm vào hàm này.
-     * Giá trị đọc từ DB do Hibernate gán thẳng vào trường, không đi qua hàm này.
+     * Nhận mật khẩu GỐC (kiểm tra độ mạnh rồi băm SHA-256 hex in hoa), hoặc nhận trực tiếp
+     * chuỗi băm SHA-256 64 ký tự hex đọc từ DB (chuỗi hex không chứa chữ thường/ký tự đặc biệt nên
+     * không bao giờ trùng với mật khẩu gốc hợp lệ).
      */
     public void setMatKhau(String matKhau) {
+        if (matKhau != null && matKhau.matches("^[0-9A-Fa-f]{64}$")) {
+            this.matKhau = matKhau.toUpperCase(java.util.Locale.ROOT);
+            return;
+        }
         if (matKhau == null || matKhau.length() < 8) {
             throw new IllegalArgumentException(
                 "Mật khẩu phải có ít nhất 8 ký tự."
@@ -126,27 +130,6 @@ public class TaiKhoan {
     public void setTrangThaiHoatDong(boolean trangThaiHoatDong) {
         this.trangThaiHoatDong = trangThaiHoatDong;
     }
-
-	// ── Raw setters dùng trong DAO khi map từ ResultSet ──────────────────────
-
-	/** Gán NhanVien trực tiếp (không validate, không gọi setTaiKhoan ngược). Dùng trong DAO. */
-	public void setNhanVienRaw(NhanVien nhanVien) {
-		this.nhanVien = nhanVien;
-		if (nhanVien != null) this.maNV = nhanVien.getMaNV();
-	}
-
-	/** Gán tenDangNhap trực tiếp (không validate). Dùng trong DAO khi đọc từ DB. */
-	public void setTenDangNhapRaw(String tenDangNhap) {
-		this.tenDangNhap = tenDangNhap;
-	}
-
-	/**
-	 * Gán chuỗi băm SHA-256 đọc từ DB trực tiếp (không băm lại).
-	 * Dùng trong DAO – giá trị đã là hash 64 ký tự hex.
-	 */
-	public void setMatKhauHash(String hash) {
-		this.matKhau = hash;
-	}
 
 	@Override
 	public int hashCode() {

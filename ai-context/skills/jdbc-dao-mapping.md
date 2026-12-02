@@ -45,28 +45,31 @@ description: Dùng khi viết hoặc sửa lớp DAO JDBC thuần (mỗi bảng 
 
 ## 3. Quy tắc ánh xạ ResultSet → Entity POJO
 
-1. **Entity giữ vai trò POJO**:
-   - Entity chứa logic nghiệp vụ và validation trong các setter chuẩn (ví dụ `setHoTen`, `setMatKhau`).
-   - Khi DAO ánh xạ dữ liệu đã tồn tại trong CSDL (đã được DB đảm bảo tính hợp lệ), sử dụng các **raw setters** (`setXxxRaw(...)`) để gán trực tiếp vào thuộc tính, tránh việc validation lặp lại gây lỗi không mong muốn (ví dụ ngày sinh, CCCD, trạng thái).
+1. **Entity giữ vai trò POJO (không còn `setXxxRaw` / `setMatKhauHash`)**:
+   - Entity chỉ có `get`/`set` chuẩn và vẫn giữ logic validation nghiệp vụ trong các setter đó.
+   - Khi DAO ánh xạ dữ liệu từ `ResultSet`, sử dụng trực tiếp các setter chuẩn (`setXxx(...)`), gọi theo đúng thứ tự phụ thuộc (ví dụ `setNgayLap` trước `setKhuyenMai`, `setPhuongThucTT` trước `setMaGiaoDich`, `setTrangThaiThanhToan` trước `setThoiGianThanhToan`) và `SELECT` đủ cột quan hệ khi setter cần kiểm tra.
    - Ví dụ trong DAO:
      ```java
      private NhanVien mapRow(ResultSet rs) throws SQLException {
          NhanVien nv = new NhanVien();
          nv.setMaNV(rs.getString("maNV"));
-         nv.setHoTenRaw(rs.getString("hoTen"));
+         nv.setHoTen(rs.getString("hoTen"));
          Date ns = rs.getDate("ngaySinh");
-         if (ns != null) nv.setNgaySinhRaw(ns.toLocalDate());
-         nv.setSoDienThoaiRaw(rs.getString("soDienThoai"));
-         nv.setCCCDRaw(rs.getString("CCCD"));
+         if (ns != null) nv.setNgaySinh(ns.toLocalDate());
+         nv.setSoDienThoai(rs.getString("soDienThoai"));
+         nv.setEmail(rs.getString("email"));
+         nv.setCCCD(rs.getString("CCCD"));
          nv.setDiaChi(rs.getString("diaChi"));
-         nv.setVaiTroRaw(VaiTro.valueOf(rs.getString("vaiTro")));
+         Date nvl = rs.getDate("ngayVaoLam");
+         if (nvl != null) nv.setNgayVaoLam(nvl.toLocalDate());
+         nv.setVaiTro(VaiTro.valueOf(rs.getString("vaiTro")));
          return nv;
      }
      ```
 
 2. **Các cột tiền tính toán ở tầng Business (từ migration V8)**:
    - Các trường tổng tiền hóa đơn (`tongTienDichVu`, `tongTienLinhKien`, `tienGiam`, `thue`, `tongThanhToan`) và `soTienHoanTra` của `PhieuDoiTra` do tầng `business` (`LapHoaDonThanhToanBusiness`, `TaoPhieuDoiTraBusiness`) tính toán rồi truyền xuống DAO để lưu trực tiếp vào bảng `HoaDon` và `PhieuDoiTra`.
-   - `HoaDonDAO` và `PhieuDoiTraDAO` đọc trực tiếp các cột này từ bảng tương ứng và gán bằng raw setters (`setTongThanhToanRaw(...)`, `setSoTienHoanTraRaw(...)`). Không đặt công thức tính thuế/khuyến mãi trong SQL View hay DAO.
+   - `HoaDonDAO` và `PhieuDoiTraDAO` đọc trực tiếp các cột này từ bảng tương ứng và gán bằng setter chuẩn (`setTongThanhToan(...)`, `setSoTienHoanTra(...)`). Không đặt công thức tính thuế/khuyến mãi trong SQL View hay DAO.
 
 ---
 

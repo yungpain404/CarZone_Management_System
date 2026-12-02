@@ -60,7 +60,7 @@ public class NhanVien {
 	}
 	public void setTaiKhoan(TaiKhoan taiKhoan) {
 		this.taiKhoan = taiKhoan;
-		if (taiKhoan != null) taiKhoan.setNhanVien(this);
+		if (taiKhoan != null && taiKhoan.getNhanVien() != this) taiKhoan.setNhanVien(this);
 	}
 	public String getHoTen() {
 		return hoTen;
@@ -147,26 +147,6 @@ public class NhanVien {
 	public int getTuoi() {
 		return ngaySinh == null ? 0 : Period.between(ngaySinh, LocalDate.now()).getYears();
 	}
-
-	// ── Raw setters dùng trong DAO khi map từ ResultSet ──────────────────────
-	// DB đã đảm bảo dữ liệu hợp lệ; bỏ qua validation để tránh side effect.
-
-	/** Gán maNV trực tiếp (không validate). Dùng trong DAO khi đọc từ DB. */
-	public void setMaNVRaw(String maNV)           { this.maNV = maNV; }
-	/** Gán hoTen trực tiếp. Dùng trong DAO. */
-	public void setHoTenRaw(String hoTen)         { this.hoTen = hoTen; }
-	/** Gán ngaySinh trực tiếp. Dùng trong DAO. */
-	public void setNgaySinhRaw(LocalDate d)       { this.ngaySinh = d; }
-	/** Gán soDienThoai trực tiếp. Dùng trong DAO. */
-	public void setSoDienThoaiRaw(String sdt)     { this.soDienThoai = sdt; }
-	/** Gán email trực tiếp. Dùng trong DAO khi đọc từ DB. */
-	public void setEmailRaw(String email)          { this.email = email; }
-	/** Gán CCCD trực tiếp. Dùng trong DAO. */
-	public void setCCCDRaw(String cccd)           { this.CCCD = cccd; }
-	/** Gán ngayVaoLam trực tiếp. Dùng trong DAO. */
-	public void setNgayVaoLamRaw(LocalDate d)     { this.ngayVaoLam = d; }
-	/** Gán vaiTro trực tiếp. Dùng trong DAO. */
-	public void setVaiTroRaw(VaiTro v)            { this.vaiTro = v; }
 
 	@Override public int hashCode() {
 		return Objects.hash(maNV);

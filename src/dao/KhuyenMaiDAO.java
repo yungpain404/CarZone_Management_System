@@ -215,9 +215,9 @@ public class KhuyenMaiDAO {
                 Set<DichVu> result = new LinkedHashSet<>();
                 while (rs.next()) {
                     DichVu dv = new DichVu();
-                    dv.setMaDVRaw(rs.getString("maDV")); dv.setTenDVRaw(rs.getString("tenDV"));
-                    dv.setDonGiaRaw(rs.getDouble("donGia")); dv.setDonViTinhRaw(rs.getString("donViTinh"));
-                    dv.setMoTaRaw(rs.getString("moTa")); dv.setDangCungCapRaw(rs.getBoolean("dangCungCap"));
+                    dv.setMaDV(rs.getString("maDV")); dv.setTenDV(rs.getString("tenDV"));
+                    dv.setDonGia(rs.getDouble("donGia")); dv.setDonViTinh(rs.getString("donViTinh"));
+                    dv.setMoTa(rs.getString("moTa")); dv.setDangCungCap(rs.getBoolean("dangCungCap"));
                     result.add(dv);
                 }
                 return result;
@@ -233,9 +233,9 @@ public class KhuyenMaiDAO {
                 Set<LinhKien> result = new LinkedHashSet<>();
                 while (rs.next()) {
                     LinhKien lk = new LinhKien();
-                    lk.setMaLKRaw(rs.getString("maLK")); lk.setTenLKRaw(rs.getString("tenLK"));
-                    lk.setDonGiaRaw(rs.getDouble("donGia")); lk.setDonViTinhRaw(rs.getString("donViTinh"));
-                    lk.setSoLuongTonRaw(rs.getInt("soLuongTon")); lk.setDangKinhDoanhRaw(rs.getBoolean("dangKinhDoanh"));
+                    lk.setMaLK(rs.getString("maLK")); lk.setTenLK(rs.getString("tenLK"));
+                    lk.setDonGia(rs.getDouble("donGia")); lk.setDonViTinh(rs.getString("donViTinh"));
+                    lk.setSoLuongTon(rs.getInt("soLuongTon")); lk.setDangKinhDoanh(rs.getBoolean("dangKinhDoanh"));
                     result.add(lk);
                 }
                 return result;
@@ -245,8 +245,8 @@ public class KhuyenMaiDAO {
 
     private static KhuyenMai mapKhuyenMai(ResultSet rs) throws SQLException {
         NhanVien nhanVien = new NhanVien();
-        nhanVien.setMaNVRaw(rs.getString("maNV"));
-        nhanVien.setVaiTroRaw(VaiTro.CHU_CUA_HANG);
+        nhanVien.setMaNV(rs.getString("maNV"));
+        nhanVien.setVaiTro(VaiTro.CHU_CUA_HANG);
         KhuyenMai item = new KhuyenMai();
         item.setMaKM(rs.getString("maKM"));
         item.setNhanVien(nhanVien);

@@ -83,18 +83,17 @@ public class PhieuDoiTra {
         this.lyDoDoiTra = lyDoDoiTra;
     }
 
-    /** Chỉ getter: tổng thành tiền các dòng có hướng xử lý HOAN_TIEN (tính ở view). */
+    /** Tổng thành tiền các dòng có hướng xử lý HOAN_TIEN (do Business tính và lưu trong bảng PhieuDoiTra từ V8). */
     public double getSoTienHoanTra() {
         return soTienHoanTra;
     }
 
-    // ── Raw setters dùng trong DAO khi map từ ResultSet ───────────────────────
-    public void setMaPhieuDTRaw(String maPhieuDT) { this.maPhieuDT = maPhieuDT; }
-    public void setHoaDonRaw(HoaDon hoaDon) { this.hoaDon = hoaDon; }
-    public void setNhanVienRaw(NhanVien nhanVien) { this.nhanVien = nhanVien; }
-    public void setNgayLapRaw(Date ngayLap) { this.ngayLap = ngayLap; }
-    public void setLyDoDoiTraRaw(String lyDoDoiTra) { this.lyDoDoiTra = lyDoDoiTra; }
-    public void setSoTienHoanTraRaw(double soTienHoanTra) { this.soTienHoanTra = soTienHoanTra; }
+    public void setSoTienHoanTra(double soTienHoanTra) {
+        if (!Double.isFinite(soTienHoanTra) || soTienHoanTra < 0) {
+            throw new IllegalArgumentException("Số tiền hoàn trả không được âm.");
+        }
+        this.soTienHoanTra = soTienHoanTra;
+    }
 
     @Override public int hashCode() {
         return Objects.hash(maPhieuDT);

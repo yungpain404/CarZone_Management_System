@@ -25,7 +25,7 @@ description: Dùng khi thêm một chức năng/thực thể mới cho CarZone c
 
 ## Thứ tự làm (mỗi bước biên dịch được trước khi sang bước sau)
 1. **Migration mới** nếu cần đổi schema CSDL (skill `flyway-migration`).
-2. **`enums`, `entity`**: POJO thuần; validate logic trong các setter; bổ sung raw setter (`setXxxRaw(...)`) cho DAO khi map dữ liệu từ DB.
+2. **`enums`, `entity`**: POJO thuần chỉ có `get`/`set` (không tạo `setXxxRaw`); giữ logic validate hợp lệ trong setter chuẩn.
    + **Không tạo lớp `*Id.java`** cho khóa ghép (đã gỡ 30/10/2026): cột khóa ghép (`maPhieu`, `maDV`, `maLK`, `stt`, ...) là field thường của entity, không bọc trong object id kiểu JPA (`ChiTietDichVuId`, ...).
    + **Định dạng khai báo field**: mỗi thuộc tính nằm trên một dòng riêng; **không** để dòng trắng giữa hai khai báo field liền kề, **không** gộp nhiều field vào cùng một dòng; javadoc chú thích đặt ngay trên field đó.
 3. **`dao` & `dto`**:

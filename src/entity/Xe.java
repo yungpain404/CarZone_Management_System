@@ -63,10 +63,10 @@ public class Xe {
     }
 
     public void setModel(String model) {
-        if (model == null || model.isBlank()) {
-            throw new IllegalArgumentException("Model xe không được để trống.");
+        if (model != null && model.length() > 50) {
+            throw new IllegalArgumentException("Model xe tối đa 50 ký tự.");
         }
-        this.model = model;
+        this.model = (model == null || model.isBlank()) ? null : model;
     }
 
     public String getMauSac() {
@@ -74,10 +74,10 @@ public class Xe {
     }
 
     public void setMauSac(String mauSac) {
-        if (mauSac == null || mauSac.isBlank()) {
-            throw new IllegalArgumentException("Màu xe không được để trống.");
+        if (mauSac != null && mauSac.length() > 30) {
+            throw new IllegalArgumentException("Màu xe tối đa 30 ký tự.");
         }
-        this.mauSac = mauSac;
+        this.mauSac = (mauSac == null || mauSac.isBlank()) ? null : mauSac;
     }
 
     public int getNamSanXuat() {
@@ -85,8 +85,8 @@ public class Xe {
     }
 
     public void setNamSanXuat(int namSanXuat) {
-        // DB: CK_Xe_NamSX = 1900..2100
-        if (namSanXuat < 1900 || namSanXuat > Year.now().getValue()) {
+        // DB: CK_Xe_NamSX = 1900..2100 (0 biểu thị chưa nhập / NULL)
+        if (namSanXuat != 0 && (namSanXuat < 1900 || namSanXuat > Year.now().getValue())) {
             throw new IllegalArgumentException("Năm sản xuất không hợp lệ.");
         }
         this.namSanXuat = namSanXuat;
@@ -113,15 +113,6 @@ public class Xe {
         }
         this.chuXe = chuXe;
     }
-
-    // ── Raw setters dùng trong DAO khi map từ ResultSet ───────────────────────
-    public void setBienSoXeRaw(String bienSoXe) { this.bienSoXe = bienSoXe; }
-    public void setHangXeRaw(String hangXe)     { this.hangXe = hangXe; }
-    public void setModelRaw(String model)       { this.model = model; }
-    public void setMauSacRaw(String mauSac)     { this.mauSac = mauSac; }
-    public void setNamSanXuatRaw(int namSanXuat) { this.namSanXuat = namSanXuat; }
-    public void setSoKmHienTaiRaw(int soKm)     { this.soKmHienTai = soKm; }
-    public void setChuXeRaw(KhachHang chuXe)    { this.chuXe = chuXe; }
 
     @Override public int hashCode() {
         return Objects.hash(bienSoXe);

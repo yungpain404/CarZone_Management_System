@@ -29,17 +29,17 @@ public class ChiTietDichVuDAO {
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
                     ChiTietDichVu ct = new ChiTietDichVu();
-                    ct.setPhieuSuaChuaRaw(new PhieuTiepNhanSuaChua(rs.getString("maPhieu")));
+                    ct.setPhieuSuaChua(new PhieuTiepNhanSuaChua(rs.getString("maPhieu")));
 
                     DichVu dv = new DichVu(rs.getString("maDV"));
                     dv.setTenDV(rs.getString("tenDV"));
                     dv.setDonViTinh(rs.getString("donViTinh"));
                     dv.setDonGia(rs.getDouble("donGiaThucHien"));
-                    ct.setDichVuRaw(dv);
+                    ct.setDichVu(dv);
 
-                    ct.setSoLuongRaw(rs.getInt("soLuong"));
-                    ct.setDonGiaThucHienRaw(rs.getDouble("donGiaThucHien"));
-                    ct.setGhiChuRaw(rs.getString("ghiChu"));
+                    ct.setSoLuong(rs.getInt("soLuong"));
+                    ct.setDonGiaThucHien(rs.getDouble("donGiaThucHien"));
+                    ct.setGhiChu(rs.getString("ghiChu"));
                     list.add(ct);
                 }
             }

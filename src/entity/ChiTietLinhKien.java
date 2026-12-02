@@ -47,12 +47,11 @@ public class ChiTietLinhKien {
     	return soLuong;
     }
     /**
-     * Kiểm tra sớm với tồn kho hiện tại để báo lỗi thân thiện. Chỉ đúng khi THÊM dòng mới; khi sửa số lượng
-     * của dòng đã lưu thì tồn kho đã bị trừ rồi, trigger trong DB mới là nơi quyết định (mã 50123).
+     * Số lượng sử dụng phải > 0. Việc kiểm tra tồn kho khi thêm mới thực hiện ở tầng {@code business}
+     * và trigger {@code trg_CTLK_KiemTra} trong DB (khi đọc lại dòng đã lưu, tồn kho đã bị trừ trước đó).
      */
     public void setSoLuong(int soLuong) {
         if (soLuong <= 0) throw new IllegalArgumentException("Số lượng phải lớn hơn 0.");
-        if (linhKien != null && soLuong > linhKien.getSoLuongTon()) throw new IllegalArgumentException("Số lượng sử dụng vượt quá tồn kho.");
     	this.soLuong = soLuong;
     }
     public double getDonGiaXuat() {
@@ -89,9 +88,4 @@ public class ChiTietLinhKien {
     }
 
     public double getDonGia() { return donGiaXuat; }
-    public void setPhieuSuaChuaRaw(PhieuTiepNhanSuaChua p) { this.phieuSuaChua = p; }
-    public void setLinhKienRaw(LinhKien lk) { this.linhKien = lk; }
-    public void setSoLuongRaw(int sl) { this.soLuong = sl; }
-    public void setDonGiaXuatRaw(double dg) { this.donGiaXuat = dg; }
-    public void setGhiChuRaw(String gc) { this.ghiChu = gc; }
 }

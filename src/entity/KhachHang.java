@@ -59,8 +59,8 @@ public class KhachHang {
     }
 
     public void setSoDienThoai(String soDienThoai) {
-        if (soDienThoai == null || !soDienThoai.matches("0\\d{9}")) {
-            throw new IllegalArgumentException("Số điện thoại phải gồm 10 chữ số và bắt đầu bằng 0.");
+        if (soDienThoai == null || !soDienThoai.matches("0\\d{9,10}")) {
+            throw new IllegalArgumentException("Số điện thoại phải gồm 10-11 chữ số và bắt đầu bằng 0.");
         }
         this.soDienThoai = soDienThoai;
     }
@@ -107,15 +107,6 @@ public class KhachHang {
         }
         this.diemTichLuy = diemTichLuy;
     }
-
-    // ── Raw setters dùng trong DAO khi đọc từ CSDL / ResultSet ──────────────────
-    public void setMaKHRaw(String maKH) { this.maKH = maKH; }
-    public void setHoTenRaw(String hoTen) { this.hoTen = hoTen; }
-    public void setSoDienThoaiRaw(String soDienThoai) { this.soDienThoai = soDienThoai; }
-    public void setGhiChuRaw(String ghiChu) { this.ghiChu = ghiChu; }
-    public void setCCCDRaw(String CCCD) { this.CCCD = CCCD; }
-    public void setThanhVienThanThietRaw(boolean thanhVienThanThiet) { this.thanhVienThanThiet = thanhVienThanThiet; }
-    public void setDiemTichLuyRaw(double diemTichLuy) { this.diemTichLuy = diemTichLuy; }
 
     @Override public int hashCode() {
         return Objects.hash(maKH);

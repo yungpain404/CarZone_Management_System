@@ -100,7 +100,7 @@ public class KhachHangDAO {
             try (ResultSet rs = ps.executeQuery()) {
                 if (rs.next()) {
                     String maKH = rs.getString(1);
-                    kh.setMaKHRaw(maKH);
+                    kh.setMaKH(maKH);
                     return maKH;
                 }
             }
@@ -155,13 +155,13 @@ public class KhachHangDAO {
 
     private KhachHang mapRow(ResultSet rs) throws SQLException {
         KhachHang kh = new KhachHang();
-        kh.setMaKHRaw(rs.getString("maKH"));
-        kh.setHoTenRaw(rs.getString("hoTen"));
-        kh.setSoDienThoaiRaw(rs.getString("soDienThoai"));
-        kh.setGhiChuRaw(rs.getString("ghiChu"));
-        kh.setCCCDRaw(rs.getString("CCCD"));
-        kh.setThanhVienThanThietRaw(rs.getBoolean("thanhVienThanThiet"));
-        kh.setDiemTichLuyRaw(rs.getDouble("diemTichLuy"));
+        kh.setMaKH(rs.getString("maKH"));
+        kh.setHoTen(rs.getString("hoTen"));
+        kh.setSoDienThoai(rs.getString("soDienThoai"));
+        kh.setGhiChu(rs.getString("ghiChu"));
+        kh.setCCCD(rs.getString("CCCD"));
+        kh.setThanhVienThanThiet(rs.getBoolean("thanhVienThanThiet"));
+        kh.setDiemTichLuy(rs.getDouble("diemTichLuy"));
         return kh;
     }
 }
