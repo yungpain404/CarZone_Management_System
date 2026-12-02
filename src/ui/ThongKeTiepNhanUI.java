@@ -1,14 +1,6 @@
 package ui;
 
-import business.ThongKeTiepNhanBusiness;
-import dto.DoiTraRow;
-import dto.PhieuRow;
-import dto.PhieuTonDongRow;
-import dto.SoSanhNamData;
-import dto.SoSanhThangData;
-import dto.ThongKeData;
-import dto.ThongKeDoiTraData;
-import dto.TinhHinhXuLyData;
+import business.ThongKeTiepNhan_Business;
 
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
@@ -26,22 +18,12 @@ import java.util.Map;
 
 import static ui.MainFrame.*;
 
-/**
- * Màn hình Thống kê tiếp nhận sửa chữa (CarZone).
- * Bố cục 3 phần hoàn chỉnh:
- * 1. THỐNG KÊ TỔNG QUAN (Bộ lọc chọn ngày, KPI, Biểu đồ xu hướng, Biểu đồ trạng thái, Bảng chi tiết)
- * 2. SO SÁNH TÌNH HÌNH TIẾP NHẬN (Dashboard A: Tháng này vs Tháng trước, Dashboard B: Năm nay vs Năm trước)
- * 3. TÌNH HÌNH XỬ LÝ PHIẾU TIẾP NHẬN (4 Card trạng thái, Thanh phân bố tỷ trọng, Nhận xét, Bảng tồn đọng lâu)
- */
 public class ThongKeTiepNhanUI extends JPanel {
 
-    private final ThongKeTiepNhanBusiness controller = new ThongKeTiepNhanBusiness();
+    private final ThongKeTiepNhan_Business controller = new ThongKeTiepNhan_Business();
     private static final DecimalFormat PCT_FMT = new DecimalFormat("#,##0.00");
     private static final DecimalFormat INT_FMT = new DecimalFormat("#,###");
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // CONTROLS PHẦN 1: BỘ LỌC & TỔNG QUAN
-    // ─────────────────────────────────────────────────────────────────────────
     private JComboBox<String> cboKyThongKe;
     private DatePickerField dpTuNgay;
     private DatePickerField dpDenNgay;
@@ -57,10 +39,6 @@ public class ThongKeTiepNhanUI extends JPanel {
     private DefaultTableModel modelTable;
     private JTable tblChiTiet;
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // CONTROLS PHẦN 2: SO SÁNH THEO THỜI GIAN
-    // ─────────────────────────────────────────────────────────────────────────
-    // Dashboard A: Tháng này vs Tháng trước
     private JLabel lblThangNayVal;
     private JLabel lblThangTruocVal;
     private JLabel lblChenhLechThangVal;
@@ -70,7 +48,6 @@ public class ThongKeTiepNhanUI extends JPanel {
     private MonthCompareBarChart pnlMonthChart;
     private JLabel lblNhanXetThang;
 
-    // Dashboard B: Năm nay vs Năm trước
     private JLabel lblNamNayVal;
     private JLabel lblNamTruocVal;
     private JLabel lblChenhLechNamVal;
@@ -80,22 +57,16 @@ public class ThongKeTiepNhanUI extends JPanel {
     private YearCompareChart pnlYearChart;
     private JLabel lblNhanXetNam;
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // CONTROLS PHẦN 3: TÌNH HÌNH XỬ LÝ PHIẾU
-    // ─────────────────────────────────────────────────────────────────────────
     private JLabel lblChoSuaVal, lblChoSuaPct;
     private JLabel lblDangSuaVal, lblDangSuaPct;
     private JLabel lblChoLinhKienVal, lblChoLinhKienPct;
     private JLabel lblHoanTatVal, lblHoanTatPct;
 
-    private DistributionProgressBar pnlProgressBar; // Unused - kept for reference
+    private DistributionProgressBar pnlProgressBar;
     private JLabel lblNhanXetTonDong;
     private DefaultTableModel modelTonDong;
     private JTable tblTonDong;
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // CONTROLS PHẦN 4: THỐNG KÊ ĐỔI TRẢ
-    // ─────────────────────────────────────────────────────────────────────────
     private JLabel lblDTHomNayVal, lblDTHomNayTien;
     private JLabel lblDTThangNayVal, lblDTThangNayTien;
     private JLabel lblHoanTienVal, lblDoiMoiVal, lblSuaLaiVal;
@@ -110,7 +81,6 @@ public class ThongKeTiepNhanUI extends JPanel {
         add(buildHeader(), BorderLayout.NORTH);
         add(buildScrollBody(), BorderLayout.CENTER);
 
-        // Thiết lập giá trị mặc định cho bộ lọc (7 ngày gần nhất) và tải dữ liệu ban đầu
         datBoLocMacDinh();
         taiToanBoDuLieuThongKe();
     }
@@ -139,9 +109,6 @@ public class ThongKeTiepNhanUI extends JPanel {
         body.setOpaque(false);
         body.setBorder(new EmptyBorder(0, 24, 30, 24));
 
-        // ═════════════════════════════════════════════════════════════════════
-        // PHẦN 1: THỐNG KÊ TỔNG QUAN
-        // ═════════════════════════════════════════════════════════════════════
         body.add(buildSectionTitle("THỐNG KÊ TỔNG QUAN", "Theo dõi số lượng tiếp nhận và chi tiết phiếu trong kỳ lọc"));
         body.add(Box.createVerticalStrut(10));
         body.add(buildFilterBar());
@@ -152,25 +119,16 @@ public class ThongKeTiepNhanUI extends JPanel {
         body.add(Box.createVerticalStrut(14));
         body.add(buildTableChiTiet());
 
-        // ═════════════════════════════════════════════════════════════════════
-        // PHẦN 2: SO SÁNH TÌNH HÌNH TIẾP NHẬN THEO THỜI GIAN
-        // ═════════════════════════════════════════════════════════════════════
         body.add(Box.createVerticalStrut(28));
         body.add(buildSectionTitle("SO SÁNH TÌNH HÌNH TIẾP NHẬN", "Đối chiếu sự tăng trưởng hoặc suy giảm số lượng tiếp nhận giữa các mốc thời gian"));
         body.add(Box.createVerticalStrut(12));
         body.add(buildPhanSoSanhThoiGian());
 
-        // ═════════════════════════════════════════════════════════════════════
-        // PHẦN 3: TÌNH HÌNH XỬ LÝ PHIẾU TIẾP NHẬN
-        // ═════════════════════════════════════════════════════════════════════
         body.add(Box.createVerticalStrut(28));
         body.add(buildSectionTitle("TÌNH HÌNH XỬ LÝ PHIẾU TIẾP NHẬN", "Nắm bắt trạng thái xử lý tức thời và danh sách các phiếu đang tồn đọng cần xử lý"));
         body.add(Box.createVerticalStrut(12));
         body.add(buildPhanTinhHinhXuLy());
 
-        // ═════════════════════════════════════════════════════════════════════
-        // PHẦN 4: THỐNG KÊ ĐỔI TRẢ – BẢO HÀNH
-        // ═════════════════════════════════════════════════════════════════════
         body.add(Box.createVerticalStrut(28));
         body.add(buildSectionTitle("THỐNG KÊ ĐỔI TRẢ – BẢO HÀNH",
                 "Theo dõi hoạt động đổi trả, hoàn tiền và bảo hành linh kiện, dịch vụ trong tháng"));
@@ -199,9 +157,6 @@ public class ThongKeTiepNhanUI extends JPanel {
         return pnl;
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // 1.1. THANH BỘ LỌC (FILTER BAR) - CÓ DATE PICKER & CHỈ LỌC KHI BẤM NÚT
-    // ─────────────────────────────────────────────────────────────────────────
     private JPanel buildFilterBar() {
         JPanel card = new JPanel(new FlowLayout(FlowLayout.LEFT, 12, 8));
         card.setBackground(C_WHITE);
@@ -210,7 +165,6 @@ public class ThongKeTiepNhanUI extends JPanel {
                 new EmptyBorder(6, 12, 6, 12)));
         card.setAlignmentX(Component.LEFT_ALIGNMENT);
 
-        // Kỳ thống kê
         JLabel lblKy = new JLabel("Kỳ thống kê:");
         lblKy.setFont(f(Font.BOLD, 12));
         card.add(lblKy);
@@ -218,11 +172,10 @@ public class ThongKeTiepNhanUI extends JPanel {
         cboKyThongKe = new JComboBox<>(new String[]{"7 ngày gần nhất", "Hôm nay", "Tháng này", "Tùy chọn"});
         cboKyThongKe.setFont(f(Font.PLAIN, 13));
         cboKyThongKe.setPreferredSize(new Dimension(140, 32));
-        // Đổi kỳ -> chỉ cập nhật Từ ngày, Đến ngày trên thanh lọc, KHÔNG tự động lọc
+
         cboKyThongKe.addActionListener(e -> capNhatNgayTheoKy(cboKyThongKe.getSelectedIndex()));
         card.add(cboKyThongKe);
 
-        // Từ ngày (DatePicker)
         JLabel lblTu = new JLabel("Từ ngày:");
         lblTu.setFont(f(Font.BOLD, 12));
         card.add(lblTu);
@@ -231,7 +184,6 @@ public class ThongKeTiepNhanUI extends JPanel {
         dpTuNgay.setPreferredSize(new Dimension(135, 32));
         card.add(dpTuNgay);
 
-        // Đến ngày (DatePicker)
         JLabel lblDen = new JLabel("Đến ngày:");
         lblDen.setFont(f(Font.BOLD, 12));
         card.add(lblDen);
@@ -240,7 +192,6 @@ public class ThongKeTiepNhanUI extends JPanel {
         dpDenNgay.setPreferredSize(new Dimension(135, 32));
         card.add(dpDenNgay);
 
-        // Trạng thái
         JLabel lblTrangThai = new JLabel("Trạng thái:");
         lblTrangThai.setFont(f(Font.BOLD, 12));
         card.add(lblTrangThai);
@@ -256,7 +207,6 @@ public class ThongKeTiepNhanUI extends JPanel {
         cboTrangThai.setPreferredSize(new Dimension(140, 32));
         card.add(cboTrangThai);
 
-        // Nút Xem thống kê (Bấm vào mới lọc)
         JButton btnXem = new RoundedButton("📊 Xem thống kê", 8, C_PRIMARY, C_PRIMARY_HV, C_PRIMARY);
         btnXem.setFont(f(Font.BOLD, 12));
         btnXem.setForeground(C_WHITE);
@@ -265,7 +215,6 @@ public class ThongKeTiepNhanUI extends JPanel {
         btnXem.addActionListener(e -> taiDuLieuPhan1());
         card.add(btnXem);
 
-        // Nút Làm mới (Reset lại các giá trị chuẩn)
         JButton btnLamMoi = new RoundedButton("↺ Làm mới", 8, C_WHITE, new Color(0xF1F5F9), C_BORDER);
         btnLamMoi.setFont(f(Font.PLAIN, 12));
         btnLamMoi.setForeground(C_TEXT_MAIN);
@@ -280,48 +229,35 @@ public class ThongKeTiepNhanUI extends JPanel {
         return card;
     }
 
-    /**
-     * Cập nhật ngày theo kỳ mà KHÔNG kích hoạt lọc tự động.
-     */
     private void capNhatNgayTheoKy(int index) {
         switch (index) {
-            case 0 -> { // 7 ngày gần nhất
+            case 0 -> {
                 Date[] r = controller.layKhoang7NgayGanNhat();
                 dpTuNgay.setDate(r[0]);
                 dpDenNgay.setDate(r[1]);
             }
-            case 1 -> { // Hôm nay
+            case 1 -> {
                 Date[] r = controller.layKhoangHomNay();
                 dpTuNgay.setDate(r[0]);
                 dpDenNgay.setDate(r[1]);
             }
-            case 2 -> { // Tháng này
+            case 2 -> {
                 Date[] r = controller.layKhoangThangNay();
                 dpTuNgay.setDate(r[0]);
                 dpDenNgay.setDate(r[1]);
             }
-            default -> {} // Tùy chọn giữ nguyên
+            default -> {}
         }
     }
 
-    /**
-     * Reset lại các giá trị trên thanh lọc:
-     * - Kỳ thống kê: 7 ngày gần nhất
-     * - Từ ngày: Ngày hiện tại - 6 ngày
-     * - Đến ngày: Ngày hiện tại
-     * - Trạng thái: -- Tất cả --
-     */
     private void datBoLocMacDinh() {
         Date[] range7Ngay = controller.layKhoang7NgayGanNhat();
         dpTuNgay.setDate(range7Ngay[0]);
         dpDenNgay.setDate(range7Ngay[1]);
-        cboKyThongKe.setSelectedIndex(0); // 7 ngày gần nhất
-        cboTrangThai.setSelectedIndex(0);  // -- Tất cả --
+        cboKyThongKe.setSelectedIndex(0);
+        cboTrangThai.setSelectedIndex(0);
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // 1.2. KPI CARDS PHẦN 1
-    // ─────────────────────────────────────────────────────────────────────────
     private JPanel buildKpiCards() {
         JPanel pnl = new JPanel(new GridLayout(1, 4, 12, 0));
         pnl.setOpaque(false);
@@ -368,9 +304,6 @@ public class ThongKeTiepNhanUI extends JPanel {
         return card;
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // 1.3. CHARTS ROW PHẦN 1
-    // ─────────────────────────────────────────────────────────────────────────
     private JPanel buildChartsRow() {
         JPanel pnl = new JPanel(new GridLayout(1, 2, 14, 0));
         pnl.setOpaque(false);
@@ -386,9 +319,6 @@ public class ThongKeTiepNhanUI extends JPanel {
         return pnl;
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // 1.4. BẢNG CHI TIẾT PHẦN 1
-    // ─────────────────────────────────────────────────────────────────────────
     private JPanel buildTableChiTiet() {
         JPanel card = new JPanel(new BorderLayout(0, 8));
         card.setBackground(C_WHITE);
@@ -412,7 +342,6 @@ public class ThongKeTiepNhanUI extends JPanel {
         tblChiTiet.getTableHeader().setFont(f(Font.BOLD, 12));
         tblChiTiet.getTableHeader().setBackground(new Color(0xF8FAFC));
 
-        // Center cột mã phiếu và ngày
         DefaultTableCellRenderer centerRend = new DefaultTableCellRenderer();
         centerRend.setHorizontalAlignment(SwingConstants.CENTER);
         tblChiTiet.getColumnModel().getColumn(0).setCellRenderer(centerRend);
@@ -426,9 +355,6 @@ public class ThongKeTiepNhanUI extends JPanel {
         return card;
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // 2. PHẦN 2: SO SÁNH TÌNH HÌNH TIẾP NHẬN THEO THỜI GIAN
-    // ─────────────────────────────────────────────────────────────────────────
     private JPanel buildPhanSoSanhThoiGian() {
         JPanel pnl = new JPanel(new GridLayout(1, 2, 14, 0));
         pnl.setOpaque(false);
@@ -440,9 +366,6 @@ public class ThongKeTiepNhanUI extends JPanel {
         return pnl;
     }
 
-    /**
-     * Dashboard A: So sánh Tháng này với Tháng trước
-     */
     private JPanel buildDashboardA() {
         JPanel card = new JPanel(new BorderLayout(0, 10));
         card.setBackground(C_WHITE);
@@ -450,7 +373,6 @@ public class ThongKeTiepNhanUI extends JPanel {
                 BorderFactory.createLineBorder(C_BORDER, 1),
                 new EmptyBorder(14, 16, 14, 16)));
 
-        // Header Dashboard A
         JPanel pnlHead = new JPanel(new BorderLayout(0, 2));
         pnlHead.setOpaque(false);
         JLabel lblTitle = new JLabel("DASHBOARD A: THÁNG NÀY VS THÁNG TRƯỚC");
@@ -463,12 +385,10 @@ public class ThongKeTiepNhanUI extends JPanel {
         pnlHead.add(lblDesc, BorderLayout.SOUTH);
         card.add(pnlHead, BorderLayout.NORTH);
 
-        // Body: Thẻ chỉ số + Biểu đồ + Nhận xét
         JPanel body = new JPanel();
         body.setLayout(new BoxLayout(body, BoxLayout.Y_AXIS));
         body.setOpaque(false);
 
-        // Hàng thẻ số liệu 4 cột
         JPanel pnlCards = new JPanel(new GridLayout(2, 2, 8, 8));
         pnlCards.setOpaque(false);
         pnlCards.setMaximumSize(new Dimension(Integer.MAX_VALUE, 120));
@@ -488,13 +408,11 @@ public class ThongKeTiepNhanUI extends JPanel {
         body.add(pnlCards);
         body.add(Box.createVerticalStrut(10));
 
-        // Biểu đồ cột so sánh Tháng trước và Tháng này
         pnlMonthChart = new MonthCompareBarChart();
         pnlMonthChart.setPreferredSize(new Dimension(0, 180));
         body.add(pnlMonthChart);
         body.add(Box.createVerticalStrut(10));
 
-        // Đoạn nhận xét bằng chữ
         JPanel pnlNhanXet = new JPanel(new BorderLayout());
         pnlNhanXet.setBackground(new Color(0xF8FAFC));
         pnlNhanXet.setBorder(BorderFactory.createCompoundBorder(
@@ -511,9 +429,6 @@ public class ThongKeTiepNhanUI extends JPanel {
         return card;
     }
 
-    /**
-     * Dashboard B: So sánh Năm nay với Năm trước
-     */
     private JPanel buildDashboardB() {
         JPanel card = new JPanel(new BorderLayout(0, 10));
         card.setBackground(C_WHITE);
@@ -521,7 +436,6 @@ public class ThongKeTiepNhanUI extends JPanel {
                 BorderFactory.createLineBorder(C_BORDER, 1),
                 new EmptyBorder(14, 16, 14, 16)));
 
-        // Header Dashboard B
         JPanel pnlHead = new JPanel(new BorderLayout(0, 2));
         pnlHead.setOpaque(false);
         JLabel lblTitle = new JLabel("DASHBOARD B: NĂM NAY VS NĂM TRƯỚC");
@@ -534,12 +448,10 @@ public class ThongKeTiepNhanUI extends JPanel {
         pnlHead.add(lblDesc, BorderLayout.SOUTH);
         card.add(pnlHead, BorderLayout.NORTH);
 
-        // Body: Thẻ chỉ số + Biểu đồ 12 tháng + Nhận xét
         JPanel body = new JPanel();
         body.setLayout(new BoxLayout(body, BoxLayout.Y_AXIS));
         body.setOpaque(false);
 
-        // Hàng thẻ số liệu
         JPanel pnlCards = new JPanel(new GridLayout(2, 2, 8, 8));
         pnlCards.setOpaque(false);
         pnlCards.setMaximumSize(new Dimension(Integer.MAX_VALUE, 120));
@@ -559,13 +471,11 @@ public class ThongKeTiepNhanUI extends JPanel {
         body.add(pnlCards);
         body.add(Box.createVerticalStrut(10));
 
-        // Biểu đồ cột nhóm so sánh 12 tháng giữa 2 năm
         pnlYearChart = new YearCompareChart();
         pnlYearChart.setPreferredSize(new Dimension(0, 180));
         body.add(pnlYearChart);
         body.add(Box.createVerticalStrut(10));
 
-        // Đoạn nhận xét bằng chữ
         JPanel pnlNhanXet = new JPanel(new BorderLayout());
         pnlNhanXet.setBackground(new Color(0xF8FAFC));
         pnlNhanXet.setBorder(BorderFactory.createCompoundBorder(
@@ -624,16 +534,12 @@ public class ThongKeTiepNhanUI extends JPanel {
         return card;
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // 3. PHẦN 3: TÌNH HÌNH XỬ LÝ VÀ TỒN ĐỌNG PHIẾU
-    // ─────────────────────────────────────────────────────────────────────────
     private JPanel buildPhanTinhHinhXuLy() {
         JPanel card = new JPanel();
         card.setLayout(new BoxLayout(card, BoxLayout.Y_AXIS));
         card.setOpaque(false);
         card.setAlignmentX(Component.LEFT_ALIGNMENT);
 
-        // 3.1. 4 Card trạng thái lấp đầy hàng ngang (đồng bộ với Phần 1)
         JPanel pnl4Cards = new JPanel(new GridLayout(1, 4, 12, 0));
         pnl4Cards.setOpaque(false);
         pnl4Cards.setAlignmentX(0.0f);
@@ -655,7 +561,6 @@ public class ThongKeTiepNhanUI extends JPanel {
         card.add(pnl4Cards);
         card.add(Box.createVerticalStrut(14));
 
-        // 3.2. Nhận xét tổng quan tình hình xử lý
         JPanel pnlNhanXet = new JPanel(new BorderLayout());
         pnlNhanXet.setBackground(new Color(0xF8FAFC));
         pnlNhanXet.setBorder(BorderFactory.createCompoundBorder(
@@ -672,7 +577,6 @@ public class ThongKeTiepNhanUI extends JPanel {
         card.add(pnlNhanXet);
         card.add(Box.createVerticalStrut(12));
 
-        // 3.3. Bảng danh sách các phiếu tồn đọng lâu
         JPanel pnlTableCard = new JPanel(new BorderLayout(0, 8));
         pnlTableCard.setBackground(C_WHITE);
         pnlTableCard.setBorder(BorderFactory.createCompoundBorder(
@@ -698,13 +602,11 @@ public class ThongKeTiepNhanUI extends JPanel {
         tblTonDong.getTableHeader().setFont(f(Font.BOLD, 12));
         tblTonDong.getTableHeader().setBackground(new Color(0xF8FAFC));
 
-        // Format cột trạng thái với màu cảnh báo
         DefaultTableCellRenderer centerRenderer = new DefaultTableCellRenderer();
         centerRenderer.setHorizontalAlignment(SwingConstants.CENTER);
         tblTonDong.getColumnModel().getColumn(0).setCellRenderer(centerRenderer);
         tblTonDong.getColumnModel().getColumn(1).setCellRenderer(centerRenderer);
 
-        // Cột thời gian chờ tô đậm
         DefaultTableCellRenderer waitRenderer = new DefaultTableCellRenderer() {
             @Override
             public Component getTableCellRendererComponent(JTable table, Object value, boolean isSelected, boolean hasFocus, int row, int column) {
@@ -713,9 +615,9 @@ public class ThongKeTiepNhanUI extends JPanel {
                 c.setFont(f(Font.BOLD, 12));
                 String text = value != null ? value.toString() : "";
                 if (text.contains("ngày")) {
-                    c.setForeground(new Color(0xDC2626)); // Đỏ nếu trên 1 ngày
+                    c.setForeground(new Color(0xDC2626));
                 } else {
-                    c.setForeground(new Color(0xD97706)); // Vàng cam nếu tính theo giờ
+                    c.setForeground(new Color(0xD97706));
                 }
                 return c;
             }
@@ -764,12 +666,6 @@ public class ThongKeTiepNhanUI extends JPanel {
         return card;
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // DỮ LIỆU & SWINGWORKER
-    // ─────────────────────────────────────────────────────────────────────────
-    /**
-     * Tải dữ liệu của cả 4 phần.
-     */
     private void taiToanBoDuLieuThongKe() {
         taiDuLieuPhan1();
         taiDuLieuPhan2();
@@ -777,44 +673,41 @@ public class ThongKeTiepNhanUI extends JPanel {
         taiDuLieuPhan4();
     }
 
-    /**
-     * Tải dữ liệu Phần 1 theo bộ lọc hiện tại.
-     */
     private void taiDuLieuPhan1() {
         Date tuNgay = dpTuNgay.getDate();
         Date denNgay = dpDenNgay.getDate();
         String tt = cboTrangThai.getSelectedIndex() > 0 ? (String) cboTrangThai.getSelectedItem() : null;
 
-        new SwingWorker<ThongKeData, Void>() {
+        new SwingWorker<Map<String, Object>, Void>() {
             @Override
-            protected ThongKeData doInBackground() {
+            protected Map<String, Object> doInBackground() {
                 return controller.layThongKe(tuNgay, denNgay, tt);
             }
 
             @Override
             protected void done() {
                 try {
-                    ThongKeData data = get();
+                    Map<String, Object> data = get();
                     if (data == null) return;
 
-                    lblTongPhieuVal.setText(INT_FMT.format(data.tongPhieu));
-                    lblSoXeVal.setText(INT_FMT.format(data.soXe));
-                    lblKhachMoiVal.setText(INT_FMT.format(data.soKhachHang));
-                    lblChoXuLyVal.setText(INT_FMT.format(data.choXuLy));
+                    lblTongPhieuVal.setText(INT_FMT.format(intVal(data, "tongPhieu")));
+                    lblSoXeVal.setText(INT_FMT.format(intVal(data, "soXe")));
+                    lblKhachMoiVal.setText(INT_FMT.format(intVal(data, "soKhachHang")));
+                    lblChoXuLyVal.setText(INT_FMT.format(intVal(data, "choXuLy")));
 
-                    pnlBarChart.setData(data.xuHuongNgay);
-                    pnlDonutChart.setData(data.phanBoTrangThai);
+                    pnlBarChart.setData((Map<String, Integer>) data.get("xuHuongNgay"));
+                    pnlDonutChart.setData((Map<String, Integer>) data.get("phanBoTrangThai"));
 
                     modelTable.setRowCount(0);
-                    if (data.danhSachPhieu != null) {
-                        for (PhieuRow r : data.danhSachPhieu) {
+                    if ((List<Map<String, Object>>) data.get("danhSachPhieu") != null) {
+                        for (Map<String, Object> r : (List<Map<String, Object>>) data.get("danhSachPhieu")) {
                             modelTable.addRow(new Object[]{
-                                    r.maPhieu,
-                                    r.ngayTiepNhan,
-                                    r.khachHang,
-                                    r.bienSo,
-                                    r.ktv,
-                                    r.trangThai
+                                    r.get("maPhieu"),
+                                    r.get("ngayTiepNhan"),
+                                    r.get("khachHang"),
+                                    r.get("bienSo"),
+                                    r.get("ktv"),
+                                    r.get("trangThai")
                             });
                         }
                     }
@@ -823,15 +716,12 @@ public class ThongKeTiepNhanUI extends JPanel {
         }.execute();
     }
 
-    /**
-     * Tải dữ liệu Phần 2: So sánh Tháng này vs Tháng trước & Năm nay vs Năm trước.
-     */
     private void taiDuLieuPhan2() {
         new SwingWorker<Object[], Void>() {
             @Override
             protected Object[] doInBackground() {
-                SoSanhThangData dataThang = controller.laySoSanhThang();
-                SoSanhNamData dataNam = controller.laySoSanhNam();
+                Map<String, Object> dataThang = controller.laySoSanhThang();
+                Map<String, Object> dataNam = controller.laySoSanhNam();
                 return new Object[]{dataThang, dataNam};
             }
 
@@ -839,47 +729,45 @@ public class ThongKeTiepNhanUI extends JPanel {
             protected void done() {
                 try {
                     Object[] res = get();
-                    SoSanhThangData dataThang = (SoSanhThangData) res[0];
-                    SoSanhNamData dataNam = (SoSanhNamData) res[1];
+                    Map<String, Object> dataThang = (Map<String, Object>) res[0];
+                    Map<String, Object> dataNam = (Map<String, Object>) res[1];
 
-                    // 1. Cập nhật Dashboard A
                     if (dataThang != null) {
-                        lblThangNayVal.setText(INT_FMT.format(dataThang.phieuThangNay));
-                        lblThangTruocVal.setText(INT_FMT.format(dataThang.phieuThangTruoc));
+                        lblThangNayVal.setText(INT_FMT.format(intVal(dataThang, "phieuThangNay")));
+                        lblThangTruocVal.setText(INT_FMT.format(intVal(dataThang, "phieuThangTruoc")));
 
-                        String dau = dataThang.chenhLechPhieu > 0 ? "+" : "";
-                        lblChenhLechThangVal.setText(dau + INT_FMT.format(dataThang.chenhLechPhieu));
+                        String dau = intVal(dataThang, "chenhLechPhieu") > 0 ? "+" : "";
+                        lblChenhLechThangVal.setText(dau + INT_FMT.format(intVal(dataThang, "chenhLechPhieu")));
 
                         Color colThang;
-                        if (dataThang.chenhLechPhieu > 0) colThang = new Color(0x059669); // Xanh lá
-                        else if (dataThang.chenhLechPhieu < 0) colThang = new Color(0xDC2626); // Đỏ
-                        else colThang = C_TEXT_SUBTLE; // Xám
+                        if (intVal(dataThang, "chenhLechPhieu") > 0) colThang = new Color(0x059669);
+                        else if (intVal(dataThang, "chenhLechPhieu") < 0) colThang = new Color(0xDC2626);
+                        else colThang = C_TEXT_SUBTLE;
 
                         lblChenhLechThangVal.setForeground(colThang);
 
-                        if (dataThang.coDuLieuKyTruoc) {
-                            lblTyLeThangVal.setText("(" + dau + PCT_FMT.format(dataThang.tyLeTangTruong) + "%)");
+                        if (boolVal(dataThang, "coDuLieuKyTruoc")) {
+                            lblTyLeThangVal.setText("(" + dau + PCT_FMT.format(doubleVal(dataThang, "tyLeTangTruong")) + "%)");
                             lblTyLeThangVal.setForeground(colThang);
                         } else {
                             lblTyLeThangVal.setText("(Kỳ trước: 0)");
                             lblTyLeThangVal.setForeground(C_TEXT_SUBTLE);
                         }
 
-                        lblLuotKhachThangVal.setText(INT_FMT.format(dataThang.khachThangNay) + " | " + INT_FMT.format(dataThang.khachThangTruoc));
-                        lblSoXeThangVal.setText(INT_FMT.format(dataThang.xeThangNay) + " | " + INT_FMT.format(dataThang.xeThangTruoc));
+                        lblLuotKhachThangVal.setText(INT_FMT.format(intVal(dataThang, "khachThangNay")) + " | " + INT_FMT.format(intVal(dataThang, "khachThangTruoc")));
+                        lblSoXeThangVal.setText(INT_FMT.format(intVal(dataThang, "xeThangNay")) + " | " + INT_FMT.format(intVal(dataThang, "xeThangTruoc")));
 
                         pnlMonthChart.setData(dataThang);
 
-                        // Diễn giải chữ Dashboard A
                         StringBuilder sbThang = new StringBuilder("<html>");
-                        sbThang.append("• Tháng này (T").append(dataThang.thangNay).append(") tiếp nhận <b>").append(dataThang.phieuThangNay).append("</b> phiếu.<br>");
-                        sbThang.append("• Tháng trước (T").append(dataThang.thangTruoc).append(") tiếp nhận <b>").append(dataThang.phieuThangTruoc).append("</b> phiếu.<br>");
-                        if (dataThang.chenhLechPhieu > 0) {
-                            sbThang.append("• <font color='#059669'><b>Tăng ").append(dataThang.chenhLechPhieu).append(" phiếu</b>, tương đương ")
-                                    .append(PCT_FMT.format(dataThang.tyLeTangTruong)).append("% so với tháng trước.</font>");
-                        } else if (dataThang.chenhLechPhieu < 0) {
-                            sbThang.append("• <font color='#DC2626'><b>Giảm ").append(Math.abs(dataThang.chenhLechPhieu)).append(" phiếu</b>, tương đương ")
-                                    .append(PCT_FMT.format(Math.abs(dataThang.tyLeTangTruong))).append("% so với tháng trước.</font>");
+                        sbThang.append("• Tháng này (T").append(intVal(dataThang, "thangNay")).append(") tiếp nhận <b>").append(intVal(dataThang, "phieuThangNay")).append("</b> phiếu.<br>");
+                        sbThang.append("• Tháng trước (T").append(intVal(dataThang, "thangTruoc")).append(") tiếp nhận <b>").append(intVal(dataThang, "phieuThangTruoc")).append("</b> phiếu.<br>");
+                        if (intVal(dataThang, "chenhLechPhieu") > 0) {
+                            sbThang.append("• <font color='#059669'><b>Tăng ").append(intVal(dataThang, "chenhLechPhieu")).append(" phiếu</b>, tương đương ")
+                                    .append(PCT_FMT.format(doubleVal(dataThang, "tyLeTangTruong"))).append("% so với tháng trước.</font>");
+                        } else if (intVal(dataThang, "chenhLechPhieu") < 0) {
+                            sbThang.append("• <font color='#DC2626'><b>Giảm ").append(Math.abs(intVal(dataThang, "chenhLechPhieu"))).append(" phiếu</b>, tương đương ")
+                                    .append(PCT_FMT.format(Math.abs(doubleVal(dataThang, "tyLeTangTruong")))).append("% so với tháng trước.</font>");
                         } else {
                             sbThang.append("• <font color='#64748B'><b>Không thay đổi</b> số lượng phiếu so với tháng trước.</font>");
                         }
@@ -887,44 +775,42 @@ public class ThongKeTiepNhanUI extends JPanel {
                         lblNhanXetThang.setText(sbThang.toString());
                     }
 
-                    // 2. Cập nhật Dashboard B
                     if (dataNam != null) {
-                        lblNamNayVal.setText(INT_FMT.format(dataNam.phieuNamNay));
-                        lblNamTruocVal.setText(INT_FMT.format(dataNam.phieuNamTruoc));
+                        lblNamNayVal.setText(INT_FMT.format(intVal(dataNam, "phieuNamNay")));
+                        lblNamTruocVal.setText(INT_FMT.format(intVal(dataNam, "phieuNamTruoc")));
 
-                        String dau = dataNam.chenhLechPhieu > 0 ? "+" : "";
-                        lblChenhLechNamVal.setText(dau + INT_FMT.format(dataNam.chenhLechPhieu));
+                        String dau = intVal(dataNam, "chenhLechPhieu") > 0 ? "+" : "";
+                        lblChenhLechNamVal.setText(dau + INT_FMT.format(intVal(dataNam, "chenhLechPhieu")));
 
                         Color colNam;
-                        if (dataNam.chenhLechPhieu > 0) colNam = new Color(0x059669);
-                        else if (dataNam.chenhLechPhieu < 0) colNam = new Color(0xDC2626);
+                        if (intVal(dataNam, "chenhLechPhieu") > 0) colNam = new Color(0x059669);
+                        else if (intVal(dataNam, "chenhLechPhieu") < 0) colNam = new Color(0xDC2626);
                         else colNam = C_TEXT_SUBTLE;
 
                         lblChenhLechNamVal.setForeground(colNam);
 
-                        if (dataNam.coDuLieuKyTruoc) {
-                            lblTyLeNamVal.setText("(" + dau + PCT_FMT.format(dataNam.tyLeTangTruong) + "%)");
+                        if (boolVal(dataNam, "coDuLieuKyTruoc")) {
+                            lblTyLeNamVal.setText("(" + dau + PCT_FMT.format(doubleVal(dataNam, "tyLeTangTruong")) + "%)");
                             lblTyLeNamVal.setForeground(colNam);
                         } else {
                             lblTyLeNamVal.setText("(Kỳ trước: 0)");
                             lblTyLeNamVal.setForeground(C_TEXT_SUBTLE);
                         }
 
-                        lblLuotKhachNamVal.setText(INT_FMT.format(dataNam.khachNamNay) + " | " + INT_FMT.format(dataNam.khachNamTruoc));
-                        lblSoXeNamVal.setText(INT_FMT.format(dataNam.xeNamNay) + " | " + INT_FMT.format(dataNam.xeNamTruoc));
+                        lblLuotKhachNamVal.setText(INT_FMT.format(intVal(dataNam, "khachNamNay")) + " | " + INT_FMT.format(intVal(dataNam, "khachNamTruoc")));
+                        lblSoXeNamVal.setText(INT_FMT.format(intVal(dataNam, "xeNamNay")) + " | " + INT_FMT.format(intVal(dataNam, "xeNamTruoc")));
 
                         pnlYearChart.setData(dataNam);
 
-                        // Diễn giải chữ Dashboard B
                         StringBuilder sbNam = new StringBuilder("<html>");
-                        sbNam.append("Năm nay (").append(dataNam.namNay).append(") cửa hàng đã tiếp nhận <b>").append(dataNam.phieuNamNay).append("</b> phiếu");
-                        if (dataNam.coDuLieuKyTruoc) {
-                            if (dataNam.chenhLechPhieu > 0) {
-                                sbNam.append(", <font color='#059669'><b>tăng ").append(dataNam.chenhLechPhieu).append(" phiếu (")
-                                        .append(PCT_FMT.format(dataNam.tyLeTangTruong)).append("%)</b></font> so với cùng kỳ năm trước.");
-                            } else if (dataNam.chenhLechPhieu < 0) {
-                                sbNam.append(", <font color='#DC2626'><b>giảm ").append(Math.abs(dataNam.chenhLechPhieu)).append(" phiếu (")
-                                        .append(PCT_FMT.format(Math.abs(dataNam.tyLeTangTruong))).append("%)</b></font> so với cùng kỳ năm trước.");
+                        sbNam.append("Năm nay (").append(intVal(dataNam, "namNay")).append(") cửa hàng đã tiếp nhận <b>").append(intVal(dataNam, "phieuNamNay")).append("</b> phiếu");
+                        if (boolVal(dataNam, "coDuLieuKyTruoc")) {
+                            if (intVal(dataNam, "chenhLechPhieu") > 0) {
+                                sbNam.append(", <font color='#059669'><b>tăng ").append(intVal(dataNam, "chenhLechPhieu")).append(" phiếu (")
+                                        .append(PCT_FMT.format(doubleVal(dataNam, "tyLeTangTruong"))).append("%)</b></font> so với cùng kỳ năm trước.");
+                            } else if (intVal(dataNam, "chenhLechPhieu") < 0) {
+                                sbNam.append(", <font color='#DC2626'><b>giảm ").append(Math.abs(intVal(dataNam, "chenhLechPhieu"))).append(" phiếu (")
+                                        .append(PCT_FMT.format(Math.abs(doubleVal(dataNam, "tyLeTangTruong")))).append("%)</b></font> so với cùng kỳ năm trước.");
                             } else {
                                 sbNam.append(", tương đương cùng kỳ năm trước.");
                             }
@@ -940,60 +826,56 @@ public class ThongKeTiepNhanUI extends JPanel {
         }.execute();
     }
 
-    /**
-     * Tải dữ liệu Phần 3: Tình hình xử lý và tồn đọng phiếu.
-     */
     private void taiDuLieuPhan3() {
-        new SwingWorker<TinhHinhXuLyData, Void>() {
+        new SwingWorker<Map<String, Object>, Void>() {
             @Override
-            protected TinhHinhXuLyData doInBackground() {
+            protected Map<String, Object> doInBackground() {
                 return controller.layTinhHinhXuLy();
             }
 
             @Override
             protected void done() {
                 try {
-                    TinhHinhXuLyData data = get();
+                    Map<String, Object> data = get();
                     if (data == null) return;
 
-                    int tong = data.tongCong > 0 ? data.tongCong : 1;
-                    double pChoSua = (double) data.choSua * 100.0 / tong;
-                    double pDangSua = (double) data.dangSua * 100.0 / tong;
-                    double pChoLinhKien = (double) data.choLinhKien * 100.0 / tong;
-                    double pHoanTat = (double) data.hoanTat * 100.0 / tong;
+                    int tong = intVal(data, "tongCong") > 0 ? intVal(data, "tongCong") : 1;
+                    double pChoSua = (double) intVal(data, "choSua") * 100.0 / tong;
+                    double pDangSua = (double) intVal(data, "dangSua") * 100.0 / tong;
+                    double pChoLinhKien = (double) intVal(data, "choLinhKien") * 100.0 / tong;
+                    double pHoanTat = (double) intVal(data, "hoanTat") * 100.0 / tong;
 
-                    lblChoSuaVal.setText(INT_FMT.format(data.choSua));
+                    lblChoSuaVal.setText(INT_FMT.format(intVal(data, "choSua")));
                     lblChoSuaPct.setText("(" + (int) Math.round(pChoSua) + "%)");
 
-                    lblDangSuaVal.setText(INT_FMT.format(data.dangSua));
+                    lblDangSuaVal.setText(INT_FMT.format(intVal(data, "dangSua")));
                     lblDangSuaPct.setText("(" + (int) Math.round(pDangSua) + "%)");
 
-                    lblChoLinhKienVal.setText(INT_FMT.format(data.choLinhKien));
+                    lblChoLinhKienVal.setText(INT_FMT.format(intVal(data, "choLinhKien")));
                     lblChoLinhKienPct.setText("(" + (int) Math.round(pChoLinhKien) + "%)");
 
-                    lblHoanTatVal.setText(INT_FMT.format(data.hoanTat));
+                    lblHoanTatVal.setText(INT_FMT.format(intVal(data, "hoanTat")));
                     lblHoanTatPct.setText("(" + (int) Math.round(pHoanTat) + "%)");
 
-                    int choXuLy = data.choSua + data.dangSua + data.choLinhKien;
+                    int choXuLy = intVal(data, "choSua") + intVal(data, "dangSua") + intVal(data, "choLinhKien");
                     String nhanXet = String.format(
                             "<html>Hiện tại gara có <b>%d</b> phiếu đang chờ xử lý, trong đó <b>%d</b> phiếu đang sửa chữa, " +
                             "<b>%d</b> phiếu chờ linh kiện và <b>%d</b> phiếu chờ sửa chữa. Tổng cộng có <b>%d</b> phiếu đã hoàn tất.</html>",
-                            choXuLy, data.dangSua, data.choLinhKien, data.choSua, data.hoanTat
+                            choXuLy, intVal(data, "dangSua"), intVal(data, "choLinhKien"), intVal(data, "choSua"), intVal(data, "hoanTat")
                     );
                     lblNhanXetTonDong.setText(nhanXet);
 
-                    // Điền danh sách tồn đọng
                     modelTonDong.setRowCount(0);
-                    if (data.danhSachTonDong != null) {
-                        for (PhieuTonDongRow r : data.danhSachTonDong) {
+                    if ((List<Map<String, Object>>) data.get("danhSachTonDong") != null) {
+                        for (Map<String, Object> r : (List<Map<String, Object>>) data.get("danhSachTonDong")) {
                             modelTonDong.addRow(new Object[]{
-                                    r.maPhieu,
-                                    r.ngayTiepNhan,
-                                    r.thoiGianTonDong,
-                                    r.bienSo,
-                                    r.khachHang,
-                                    r.ktv,
-                                    r.trangThai
+                                    r.get("maPhieu"),
+                                    r.get("ngayTiepNhan"),
+                                    r.get("thoiGianTonDong"),
+                                    r.get("bienSo"),
+                                    r.get("khachHang"),
+                                    r.get("ktv"),
+                                    r.get("trangThai")
                             });
                         }
                     }
@@ -1003,37 +885,28 @@ public class ThongKeTiepNhanUI extends JPanel {
         }.execute();
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // 4. PHẦN 4: THỐNG KÊ ĐỔI TRẢ – BẢO HÀNH
-    // ─────────────────────────────────────────────────────────────────────────
-
     private JPanel buildPhanThongKeDoiTra() {
         JPanel pnl = new JPanel();
         pnl.setLayout(new BoxLayout(pnl, BoxLayout.Y_AXIS));
         pnl.setOpaque(false);
         pnl.setAlignmentX(Component.LEFT_ALIGNMENT);
 
-        // ── KPI Cards (4 card) ────────────────────────────────────────────────
         JPanel kpiRow = new JPanel(new GridLayout(1, 4, 12, 0));
         kpiRow.setOpaque(false);
         kpiRow.setMaximumSize(new Dimension(Integer.MAX_VALUE, 110));
         kpiRow.setAlignmentX(Component.LEFT_ALIGNMENT);
 
-        // Card 1: Phiếu ĐT hôm nay (số lượng + tiền)
         lblDTHomNayVal  = new JLabel("0");
         lblDTHomNayTien = new JLabel("0 đ");
         kpiRow.add(createDoiTraKpiCard("PHIẾU ĐỔI TRẢ HÔM NAY", lblDTHomNayVal, lblDTHomNayTien, true));
 
-        // Card 2: Phiếu ĐT tháng này (số lượng + tiền)
         lblDTThangNayVal  = new JLabel("0");
         lblDTThangNayTien = new JLabel("0 đ");
         kpiRow.add(createDoiTraKpiCard("PHIẾU ĐỔI TRẢ THÁNG NÀY", lblDTThangNayVal, lblDTThangNayTien, false));
 
-        // Card 3: Số hạng mục Hoàn tiền
         lblHoanTienVal = new JLabel("0");
         kpiRow.add(createSimpleKpiCard("HOÀN TIỀN (HẠNG MỤC)", lblHoanTienVal, "Hạng mục hoàn tiền tháng này", new Color(0xDC2626)));
 
-        // Card 4: Đổi mới + Sửa lại
         lblDoiMoiVal = new JLabel("0");
         lblSuaLaiVal = new JLabel("0");
         kpiRow.add(createDoiMoiSuaLaiCard());
@@ -1041,7 +914,6 @@ public class ThongKeTiepNhanUI extends JPanel {
         pnl.add(kpiRow);
         pnl.add(Box.createVerticalStrut(14));
 
-        // ── Hàng 2: Biểu đồ xu hướng 7 ngày + Phân bố hướng xử lý ──────────
         JPanel row2 = new JPanel(new GridLayout(1, 2, 14, 0));
         row2.setOpaque(false);
         row2.setMaximumSize(new Dimension(Integer.MAX_VALUE, 240));
@@ -1056,13 +928,11 @@ public class ThongKeTiepNhanUI extends JPanel {
         pnl.add(row2);
         pnl.add(Box.createVerticalStrut(14));
 
-        // ── Bảng 10 phiếu gần nhất ───────────────────────────────────────────
         pnl.add(buildTableDoiTra());
 
         return pnl;
     }
 
-    /** Card KPI kép: số lượng + tiền hoàn */
     private JPanel createDoiTraKpiCard(String title, JLabel lblVal, JLabel lblTien, boolean isPrimary) {
         JPanel card = new JPanel(new BorderLayout(0, 2));
         card.setBackground(isPrimary ? C_PRIMARY : C_WHITE);
@@ -1089,7 +959,6 @@ public class ThongKeTiepNhanUI extends JPanel {
         return card;
     }
 
-    /** Card KPI đơn với màu tùy chỉnh */
     private JPanel createSimpleKpiCard(String title, JLabel lblVal, String sub, Color accentColor) {
         JPanel card = new JPanel(new BorderLayout(0, 4));
         card.setBackground(C_WHITE);
@@ -1117,7 +986,6 @@ public class ThongKeTiepNhanUI extends JPanel {
         return card;
     }
 
-    /** Card KPI kép: Đổi mới + Sửa lại */
     private JPanel createDoiMoiSuaLaiCard() {
         JPanel card = new JPanel(new BorderLayout(0, 4));
         card.setBackground(C_WHITE);
@@ -1166,7 +1034,6 @@ public class ThongKeTiepNhanUI extends JPanel {
         return card;
     }
 
-    /** Panel phân bố hướng xử lý (3 badge) */
     private JPanel buildPhanBoPhanBo() {
         JPanel card = new JPanel(new BorderLayout(0, 10));
         card.setBackground(C_WHITE);
@@ -1182,7 +1049,6 @@ public class ThongKeTiepNhanUI extends JPanel {
         JPanel badges = new JPanel(new GridLayout(3, 1, 0, 8));
         badges.setOpaque(false);
 
-        // badge sẽ được cập nhật trong capNhatPhan4DoiTra()
         badges.add(buildBadgeRow("💰 Hoàn tiền", lblHoanTienVal, new Color(0xFEE2E2), new Color(0xDC2626)));
         badges.add(buildBadgeRow("🔄 Đổi mới linh kiện", lblDoiMoiVal, new Color(0xDBEAFE), new Color(0x2563EB)));
         badges.add(buildBadgeRow("🔧 Sửa lại miễn phí", lblSuaLaiVal, new Color(0xDCFCE7), new Color(0x059669)));
@@ -1191,7 +1057,6 @@ public class ThongKeTiepNhanUI extends JPanel {
         return card;
     }
 
-    /** Một dòng badge: label mô tả + label số lượng */
     private JPanel buildBadgeRow(String desc, JLabel lblCount, Color bg, Color fg) {
         JPanel row = new JPanel(new BorderLayout(8, 0));
         row.setBackground(bg);
@@ -1213,7 +1078,6 @@ public class ThongKeTiepNhanUI extends JPanel {
         return row;
     }
 
-    /** Bảng 10 phiếu đổi trả gần nhất */
     private JPanel buildTableDoiTra() {
         JPanel card = new JPanel(new BorderLayout(0, 8));
         card.setBackground(C_WHITE);
@@ -1238,7 +1102,6 @@ public class ThongKeTiepNhanUI extends JPanel {
         tblDoiTra.getTableHeader().setFont(f(Font.BOLD, 12));
         tblDoiTra.getTableHeader().setBackground(new Color(0xF8FAFC));
 
-        // Center STT
         DefaultTableCellRenderer centerRend = new DefaultTableCellRenderer();
         centerRend.setHorizontalAlignment(SwingConstants.CENTER);
         tblDoiTra.getColumnModel().getColumn(0).setCellRenderer(centerRend);
@@ -1253,72 +1116,58 @@ public class ThongKeTiepNhanUI extends JPanel {
         return card;
     }
 
-    /**
-     * Tải dữ liệu Phần 4: Thống kê đổi trả.
-     */
     private void taiDuLieuPhan4() {
-        new SwingWorker<ThongKeDoiTraData, Void>() {
+        new SwingWorker<Map<String, Object>, Void>() {
             @Override
-            protected ThongKeDoiTraData doInBackground() {
+            protected Map<String, Object> doInBackground() {
                 return controller.layThongKeDoiTra();
             }
 
             @Override
             protected void done() {
                 try {
-                    ThongKeDoiTraData data = get();
+                    Map<String, Object> data = get();
                     if (data != null) capNhatPhan4DoiTra(data);
                 } catch (Exception ignored) {}
             }
         }.execute();
     }
 
-    /**
-     * Cập nhật toàn bộ UI Phần 4 từ dữ liệu trả về.
-     */
-    private void capNhatPhan4DoiTra(ThongKeDoiTraData data) {
+    private void capNhatPhan4DoiTra(Map<String, Object> data) {
         DecimalFormat mf = new DecimalFormat("#,### đ");
 
-        // KPI Hôm nay
-        lblDTHomNayVal.setText(INT_FMT.format(data.soPhieuHomNay));
-        lblDTHomNayTien.setText("Hoàn: " + mf.format(data.tienHoanHomNay));
+        lblDTHomNayVal.setText(INT_FMT.format(intVal(data, "soPhieuHomNay")));
+        lblDTHomNayTien.setText("Hoàn: " + mf.format(doubleVal(data, "tienHoanHomNay")));
 
-        // KPI Tháng này
-        lblDTThangNayVal.setText(INT_FMT.format(data.soPhieuThangNay));
-        lblDTThangNayTien.setText("Hoàn: " + mf.format(data.tienHoanThangNay));
+        lblDTThangNayVal.setText(INT_FMT.format(intVal(data, "soPhieuThangNay")));
+        lblDTThangNayTien.setText("Hoàn: " + mf.format(doubleVal(data, "tienHoanThangNay")));
 
-        // Phân bố hướng xử lý
-        lblHoanTienVal.setText(INT_FMT.format(data.soHoanTien));
-        lblDoiMoiVal.setText(INT_FMT.format(data.soDoiMoi));
-        lblSuaLaiVal.setText(INT_FMT.format(data.soSuaLai));
+        lblHoanTienVal.setText(INT_FMT.format(intVal(data, "soHoanTien")));
+        lblDoiMoiVal.setText(INT_FMT.format(intVal(data, "soDoiMoi")));
+        lblSuaLaiVal.setText(INT_FMT.format(intVal(data, "soSuaLai")));
 
-        // Biểu đồ xu hướng 7 ngày
-        if (data.xuHuong7Ngay != null) {
-            pnlBarChartDoiTra.setData(data.xuHuong7Ngay);
+        if ((Map<String, Integer>) data.get("xuHuong7Ngay") != null) {
+            pnlBarChartDoiTra.setData((Map<String, Integer>) data.get("xuHuong7Ngay"));
         }
 
-        // Bảng 10 phiếu gần nhất
         modelDoiTra.setRowCount(0);
-        if (data.danhSachGanDay != null) {
+        if ((List<Map<String, Object>>) data.get("danhSachGanDay") != null) {
             int stt = 1;
-            for (DoiTraRow r : data.danhSachGanDay) {
+            for (Map<String, Object> r : (List<Map<String, Object>>) data.get("danhSachGanDay")) {
                 modelDoiTra.addRow(new Object[]{
                         stt++,
-                        r.maPhieuDT,
-                        r.ngayLap,
-                        r.maHoaDon,
-                        r.khachHang,
-                        r.bienSo,
-                        r.tienHoan,
-                        r.huongXuLy
+                        r.get("maPhieuDT"),
+                        r.get("ngayLap"),
+                        r.get("maHoaDon"),
+                        r.get("khachHang"),
+                        r.get("bienSo"),
+                        r.get("tienHoan"),
+                        r.get("huongXuLy")
                 });
             }
         }
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // CUSTOM GRAPHICS 1: BAR CHART PHẦN 1
-    // ─────────────────────────────────────────────────────────────────────────
     private static class ChartBarPanel extends JPanel {
         private final String title;
         private Map<String, Integer> data;
@@ -1390,18 +1239,15 @@ public class ThongKeTiepNhanUI extends JPanel {
         }
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // CUSTOM GRAPHICS 2: DONUT CHART PHẦN 1
-    // ─────────────────────────────────────────────────────────────────────────
     private static class ChartDonutPanel extends JPanel {
         private final String title;
         private Map<String, Integer> data;
         private final Color[] colors = new Color[]{
-                new Color(0xEA580C), // Chờ sửa (Cam)
-                new Color(0x2563EB), // Đang sửa (Xanh dương)
-                new Color(0xD97706), // Chờ linh kiện (Vàng)
-                new Color(0x059669), // Hoàn tất (Xanh lá)
-                new Color(0x8B5CF6)  // Khác (Tím)
+                new Color(0xEA580C),
+                new Color(0x2563EB),
+                new Color(0xD97706),
+                new Color(0x059669),
+                new Color(0x8B5CF6)
         };
 
         public ChartDonutPanel(String title) {
@@ -1481,11 +1327,8 @@ public class ThongKeTiepNhanUI extends JPanel {
         }
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // CUSTOM GRAPHICS 3: BIỂU ĐỒ CỘT SO SÁNH 2 THÁNG (DASHBOARD A)
-    // ─────────────────────────────────────────────────────────────────────────
     private static class MonthCompareBarChart extends JPanel {
-        private SoSanhThangData data;
+        private Map<String, Object> data;
         private String tooltipText = null;
 
         public MonthCompareBarChart() {
@@ -1495,12 +1338,12 @@ public class ThongKeTiepNhanUI extends JPanel {
                 public void mouseMoved(MouseEvent e) {
                     if (data == null) return;
                     setToolTipText(String.format("Tháng %d: %d phiếu | Tháng %d: %d phiếu",
-                            data.thangNay, data.phieuThangNay, data.thangTruoc, data.phieuThangTruoc));
+                            intVal(data, "thangNay"), intVal(data, "phieuThangNay"), intVal(data, "thangTruoc"), intVal(data, "phieuThangTruoc")));
                 }
             });
         }
 
-        public void setData(SoSanhThangData data) {
+        public void setData(Map<String, Object> data) {
             this.data = data;
             repaint();
         }
@@ -1516,24 +1359,21 @@ public class ThongKeTiepNhanUI extends JPanel {
             int w = getWidth();
             int h = getHeight();
 
-            // Legend ở góc trên
             g2.setFont(f(Font.PLAIN, 11));
-            // Cột Tháng trước: Xám nhạt
+
             g2.setColor(new Color(0x94A3B8));
             g2.fillRect(w - 220, 8, 12, 12);
             g2.setColor(C_TEXT_MAIN);
-            g2.drawString("Tháng trước (T" + data.thangTruoc + ")", w - 204, 18);
+            g2.drawString("Tháng trước (T" + intVal(data, "thangTruoc") + ")", w - 204, 18);
 
-            // Cột Tháng này: Xanh dương
             g2.setColor(C_PRIMARY);
             g2.fillRect(w - 100, 8, 12, 12);
             g2.setColor(C_TEXT_MAIN);
-            g2.drawString("Tháng này (T" + data.thangNay + ")", w - 84, 18);
+            g2.drawString("Tháng này (T" + intVal(data, "thangNay") + ")", w - 84, 18);
 
-            // 3 Tiêu chí so sánh: [Phiếu tiếp nhận], [Số xe], [Lượt khách]
             String[] categories = {"Phiếu tiếp nhận", "Số xe ô tô", "Lượt khách hàng"};
-            int[] valsTruoc = {data.phieuThangTruoc, data.xeThangTruoc, data.khachThangTruoc};
-            int[] valsNay = {data.phieuThangNay, data.xeThangNay, data.khachThangNay};
+            int[] valsTruoc = {intVal(data, "phieuThangTruoc"), intVal(data, "xeThangTruoc"), intVal(data, "khachThangTruoc")};
+            int[] valsNay = {intVal(data, "phieuThangNay"), intVal(data, "xeThangNay"), intVal(data, "khachThangNay")};
 
             int maxVal = 1;
             for (int v : valsTruoc) if (v > maxVal) maxVal = v;
@@ -1547,30 +1387,25 @@ public class ThongKeTiepNhanUI extends JPanel {
             for (int i = 0; i < 3; i++) {
                 int cx = i * catW + catW / 2;
 
-                // Cột Tháng trước (trái)
                 int xTruoc = cx - barW - 3;
                 int hTruoc = (int) ((double) valsTruoc[i] / maxVal * (chartH - 25));
                 int yTruoc = yBase - hTruoc;
                 g2.setColor(new Color(0x94A3B8));
                 g2.fillRoundRect(xTruoc, yTruoc, barW, hTruoc, 6, 6);
 
-                // Số lượng trên đỉnh cột trước
                 g2.setFont(f(Font.BOLD, 10));
                 g2.setColor(C_TEXT_SUBTLE);
                 g2.drawString(String.valueOf(valsTruoc[i]), xTruoc + 6, yTruoc - 3);
 
-                // Cột Tháng này (phải)
                 int xNay = cx + 3;
                 int hNay = (int) ((double) valsNay[i] / maxVal * (chartH - 25));
                 int yNay = yBase - hNay;
                 g2.setColor(C_PRIMARY);
                 g2.fillRoundRect(xNay, yNay, barW, hNay, 6, 6);
 
-                // Số lượng trên đỉnh cột này
                 g2.setColor(C_PRIMARY);
                 g2.drawString(String.valueOf(valsNay[i]), xNay + 6, yNay - 3);
 
-                // Nhãn danh mục ở dưới
                 g2.setFont(f(Font.PLAIN, 11));
                 g2.setColor(C_TEXT_MAIN);
                 int strW = g2.getFontMetrics().stringWidth(categories[i]);
@@ -1581,11 +1416,8 @@ public class ThongKeTiepNhanUI extends JPanel {
         }
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // CUSTOM GRAPHICS 4: BIỂU ĐỒ 12 THÁNG SO SÁNH 2 NĂM (DASHBOARD B)
-    // ─────────────────────────────────────────────────────────────────────────
     private static class YearCompareChart extends JPanel {
-        private SoSanhNamData data;
+        private Map<String, Object> data;
 
         public YearCompareChart() {
             setBackground(C_WHITE);
@@ -1598,14 +1430,14 @@ public class ThongKeTiepNhanUI extends JPanel {
                     int idx = (e.getX() - 30) / Math.max(1, colW);
                     if (idx >= 0 && idx < 12) {
                         setToolTipText(String.format("Tháng %d | Năm %d: %d phiếu | Năm %d: %d phiếu",
-                                idx + 1, data.namNay, data.phieuTheoThangNamNay[idx],
-                                data.namTruoc, data.phieuTheoThangNamTruoc[idx]));
+                                idx + 1, intVal(data, "namNay"), ((int[]) data.get("phieuTheoThangNamNay"))[idx],
+                                intVal(data, "namTruoc"), ((int[]) data.get("phieuTheoThangNamTruoc"))[idx]));
                     }
                 }
             });
         }
 
-        public void setData(SoSanhNamData data) {
+        public void setData(Map<String, Object> data) {
             this.data = data;
             repaint();
         }
@@ -1621,23 +1453,21 @@ public class ThongKeTiepNhanUI extends JPanel {
             int w = getWidth();
             int h = getHeight();
 
-            // Legend ở góc trên
             g2.setFont(f(Font.PLAIN, 11));
-            // Năm trước: Cam vàng
+
             g2.setColor(new Color(0xF59E0B));
             g2.fillRect(w - 200, 8, 12, 12);
             g2.setColor(C_TEXT_MAIN);
-            g2.drawString("Năm trước (" + data.namTruoc + ")", w - 184, 18);
+            g2.drawString("Năm trước (" + intVal(data, "namTruoc") + ")", w - 184, 18);
 
-            // Năm nay: Xanh dương
             g2.setColor(C_PRIMARY);
             g2.fillRect(w - 90, 8, 12, 12);
             g2.setColor(C_TEXT_MAIN);
-            g2.drawString("Năm nay (" + data.namNay + ")", w - 74, 18);
+            g2.drawString("Năm nay (" + intVal(data, "namNay") + ")", w - 74, 18);
 
             int maxVal = 1;
-            for (int v : data.phieuTheoThangNamNay) if (v > maxVal) maxVal = v;
-            for (int v : data.phieuTheoThangNamTruoc) if (v > maxVal) maxVal = v;
+            for (int v : (int[]) data.get("phieuTheoThangNamNay")) if (v > maxVal) maxVal = v;
+            for (int v : (int[]) data.get("phieuTheoThangNamTruoc")) if (v > maxVal) maxVal = v;
 
             int chartH = h - 55;
             int yBase = h - 22;
@@ -1649,23 +1479,20 @@ public class ThongKeTiepNhanUI extends JPanel {
             for (int m = 0; m < 12; m++) {
                 int cx = padX + m * stepX + stepX / 2;
 
-                // Cột Năm trước
-                int vTruoc = data.phieuTheoThangNamTruoc[m];
+                int vTruoc = ((int[]) data.get("phieuTheoThangNamTruoc"))[m];
                 int hTruoc = (int) ((double) vTruoc / maxVal * (chartH - 20));
                 int xTruoc = cx - barW - 1;
                 int yTruoc = yBase - hTruoc;
                 g2.setColor(new Color(0xFBBF24));
                 g2.fillRoundRect(xTruoc, yTruoc, barW, hTruoc, 4, 4);
 
-                // Cột Năm nay
-                int vNay = data.phieuTheoThangNamNay[m];
+                int vNay = ((int[]) data.get("phieuTheoThangNamNay"))[m];
                 int hNay = (int) ((double) vNay / maxVal * (chartH - 20));
                 int xNay = cx + 1;
                 int yNay = yBase - hNay;
                 g2.setColor(C_PRIMARY);
                 g2.fillRoundRect(xNay, yNay, barW, hNay, 4, 4);
 
-                // Nhãn T1..T12 dưới chân
                 g2.setFont(f(Font.PLAIN, 10));
                 g2.setColor(C_TEXT_SUBTLE);
                 String tLabel = "T" + (m + 1);
@@ -1677,9 +1504,6 @@ public class ThongKeTiepNhanUI extends JPanel {
         }
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // CUSTOM GRAPHICS 5: THANH PHÂN BỐ TỶ TRỌNG TRẠNG THÁI (PHẦN 3)
-    // ─────────────────────────────────────────────────────────────────────────
     private static class DistributionProgressBar extends JPanel {
         private int choSua = 0;
         private int dangSua = 0;
@@ -1720,34 +1544,29 @@ public class ThongKeTiepNhanUI extends JPanel {
             int wChoLK = (int) Math.round((double) choLinhKien * w / total);
             int wHoanTat = w - (wChoSua + wDangSua + wChoLK);
 
-            // Clip bo góc cho toàn bộ thanh progress bar
             Shape clip = new RoundRectangle2D.Double(0, 0, w, h, 8, 8);
             g2.setClip(clip);
 
             int curX = 0;
 
-            // 1. Chờ sửa (Cam)
             if (wChoSua > 0) {
                 g2.setColor(new Color(0xEA580C));
                 g2.fillRect(curX, 0, wChoSua, h);
                 curX += wChoSua;
             }
 
-            // 2. Đang sửa (Xanh dương)
             if (wDangSua > 0) {
                 g2.setColor(new Color(0x2563EB));
                 g2.fillRect(curX, 0, wDangSua, h);
                 curX += wDangSua;
             }
 
-            // 3. Chờ linh kiện (Vàng hổ phách)
             if (wChoLK > 0) {
                 g2.setColor(new Color(0xD97706));
                 g2.fillRect(curX, 0, wChoLK, h);
                 curX += wChoLK;
             }
 
-            // 4. Hoàn tất (Xanh lá)
             if (wHoanTat > 0) {
                 g2.setColor(new Color(0x059669));
                 g2.fillRect(curX, 0, wHoanTat, h);
@@ -1756,4 +1575,7 @@ public class ThongKeTiepNhanUI extends JPanel {
             g2.dispose();
         }
     }
+    private static int intVal(Map<String, Object> data, String key) { return ((Number) data.getOrDefault(key, 0)).intValue(); }
+    private static double doubleVal(Map<String, Object> data, String key) { return ((Number) data.getOrDefault(key, 0.0)).doubleValue(); }
+    private static boolean boolVal(Map<String, Object> data, String key) { return Boolean.TRUE.equals(data.get(key)); }
 }

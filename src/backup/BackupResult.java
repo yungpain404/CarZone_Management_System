@@ -1,8 +1,5 @@
 package backup;
 
-/**
- * Kết quả thực thi một phiên sao lưu cơ sở dữ liệu.
- */
 public record BackupResult(
         BackupType type,
         boolean success,

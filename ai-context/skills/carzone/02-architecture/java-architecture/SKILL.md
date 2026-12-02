@@ -40,11 +40,11 @@ session <- business / ui (đọc phiên)
 - Mỗi bảng/nhóm nghiệp vụ là MỘT class duy nhất `<Entity>DAO` (đã bỏ interface và `dao.impl`).
 - JDBC thuần, `PreparedStatement`, `CallableStatement`.
 - `try-with-resources`.
-- Mapping ResultSet qua setter chuẩn (đúng thứ tự phụ thuộc và đủ cột quan hệ); trả về Entity hoặc DTO độc lập trong `src/dto/`.
+- Mapping ResultSet qua setter chuẩn (đúng thứ tự phụ thuộc và đủ cột quan hệ); trả về Entity hoặc DTO độc lập trong `src/model/`.
 - Gọi procedure khi DB đã có.
 - Không giữ inner DTO công khai trong DAO.
 
-### `dto`
+### `model`
 
 - DTO độc lập truyền dữ liệu giữa DAO ↔ Business ↔ UI (ví dụ `TamTinhHoaDonDTO`, `PhieuSuaChuaItem`, `ChuCuaHangDashboardData`).
 
@@ -63,9 +63,9 @@ session <- business / ui (đọc phiên)
 ## Công thức thêm một feature slice
 
 1. Xác định UC và quyền.
-2. Kiểm tra `entity` / `dto` đã đủ trường chưa.
-3. Tạo/sửa DAO trong `src/dao/<Entity>DAO.java`.
-4. Tạo/sửa `*Business` trong `src/business/<NghiepVu>Business.java`.
+2. Kiểm tra `entity` / `model` đã đủ trường chưa.
+3. Tạo/sửa DAO trong `src/dao/<Entity>_DAO.java`.
+4. Tạo/sửa `*Business` trong `src/business/<NghiepVu>_Business.java`.
 5. Tạo/sửa `*UI` trong `src/ui/<NghiepVu>UI.java`.
 6. Đăng ký menu/trang nếu cần.
 7. Kiểm tra biên dịch `mvn -q compile` và test.
@@ -73,9 +73,9 @@ session <- business / ui (đọc phiên)
 ## Quy ước đặt tên
 
 - UI: `<NghiepVu>UI`, hậu tố `UI`.
-- Business: `<NghiepVu>Business`, hậu tố `Business`.
+- Business: `<NghiepVu>Business`, hậu tố `_Business`.
 - DAO: `<Entity>DAO` (đã bỏ `I*Dao` và `*DaoImpl`).
-- DTO: đặt trong `src/dto/` (`*DTO`, `*Item`, `*Result`, `*Row`, `*Data`).
+- DTO: đặt trong `src/model/` (`*DTO`, `*Item`, `*Result`, `*Row`, `*Data`).
 - Phương thức tiếng Việt không dấu theo code hiện tại: `layDanhSach`, `timTheo...`, `capNhat...`.
 
 ## Xử lý lỗi

@@ -2,8 +2,7 @@ package ui;
 
 import com.toedter.calendar.JDateChooser;
 import com.toedter.calendar.JTextFieldDateEditor;
-import business.KhuyenMaiBusiness;
-import dto.KhuyenMaiTongQuan;
+import business.KhuyenMai_Business;
 import entity.DichVu;
 import entity.KhuyenMai;
 import entity.LinhKien;
@@ -23,13 +22,13 @@ import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
+import java.util.Map;
 import java.util.Date;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ExecutionException;
 
-/** Tra cứu và quản lý chương trình khuyến mãi của Chủ cửa hàng. */
 public class QuanLyKhuyenMaiUI extends JPanel {
     private static final Color BG = new Color(0xF8FAFC);
     private static final Color WHITE = Color.WHITE;
@@ -42,10 +41,10 @@ public class QuanLyKhuyenMaiUI extends JPanel {
     private static final Color RED = new Color(0xDC2626);
     private static final SimpleDateFormat DATE_FORMAT = new SimpleDateFormat("dd/MM/yyyy");
 
-    private final KhuyenMaiBusiness controller = new KhuyenMaiBusiness();
+    private final KhuyenMai_Business controller = new KhuyenMai_Business();
     private final JTextField txtQuery = new JTextField();
-    private final JDateChooser dcTuNgay = createDateChooser(Date.from(LocalDate.now().withDayOfMonth(1).atStartOfDay(ZoneId.systemDefault()).toInstant()), 165);
-    private final JDateChooser dcDenNgay = createDateChooser(new Date(), 165);
+    private final JDateChooser dcTuNgay = createDateChooser(null, 165);
+    private final JDateChooser dcDenNgay = createDateChooser(null, 165);
     private final JButton btnSearch = button("Tìm kiếm", true);
     private final JButton btnReset = button("Làm mới", false);
     private final JButton btnAdd = button("Thêm chương trình", true);
@@ -60,7 +59,7 @@ public class QuanLyKhuyenMaiUI extends JPanel {
         @Override public boolean isCellEditable(int row, int column) { return false; }
     };
     private final JTable table = new JTable(model);
-    private List<KhuyenMaiTongQuan> results = new ArrayList<>();
+    private List<Map<String, Object>> results = new ArrayList<>();
     private KhuyenMai selectedDetails;
     private boolean searched;
     private boolean busy;
@@ -198,10 +197,12 @@ public class QuanLyKhuyenMaiUI extends JPanel {
             if (!e.getValueIsAdjusting()) loadSelectedDetails();
         });
         txtQuery.getDocument().addDocumentListener(new DocumentListener() {
-            @Override public void insertUpdate(DocumentEvent e) { clearError(); }
-            @Override public void removeUpdate(DocumentEvent e) { clearError(); }
-            @Override public void changedUpdate(DocumentEvent e) { clearError(); }
+            @Override public void insertUpdate(DocumentEvent e) { clearError(); updateActions(); }
+            @Override public void removeUpdate(DocumentEvent e) { clearError(); updateActions(); }
+            @Override public void changedUpdate(DocumentEvent e) { clearError(); updateActions(); }
         });
+        dcTuNgay.addPropertyChangeListener("date", e -> updateActions());
+        dcDenNgay.addPropertyChangeListener("date", e -> updateActions());
         txtQuery.addKeyListener(new KeyAdapter() {
             @Override public void keyPressed(KeyEvent e) { if (e.getKeyCode() == KeyEvent.VK_ESCAPE && !txtQuery.getText().isBlank()) reset(); }
         });
@@ -210,26 +211,28 @@ public class QuanLyKhuyenMaiUI extends JPanel {
     private void search() {
         String keyword = txtQuery.getText().trim();
         if (!UIInputRules.isSearch(keyword)) { showError("Từ khóa tìm kiếm tối đa 150 ký tự; chỉ nhập chữ, số và dấu câu."); txtQuery.requestFocusInWindow(); return; }
-        if (!UIInputRules.isSearch(keyword)) { showError("Từ khóa tìm kiếm tối đa 150 ký tự; chỉ nhập chữ, số và dấu câu."); txtQuery.requestFocusInWindow(); return; }
-        LocalDate fromDate;
-        LocalDate throughDate;
+        boolean hasFrom = dcTuNgay.getDate() != null;
+        boolean hasThrough = dcDenNgay.getDate() != null;
+        if (keyword.isBlank() && !hasFrom && !hasThrough) return;
+        LocalDate fromDate = null;
+        LocalDate throughDate = null;
         try {
-            fromDate = UIInputRules.readDate(dcTuNgay);
-            throughDate = UIInputRules.readDate(dcDenNgay);
+            if (hasFrom) fromDate = UIInputRules.readDate(dcTuNgay);
+            if (hasThrough) throughDate = UIInputRules.readDate(dcDenNgay);
         } catch (DateTimeParseException ex) {
             showError("Ngày tìm kiếm phải đúng định dạng dd/MM/yyyy và là ngày hợp lệ.");
             return;
         }
-        Date from = Date.from(fromDate.atStartOfDay(ZoneId.systemDefault()).toInstant());
-        Date through = Date.from(throughDate.atStartOfDay(ZoneId.systemDefault()).toInstant());
-        if (through.before(from)) {
+        Date from = fromDate == null ? null : Date.from(fromDate.atStartOfDay(ZoneId.systemDefault()).toInstant());
+        Date through = throughDate == null ? null : Date.from(throughDate.atStartOfDay(ZoneId.systemDefault()).toInstant());
+        if (through != null && from != null && through.before(from)) {
             showError("Ngày kết thúc tìm kiếm phải sau hoặc bằng ngày bắt đầu.");
             return;
         }
         setBusy(true);
         clearError();
-        new SwingWorker<List<KhuyenMaiTongQuan>, Void>() {
-            @Override protected List<KhuyenMaiTongQuan> doInBackground() { return controller.timKiem(keyword, from, through); }
+        new SwingWorker<List<Map<String, Object>>, Void>() {
+            @Override protected List<Map<String, Object>> doInBackground() { return controller.timKiem(keyword, from, through); }
             @Override protected void done() {
                 try {
                     results = get();
@@ -255,8 +258,8 @@ public class QuanLyKhuyenMaiUI extends JPanel {
 
     private void reset() {
         txtQuery.setText("");
-        dcTuNgay.setDate(Date.from(LocalDate.now().withDayOfMonth(1).atStartOfDay(ZoneId.systemDefault()).toInstant()));
-        dcDenNgay.setDate(normalizedDate(new Date()));
+        dcTuNgay.setDate(null);
+        dcDenNgay.setDate(null);
         results = new ArrayList<>();
         selectedDetails = null;
         searched = false;
@@ -300,12 +303,12 @@ public class QuanLyKhuyenMaiUI extends JPanel {
         pnlResults.add(card, BorderLayout.CENTER);
         Date today = normalizedDate(new Date());
         DecimalFormat percent = new DecimalFormat("0.##");
-        for (KhuyenMaiTongQuan summary : results) {
-            KhuyenMai item = summary.khuyenMai();
+        for (Map<String, Object> summary : results) {
+            KhuyenMai item = khuyenMai(summary);
             String validity = today.before(normalizedDate(item.getNgayBatDau())) ? "Chưa bắt đầu"
                     : today.after(normalizedDate(item.getNgayKetThuc())) ? "Đã kết thúc" : "Đang hiệu lực";
             model.addRow(new Object[]{item.getMaKM(), item.getTenChuongTrinh(), percent.format(item.getMucGiamPhanTram()),
-                    DATE_FORMAT.format(item.getNgayBatDau()), DATE_FORMAT.format(item.getNgayKetThuc()), summary.phamVi(), validity});
+                    DATE_FORMAT.format(item.getNgayBatDau()), DATE_FORMAT.format(item.getNgayKetThuc()), phamVi(summary), validity});
         }
         if (results.isEmpty()) {
             JPanel empty = new JPanel(new GridBagLayout());
@@ -317,6 +320,23 @@ public class QuanLyKhuyenMaiUI extends JPanel {
         }
         pnlResults.revalidate();
         pnlResults.repaint();
+    }
+
+    private static KhuyenMai khuyenMai(Map<String, Object> row) {
+        return (KhuyenMai) row.get("khuyenMai");
+    }
+
+    private static int soLuong(Map<String, Object> row, String key) {
+        Object value = row.get(key);
+        return value instanceof Number number ? number.intValue() : 0;
+    }
+
+    private static String phamVi(Map<String, Object> row) {
+        int soDichVu = soLuong(row, "soDichVu");
+        int soLinhKien = soLuong(row, "soLinhKien");
+        if (soDichVu == 0 && soLinhKien == 0) return "Tất cả";
+        if (soDichVu > 0 && soLinhKien > 0) return "Dịch vụ, linh kiện";
+        return soDichVu > 0 ? "Dịch vụ" : "Linh kiện";
     }
 
     private void showPrompt() {
@@ -339,7 +359,7 @@ public class QuanLyKhuyenMaiUI extends JPanel {
             updateActions();
             return;
         }
-        String maKM = results.get(table.convertRowIndexToModel(row)).khuyenMai().getMaKM();
+        String maKM = khuyenMai(results.get(table.convertRowIndexToModel(row))).getMaKM();
         setBusy(true);
         new SwingWorker<KhuyenMai, Void>() {
             @Override protected KhuyenMai doInBackground() { return controller.timTheoMa(maKM); }
@@ -397,8 +417,8 @@ public class QuanLyKhuyenMaiUI extends JPanel {
 
     private void openEdit() {
         if (selectedDetails == null) return;
-        boolean used = results.stream().filter(r -> r.khuyenMai().getMaKM().equals(selectedDetails.getMaKM()))
-                .findFirst().map(KhuyenMaiTongQuan::daApDungHoaDon).orElse(false);
+        boolean used = results.stream().filter(r -> khuyenMai(r).getMaKM().equals(selectedDetails.getMaKM()))
+                .findFirst().map(r -> Boolean.TRUE.equals(r.get("daApDungHoaDon"))).orElse(false);
         openForm(selectedDetails, used);
     }
 
@@ -418,7 +438,8 @@ public class QuanLyKhuyenMaiUI extends JPanel {
     private void updateActions() {
         btnEdit.setEnabled(!busy && selectedDetails != null && searched);
         btnAdd.setEnabled(!busy);
-        btnSearch.setEnabled(!busy);
+        btnSearch.setEnabled(!busy && (!txtQuery.getText().trim().isEmpty()
+                || dcTuNgay.getDate() != null || dcDenNgay.getDate() != null));
         btnReset.setEnabled(!busy);
     }
 
@@ -549,7 +570,7 @@ public class QuanLyKhuyenMaiUI extends JPanel {
     }
 
     private class KhuyenMaiFormDialog extends JDialog {
-        private final KhuyenMaiBusiness formController;
+        private final KhuyenMai_Business formController;
         private final KhuyenMai existing;
         private final boolean readOnlyRules;
         private final JTextField txtName = new JTextField();
@@ -568,7 +589,7 @@ public class QuanLyKhuyenMaiUI extends JPanel {
         private KhuyenMai saved;
         private boolean saving;
 
-        KhuyenMaiFormDialog(Window owner, KhuyenMaiBusiness controller, KhuyenMai existing, boolean used) {
+        KhuyenMaiFormDialog(Window owner, KhuyenMai_Business controller, KhuyenMai existing, boolean used) {
             super(owner, existing == null ? "CarZone — Thêm chương trình khuyến mãi" : "CarZone — Sửa chương trình khuyến mãi", ModalityType.APPLICATION_MODAL);
             this.formController = controller;
             this.existing = existing;

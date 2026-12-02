@@ -81,7 +81,7 @@ Mỗi mục ghi: hiện tượng, nguồn, cách xử lý. Không tự chọn b�
 ## D14 — UI/controller truy vấn SQL trực tiếp (Đã xử lý 02/12/2026 trên `refactor/three-tier`)
 
 - Trước đây `MainFrame` và `DashboardController` có câu SQL trực tiếp; `ThongTinCaNhanUI` và `YeuCauLinhKienKTVUI` gọi DAO trực tiếp.
-- Đã xử lý: tách toàn bộ SQL sang `DashboardDAO`, dọn SQL/`DbUtil`/DAO khỏi `ui`, chuyển tầng giữa thành `business` (`*Business`) và tách DTO sang `src/dto/`. Không nhân rộng mẫu cũ.
+- Đã xử lý: tách toàn bộ SQL sang `Dashboard_DAO`, dọn SQL/`DbUtil`/DAO khỏi `ui`, chuyển tầng giữa thành `business` (`*Business`) và tách DTO sang `src/model/`. Không nhân rộng mẫu cũ.
 
 ## D15 — Hard-code username `sa`
 

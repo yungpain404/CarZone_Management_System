@@ -27,8 +27,8 @@
   + Đã **bỏ hoàn toàn interface và subpackage `dao.impl`**: class trong `dao` chính là lớp thực thi JDBC thuần, quản lý `Connection` theo từng hàm bằng `try-with-resources`, giữ nguyên javadoc nghiệp vụ (chữ ký + chú thích cột trả về).
 - **Chuyển đổi Service sang Controller (28/10/2026) và chuẩn hóa sang 3 tầng Business Logic (02/12/2026, nhánh `refactor/three-tier`)**:
   + Ngày 28–30/10/2026 chuyển `service` sang `controller`; đến 02/12/2026 (nhánh `refactor/three-tier`) chuẩn hóa toàn bộ hệ thống theo kiến trúc **3 tầng (Presentation `ui` → Business Logic `business` → Data Access `dao`)**:
-    * Đổi package `controller` → `business` (`*Controller` → `*Business`) và tách toàn bộ DTO dùng chung sang `src/dto/`.
-    * Dời toàn bộ SQL, `DbUtil`, gọi DAO/Service trực tiếp ra khỏi `ui` và `business`; tách Swing/UI ra khỏi `business` (`AuthBusiness`) và `audit` (qua `PinUiHandler` + `SwingPinUiHandler`).
+    * Đổi package `controller` → `business` (`*Controller` → `*Business`); bỏ các lớp DTO trung gian và dùng entity hoặc cấu trúc Java chuẩn (`Map`, `List`, mảng, `Map.Entry`) cho kết quả DAO/Business.
+    * Dời toàn bộ SQL, `DbUtil`, gọi DAO/Service trực tiếp ra khỏi `ui` và `business`; tách Swing/UI ra khỏi `business` (`Auth_Business`) và `audit` (qua `PinUiHandler` + `SwingPinUiHandler`).
     * Tập trung tính toán nghiệp vụ (tạm tính thuế/khuyến mãi hóa đơn, ước tính hoàn tiền đổi trả) vào tầng `business`.
   + Ảnh đặt tại thư mục gốc `img/` (không còn `src/resources/images/`); `pom.xml` trỏ `<resources>` vào `img/` nên `getResource("/carzone_logo.png")`, `getResourceAsStream("/revenue_illustration.png")` vẫn đọc được từ classpath (kèm fallback đọc file `img/...` khi chạy từ thư mục gốc repo).
   + Tạo `session.UserSession` (Singleton) lưu giữ thông tin nhân viên đăng nhập, vai trò, thời điểm phiên hiện tại.
@@ -45,15 +45,15 @@ Mục đích là tránh hai bên làm trùng hoặc mâu thuẫn:
 
 ## Quy chuẩn Entity & JDBC
 - Giữ `java.util.Date` và `double` theo quy ước của nhóm.
-- Từ **migration V8 (02/12/2026, nhánh `refactor/three-tier`)**, các số tiền tổng của `HoaDon` (`tongTienDichVu`, `tongTienLinhKien`, `tienGiam`, `thue`, `tongThanhToan`) và `soTienHoanTra` của `PhieuDoiTra` được **tính tại tầng Business** (`LapHoaDonThanhToanBusiness`, `TaoPhieuDoiTraBusiness`) và lưu trực tiếp xuống bảng DB qua `sp_LapHoaDon` / `sp_LapPhieuDoiTra` / `HoaDonDAO.capNhatKhuyenMai`. Các view `vw_HoaDon_TongTien`, `vw_PhieuDoiTra_HoanTien` chỉ còn làm phép chiếu thuần để tương thích truy vấn thống kê, không còn chứa công thức thuế/khuyến mãi.
+- Từ **migration V8 (02/12/2026, nhánh `refactor/three-tier`)**, các số tiền tổng của `HoaDon` (`tongTienDichVu`, `tongTienLinhKien`, `tienGiam`, `thue`, `tongThanhToan`) và `soTienHoanTra` của `PhieuDoiTra` được **tính tại tầng Business** (`HoaDon_Business`, `PhieuDoiTra_Business`) và lưu trực tiếp xuống bảng DB qua `sp_LapHoaDon` / `sp_LapPhieuDoiTra` / `HoaDon_DAO.capNhatKhuyenMai`. Các view `vw_HoaDon_TongTien`, `vw_PhieuDoiTra_HoanTien` chỉ còn làm phép chiếu thuần để tương thích truy vấn thống kê, không còn chứa công thức thuế/khuyến mãi.
 - **Lý do giữ lại các view tổng hợp SQL còn lại (`vw_PhieuSuaChua_TongTien`, `vw_LichSuSuaChua`, `vw_DoanhThuTheoNgay`) và cột `PERSISTED` (`thanhTien`):**
   + `vw_DoanhThuTheoNgay` chỉ `SUM`/`GROUP BY` theo ngày trên các số tiền tổng đã được `business` tính và lưu sẵn trong `HoaDon`/`PhieuDoiTra` (không còn công thức thuế/khuyến mãi trong DB).
   + `vw_PhieuSuaChua_TongTien` và `vw_LichSuSuaChua` chỉ `SUM(thanhTien)` chi tiết dịch vụ/linh kiện của phiếu sửa chữa để phục vụ tra cứu/hiển thị danh sách (cùng mục đích với cột `thanhTien` `PERSISTED` cấp dòng trên `ChiTietDichVu`, `ChiTietLinhKien`, `ChiTietDoiTra`).
   + Giữ các phép tổng hợp SQL thuần (`SUM`/`COUNT`/`GROUP BY`) ở DB cho báo cáo và tra cứu giúp tránh tải hàng loạt dòng chi tiết lên Java chỉ để cộng, trong khi toàn bộ **luật nghiệp vụ** (thuế suất 1,5%/7%/4,5%, điều kiện áp khuyến mãi, quy tắc tính hoàn tiền) vẫn nằm hoàn toàn tại tầng `business`.
-- Từ **chuẩn hóa 3 tầng (02/12/2026, nhánh `refactor/three-tier`)**: đã **gỡ bỏ hoàn toàn các hàm `setXxxRaw(...)` và `TaiKhoan.setMatKhauHash`** khỏi tất cả entity. Entity giữ nguyên validation trong các `setXxx(...)` chuẩn (POJO thuần chỉ có `get`/`set`, không đẻ hàm `*Raw`), còn DAO/Business/UI gọi thẳng `setXxx(...)` chuẩn theo đúng thứ tự và nạp đủ trường quan hệ khi cần (`HoaDonDAO`, `PhieuDoiTraDAO`).
+- Từ **chuẩn hóa 3 tầng (02/12/2026, nhánh `refactor/three-tier`)**: đã **gỡ bỏ hoàn toàn các hàm `setXxxRaw(...)` và `TaiKhoan.setMatKhauHash`** khỏi tất cả entity. Entity giữ validate trong setter chuẩn (không có hàm `*Raw`); bố cục field → constructor không tham số → constructor định danh → constructor đầy đủ → get/set → `hashCode`/`equals` → `toString`. DAO/Business/UI gọi setter chuẩn theo thứ tự và nạp đủ trường quan hệ khi cần.
   + Riêng `PhieuTiepNhanSuaChua.setTrangThai` và `PhieuYeuCauNhapLinhKien.setTrangThai` phân biệt gán trạng thái khởi tạo khi `this.trangThai == null` (nạp từ DB hoặc tạo mới) với kiểm tra chuyển trạng thái khi `this.trangThai != null`.
   + `TaiKhoan.setMatKhau` nhận cả mật khẩu gốc (kiểm tra độ mạnh + băm SHA-256) và chuỗi băm 64 ký tự hex từ DB (không trùng tập mật khẩu gốc hợp lệ nên không băm lặp).
-  + `Xe` cho phép `model`/`mauSac` = `null` và `namSanXuat == 0` khớp cột nullable trong `V1`. `ChiTietLinhKien.setSoLuong` kiểm tra `> 0` (kiểm tồn kho thực hiện ở `PhieuTiepNhanSuaChuaBusiness` + trigger `trg_CTLK_KiemTra`).
+  + `Xe` cho phép `model`/`mauSac` = `null` và `namSanXuat == 0` khớp cột nullable trong `V1`. `ChiTietLinhKien.setSoLuong` kiểm tra `> 0` (kiểm tồn kho thực hiện ở `PhieuTiepNhanSuaChua_Business` + trigger `trg_CTLK_KiemTra`).
 - FlatLaf **3.7**, Java **17**.
 - Mật khẩu: băm SHA-256, hex in hoa, trong `TaiKhoan.setMatKhau`.
 

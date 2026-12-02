@@ -7,7 +7,7 @@ description: Dùng khi thêm/sửa menu, điều hướng, dashboard hoặc tran
 
 ## Nguồn
 
-- `business.AuthBusiness.layDanhSachNavigationTheoRole`
+- `business.Auth_Business.layDanhSachNavigationTheoRole`
 - `session.UserSession`
 - `ui.MainFrame` (khung chính theo `AGENTS.md`)
 - `ui.DashboardUI` (đang trùng lặp, cần hợp nhất)
@@ -20,7 +20,7 @@ description: Dùng khi thêm/sửa menu, điều hướng, dashboard hoặc tran
 | TNV | `NAV_DASHBOARD`, `NAV_KHACH_HANG_XE`, `NAV_PHIEU_TIEP_NHAN`, `NAV_HOA_DON`, `NAV_DOI_TRA`, `NAV_TRA_CUU`, `NAV_THONG_TIN_CA_NHAN` |
 | KTV | `NAV_DASHBOARD`, `NAV_PHIEU_PHAN_CONG`, `NAV_CAP_NHAT_SUA_CHUA`, `NAV_YC_LINH_KIEN`, `NAV_TRA_CUU`, `NAV_THONG_TIN_CA_NHAN` |
 
-Không thêm menu mới mà không cập nhật: `AuthBusiness`, khung chính, `CardLayout`, skill này, test điều hướng.
+Không thêm menu mới mà không cập nhật: `Auth_Business`, khung chính, `CardLayout`, skill này, test điều hướng.
 
 ## Các bước thêm trang
 

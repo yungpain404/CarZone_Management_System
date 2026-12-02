@@ -55,10 +55,10 @@ CarZone/
     ├── app/          # App.java (entry point)
     ├── audit/        # AuditStatementProxy, PhatHienHanhViPhiLy, PinVerificationManager, PinUiHandler
     ├── backup/       # BackupService, BackupScheduler, AppShutdownManager
-    ├── business/     # Tầng Business Logic (*Business: AuthBusiness, DashboardBusiness, LapHoaDonThanhToanBusiness, ...)
+    ├── business/     # Tầng Business Logic (*Business: Auth_Business, Dashboard_Business, HoaDon_Business, ...)
     ├── connectDB/    # DatabaseConfig, DbUtil
-    ├── dao/          # DAO JDBC thuần đơn nhất (*DAO.java, không interface/dao.impl)
-    ├── dto/          # DTO độc lập giữa DAO, Business và UI
+    ├── dao/          # DAO JDBC thuần (*_DAO.java, không interface/dao.impl; không bắt buộc mỗi entity có DAO)
+    ├── model/        # Các lớp dữ liệu độc lập giữa DAO, Business và UI
     ├── entity/       # POJO thuần
     ├── enums/        # trạng thái, vai trò
     ├── session/      # UserSession Singleton
@@ -75,10 +75,10 @@ ui -> business -> dao -> entity/dto/enums
 session <- business / ui (chỉ đọc thông tin phiên)
 ```
 
-- `ui`: dựng giao diện, bắt sự kiện, gọi `*Business`. Không SQL, không `DbUtil`, không gọi DAO, không tự tính tiền/nghiệp vụ, không mock dữ liệu. Việc nặng chạy qua `SwingWorker`.
+- `ui`: dựng giao diện, bắt sự kiện, gọi `*_Business`. Không SQL, không `DbUtil`, không gọi DAO, không tự tính tiền/nghiệp vụ, không mock dữ liệu. Việc nặng chạy qua `SwingWorker`.
 - `business`: kiểm tra quyền từ `UserSession`, validate sớm, tính toán nghiệp vụ (tạm tính hóa đơn, hoàn tiền, thống kê...), điều phối DAO, dịch lỗi DB sang thông báo tiếng Việt, trả DTO/kết quả cho UI. Không import Swing/AWT/UI hay SQL/`DbUtil`.
-- `dao`: lớp JDBC thuần duy nhất cho mỗi bảng/nhóm (`*DAO.java`), `PreparedStatement`, `try-with-resources`, mapping ResultSet, gọi procedure.
-- `dto`: DTO độc lập truyền dữ liệu giữa các tầng.
+- `dao`: lớp JDBC thuần theo bảng/nhóm nghiệp vụ (`*_DAO.java`), `PreparedStatement`, `try-with-resources`, mapping ResultSet, gọi procedure; không yêu cầu có DAO riêng cho từng entity.
+- `model`: DTO độc lập truyền dữ liệu giữa các tầng.
 - `entity`: POJO thuần chỉ có `get`/`set` (không còn `setXxxRaw`/`setMatKhauHash`), vẫn validate ràng buộc miền giá trị trong setter thường.
 - `enums`: `VaiTro`, `TrangThaiPhieu`, `TrangThaiThanhToan`, `TrangThaiYeuCau`, `PhuongThucThanhToan`, `HuongXuLyDoiTra`, `CheDoTruyCap`.
 - `session.UserSession`: Singleton giữ `TaiKhoan`, `NhanVien`, cấu hình quyền, thời điểm đăng nhập.
@@ -90,7 +90,7 @@ session <- business / ui (chỉ đọc thông tin phiên)
 - Giữ tên lớp/thuộc tính tiếng Việt không dấu theo tài liệu: `HoaDon`, `maHoaDon`, `PhieuTiepNhanSuaChua`.
 - Entity phần lớn dùng `java.util.Date` và `double` theo quyết định nhóm; không tự đổi sang `LocalDateTime`/`BigDecimal`. Ngoại lệ đã có trong code: `NhanVien.ngaySinh` và `NhanVien.ngayVaoLam` dùng `java.time.LocalDate`; giữ nguyên, không đổi hàng loạt khi chưa được duyệt (xem D18).
 - DAO, Business và UI đều dùng setter chuẩn của Entity (đảm bảo đúng thứ tự phụ thuộc giữa các trường và nạp đủ cột quan hệ khi cần).
-- Tiền/thuế/khuyến mại/hoàn trả được tính tại tầng `business` (`LapHoaDonThanhToanBusiness`, `TaoPhieuDoiTraBusiness`) và lưu trực tiếp xuống bảng `HoaDon` / `PhieuDoiTra` từ migration V8; view `vw_HoaDon_TongTien` và `vw_PhieuDoiTra_HoanTien` chỉ chiếu thuần cho báo cáo.
+- Tiền/thuế/khuyến mại/hoàn trả được tính tại tầng `business` (`HoaDon_Business`, `PhieuDoiTra_Business`) và lưu trực tiếp xuống bảng `HoaDon` / `PhieuDoiTra` từ migration V8; view `vw_HoaDon_TongTien` và `vw_PhieuDoiTra_HoanTien` chỉ chiếu thuần cho báo cáo.
 - Mã do DB sinh khi đã có procedure/sequence; Java không tự sinh. Ngoại lệ: `DichVu.maDV`, `LinhKien.maLK` chưa có cơ chế sinh mã (xem D19).
 - Tồn kho do trigger `trg_CTLK_KiemTra` và `trg_PYCNLK_KiemTra` cập nhật; Java không tự trừ/cộng.
 - Lỗi nghiệp vụ DB dùng mã 50001–50261; `business`/DAO phải giữ nguyên nguyên nhân và dịch thông báo.

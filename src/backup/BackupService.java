@@ -20,39 +20,19 @@ import java.util.List;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.locks.ReentrantLock;
 
-/**
- * Dịch vụ điều phối sao lưu CSDL SQL Server (Full, Differential, Transaction
- * Log).
- * Hỗ trợ môi trường ĐA MÁY TRẠM (Tiếp nhận viên, Kỹ thuật viên, Chủ cửa hàng):
- * 1. Khóa phân tán trên SQL Server qua sp_getapplock (chống xung đột giữa các
- * máy trạm).
- * 2. "Ai backup đầu tiên thì lấy của người đó": Tự động kiểm tra lịch sử trên
- * msdb.dbo.backupset,
- * nếu mốc này đã có máy trạm khác thực hiện trước thì lấy kết quả và bỏ qua,
- * không ghi đè file.
- * 3. Khóa cục bộ ReentrantLock công bằng để bảo vệ luồng nội bộ trên từng máy.
- * 4. Áp dụng thứ tự ưu tiên: Full > Diff > Log.
- */
 public class BackupService {
 
     private static final Logger log = LoggerFactory.getLogger("app");
     private static volatile BackupService instance;
 
-    /**
-     * Tên tài nguyên khóa phân tán dùng chung cho toàn bộ hệ thống CarZone trên SQL
-     * Server.
-     */
     private static final String APP_LOCK_RESOURCE = "CarZone_Backup_Distributed_Lock";
 
-    /** Khóa dùng chung nội bộ JVM chống chạy chồng chéo giữa các luồng cục bộ. */
     private final ReentrantLock backupLock = new ReentrantLock(true);
 
-    /** Thời điểm thành công gần nhất của từng loại backup trên máy cục bộ. */
     private volatile long lastFullBackupTime = 0;
     private volatile long lastDiffBackupTime = 0;
     private volatile long lastLogBackupTime = 0;
 
-    /** Giới hạn tần suất log lỗi lặp lại của LogBackupJob. */
     private String lastLogErrorMessage = null;
     private long lastLogErrorTime = 0;
 
@@ -72,9 +52,6 @@ public class BackupService {
         return instance;
     }
 
-    /**
-     * Record đại diện cho thông tin bản sao lưu gần nhất ghi nhận trên SQL Server.
-     */
     public record ThongTinBackupGanNhat(
             String loai,
             Date thoiDiem,
@@ -82,40 +59,24 @@ public class BackupService {
             String tenTep,
             String duongDan,
             long dungLuong) {
-        /**
-         * Kiểm tra xem bản backup này có đủ mới để đại diện cho mốc lịch hiện tại hay
-         * không.
-         * Nếu đã có máy khác thực hiện trong khoảng thời gian này, máy hiện tại không
-         * cần chạy lại.
-         */
+
         public boolean hopLeTrongKhoang(BackupType type) {
             if (phutTruoc < 0)
                 return false;
             return switch (type) {
-                case FULL -> phutTruoc < 60; // Trong vòng 60 phút (mốc Full cách nhau 12 tiếng)
-                case DIFF -> phutTruoc < 30; // Trong vòng 30 phút (mốc Diff cách nhau 4 tiếng)
-                case LOG -> phutTruoc < 10; // Trong vòng 10 phút (mốc Log cách nhau 15 phút)
+                case FULL -> phutTruoc < 60;
+                case DIFF -> phutTruoc < 30;
+                case LOG -> phutTruoc < 10;
             };
         }
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // KHỞI ĐỘNG VÀ KIỂM TRA ĐIỀU KIỆN BAN ĐẦU
-    // ─────────────────────────────────────────────────────────────────────────
-
-    /**
-     * Kiểm tra điều kiện CSDL khi ứng dụng khởi động:
-     * 1. Nạp mốc thời gian backup gần nhất từ msdb.dbo.backupset.
-     * 2. Kiểm tra Recovery Model (phải là FULL/BULK_LOGGED).
-     * 3. Nếu chưa từng có bản Full, tự động chạy 1 bản Full trước khi các job khác
-     * kích hoạt.
-     */
     public void khoiTaoStartup() {
         log.info("Bắt đầu kiểm tra trạng thái CSDL và lịch sử sao lưu tại khởi động...");
         String dbName = DatabaseConfig.layTenDatabase();
 
         try (Connection con = DbUtil.getRawConnection()) {
-            // 1. Nạp thời điểm backup gần nhất từ msdb
+
             lastFullBackupTime = layThoiDiemBackupGanNhatTuMsdb(con, dbName, "D");
             lastDiffBackupTime = layThoiDiemBackupGanNhatTuMsdb(con, dbName, "I");
             lastLogBackupTime = layThoiDiemBackupGanNhatTuMsdb(con, dbName, "L");
@@ -126,7 +87,6 @@ public class BackupService {
                     lastDiffBackupTime > 0 ? new Date(lastDiffBackupTime) : "Chưa có",
                     lastLogBackupTime > 0 ? new Date(lastLogBackupTime) : "Chưa có");
 
-            // 2. Kiểm tra Recovery Model
             String recoveryModel = layRecoveryModel(con, dbName);
             if (!"FULL".equalsIgnoreCase(recoveryModel) && !"BULK_LOGGED".equalsIgnoreCase(recoveryModel)) {
                 log.warn("CẢNH BÁO: CSDL [{}] đang ở chế độ Recovery Model '{}'. "
@@ -136,7 +96,6 @@ public class BackupService {
                 recoveryModelWarningLogged = true;
             }
 
-            // 3. Kiểm tra đã có bản Full nào chưa
             if (lastFullBackupTime <= 0) {
                 log.warn(
                         "CSDL [{}] chưa từng có bản Full Backup nào! Tiến hành tạo bản Full ban đầu ngay tại khởi động...",
@@ -153,9 +112,6 @@ public class BackupService {
         }
     }
 
-    /**
-     * Kiểm tra xem CSDL có đủ điều kiện sao lưu Log hay không.
-     */
     public boolean kiemTraDieuKienBackupLog() {
         String dbName = DatabaseConfig.layTenDatabase();
         try (Connection con = DbUtil.getRawConnection()) {
@@ -181,21 +137,10 @@ public class BackupService {
         }
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // THỰC THI SAO LƯU PHÂN TÁN (MULTI-CLIENT CHỐNG ĐÈ NHAU)
-    // ─────────────────────────────────────────────────────────────────────────
-
-    /**
-     * Thực hiện sao lưu CSDL theo loại (FULL, DIFF, LOG).
-     * Áp dụng quy tắc: "Ai backup đầu tiên thì lấy của người đó, các máy sau bỏ qua
-     * để tránh đè dữ liệu".
-     */
     public BackupResult thucHienBackup(BackupType type) {
         long startTime = System.currentTimeMillis();
         String dbName = DatabaseConfig.layTenDatabase();
 
-        // BƯỚC 1: Kiểm tra nhanh trước xem trên máy chủ đã có máy trạm khác backup mốc
-        // này chưa
         try (Connection checkCon = DbUtil.getRawConnection()) {
             ThongTinBackupGanNhat info = layThongTinBackupGanNhatServer(checkCon, dbName, type);
             if (info != null && info.hopLeTrongKhoang(type)) {
@@ -209,7 +154,6 @@ public class BackupService {
             log.warn("Không thể kiểm tra trạng thái sao lưu phân tán trước khóa: {}", t.getMessage());
         }
 
-        // BƯỚC 2: Quản lý khóa nội bộ JVM trên máy hiện tại
         boolean localLockAcquired = false;
         try {
             if (type == BackupType.LOG) {
@@ -227,10 +171,8 @@ public class BackupService {
                 }
             }
 
-            // BƯỚC 3: Quản lý khóa phân tán trên SQL Server (chống xung đột giữa các máy
-            // trạm TNV, KTV, CCH)
             try (Connection distCon = DbUtil.getRawConnection()) {
-                int timeoutMs = (type == BackupType.LOG) ? 200 : (10 * 60 * 1000); // Log: 200ms; Full/Diff: 10 phút
+                int timeoutMs = (type == BackupType.LOG) ? 200 : (10 * 60 * 1000);
                 boolean serverLockAcquired = xinKhoaServer(distCon, timeoutMs);
                 if (!serverLockAcquired) {
                     if (type == BackupType.LOG) {
@@ -246,9 +188,7 @@ public class BackupService {
                 }
 
                 try {
-                    // BƯỚC 4: Double-checked locking trên Server
-                    // Sau khi nhận khóa server, kiểm tra lại xem máy vừa giữ khóa trước đó có vừa
-                    // hoàn tất backup mốc này không
+
                     ThongTinBackupGanNhat info = layThongTinBackupGanNhatServer(distCon, dbName, type);
                     if (info != null && info.hopLeTrongKhoang(type)) {
                         log.info(
@@ -258,14 +198,11 @@ public class BackupService {
                         return BackupResult.thanhCong(type, info.tenTep(), info.duongDan(), info.dungLuong(), 0);
                     }
 
-                    // BƯỚC 5: Kiểm tra điều kiện Log nếu là Log backup
                     if (type == BackupType.LOG && !kiemTraDieuKienBackupLog()) {
                         return BackupResult.thatBai(type, null, null, System.currentTimeMillis() - startTime,
                                 "CSDL chưa đủ điều kiện (cần Recovery Model FULL và đã có bản Full)");
                     }
 
-                    // BƯỚC 6: Máy này là máy ĐẦU TIÊN -> Thực thi câu lệnh BACKUP thật trên SQL
-                    // Server
                     return thucThiSqlBackup(type, dbName);
 
                 } finally {
@@ -288,9 +225,6 @@ public class BackupService {
         }
     }
 
-    /**
-     * Thực thi câu lệnh BACKUP DATABASE / BACKUP LOG trên SQL Server.
-     */
     private BackupResult thucThiSqlBackup(BackupType type, String dbName) {
         long start = System.currentTimeMillis();
         SimpleDateFormat sdf = new SimpleDateFormat("yyyyMMdd_HHmm");
@@ -305,12 +239,11 @@ public class BackupService {
         String subDir = BackupConfig.getSubdirectory(type);
         String fullPath = subDir + "/" + fileName;
 
-        // Định danh nhân viên và máy trạm khởi tạo backup
         String clientIdentity = layDinhDanhMayTram();
         log.info("Bắt đầu sao lưu {} CSDL [{}] bởi [{}] -> {}", type.getTenHienThi(), dbName, clientIdentity, fullPath);
 
         try (Connection con = DbUtil.getRawConnection()) {
-            // 1. Tạo thư mục con nếu chưa có (gọi thủ tục xp_create_subdir của SQL Server)
+
             try (PreparedStatement psDir = con.prepareStatement("EXEC master.sys.xp_create_subdir ?")) {
                 psDir.setString(1, subDir);
                 psDir.execute();
@@ -318,7 +251,6 @@ public class BackupService {
                 log.debug("xp_create_subdir note: {}", t.getMessage());
             }
 
-            // 2. Chuẩn bị câu lệnh SQL Backup kèm mô tả người thực hiện
             String backupName = "CarZone " + type.name() + " by " + clientIdentity;
             String sql = switch (type) {
                 case FULL -> "BACKUP DATABASE [" + dbName + "] TO DISK = ? WITH INIT, CHECKSUM, NAME = ?";
@@ -329,16 +261,14 @@ public class BackupService {
             try (PreparedStatement ps = con.prepareStatement(sql)) {
                 ps.setString(1, fullPath);
                 ps.setString(2, backupName);
-                ps.setQueryTimeout(300); // 5 phút timeout cho sao lưu
+                ps.setQueryTimeout(300);
                 ps.execute();
             }
 
             long duration = System.currentTimeMillis() - start;
 
-            // 3. Lấy dung lượng file backup từ msdb
             long fileSize = layDungLuongBackupMoiNhat(con, dbName, fullPath);
 
-            // Cập nhật timestamp thành công
             long now = System.currentTimeMillis();
             capNhatTimestampCucBo(type, now);
             if (type == BackupType.LOG) {
@@ -348,7 +278,6 @@ public class BackupService {
             log.info("Sao lưu {} thành công bởi [{}]! File: {} ({}), thời gian: {}ms",
                     type.getTenHienThi(), clientIdentity, fileName, AuditLogger.formatDungLuong(fileSize), duration);
 
-            // Ghi Audit Log với nhãn riêng
             AuditLogger.logBackupOperation(type.name(), dbName, fullPath, fileSize, duration, true, null);
 
             return BackupResult.thanhCong(type, fileName, fullPath, fileSize, duration);
@@ -357,7 +286,6 @@ public class BackupService {
             long duration = System.currentTimeMillis() - start;
             String errMsg = t.getMessage();
 
-            // Nếu là Log backup và lỗi lặp lại giống nhau, giới hạn tần suất in stack trace
             if (type == BackupType.LOG) {
                 long now = System.currentTimeMillis();
                 if (errMsg != null && errMsg.equals(lastLogErrorMessage) && (now - lastLogErrorTime < 3600000)) {
@@ -376,17 +304,6 @@ public class BackupService {
         }
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // KHÓA PHÂN TÁN (SQL SERVER APPLICATION LOCKS)
-    // ─────────────────────────────────────────────────────────────────────────
-
-    /**
-     * Xin khóa độc quyền trên SQL Server qua thủ tục sp_getapplock.
-     * 
-     * @param con       Connection mở tới SQL Server
-     * @param timeoutMs Thời gian chờ khóa (mili-giây)
-     * @return true nếu lấy được khóa, false nếu hết hạn chờ hoặc lỗi
-     */
     private boolean xinKhoaServer(Connection con, int timeoutMs) {
         String sql = "DECLARE @res INT; "
                 + "EXEC @res = sp_getapplock @Resource = ?, @LockMode = 'Exclusive', "
@@ -398,7 +315,7 @@ public class BackupService {
             try (ResultSet rs = ps.executeQuery()) {
                 if (rs.next()) {
                     int res = rs.getInt(1);
-                    return res >= 0; // 0: thành công ngay, 1: thành công sau khi đợi
+                    return res >= 0;
                 }
             }
         } catch (Throwable t) {
@@ -407,9 +324,6 @@ public class BackupService {
         return false;
     }
 
-    /**
-     * Nhả khóa độc quyền trên SQL Server qua thủ tục sp_releaseapplock.
-     */
     private void nhanKhoaServer(Connection con) {
         String sql = "EXEC sp_releaseapplock @Resource = ?, @LockOwner = 'Session';";
         try (PreparedStatement ps = con.prepareStatement(sql)) {
@@ -419,14 +333,6 @@ public class BackupService {
         }
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // CÁC HÀM TIỆN ÍCH TRUY VẤN METADATA SQL SERVER
-    // ─────────────────────────────────────────────────────────────────────────
-
-    /**
-     * Lấy thông tin bản backup gần nhất của loại tương ứng từ msdb.dbo.backupset
-     * trên SQL Server.
-     */
     public ThongTinBackupGanNhat layThongTinBackupGanNhatServer(Connection con, String dbName, BackupType type) {
         String typeFilter = switch (type) {
             case FULL -> "bs.type = 'D'";
@@ -514,20 +420,10 @@ public class BackupService {
         return -1;
     }
 
-    /**
-     * Kiểm tra xem có bản sao lưu nào vừa thành công trong vòng X phút gần đây
-     * không.
-     * TRUY VẤN TRỰC TIẾP TRÊN MÁY CHỦ CSDL để đồng bộ trạng thái giữa tất cả các
-     * máy trạm:
-     * Nếu tiếp nhận viên, kỹ thuật viên hoặc chủ cửa hàng đã có máy thoát trước và
-     * backup thành công,
-     * các máy thoát sau sẽ nhận biết ngay và thoát tức thì, không backup lặp lại.
-     */
     public boolean vuaCoBackupGanDay() {
         int thresholdMin = BackupConfig.getRecentThresholdMinutes();
         String dbName = DatabaseConfig.layTenDatabase();
 
-        // 1. Kiểm tra trực tiếp trên SQL Server để đồng bộ giữa mọi máy trạm
         try (Connection con = DbUtil.getRawConnection()) {
             String sql = "SELECT TOP 1 DATEDIFF(SECOND, backup_finish_date, GETDATE()) AS diff_sec, backup_finish_date "
                     + "FROM msdb.dbo.backupset "
@@ -553,7 +449,6 @@ public class BackupService {
                     t.getMessage());
         }
 
-        // 2. Fallback kiểm tra bộ nhớ RAM cục bộ
         long thresholdMs = thresholdMin * 60 * 1000L;
         long now = System.currentTimeMillis();
         boolean fullRecent = (now - lastFullBackupTime) < thresholdMs;
@@ -605,13 +500,6 @@ public class BackupService {
         return backupLock;
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // TÁC VỤ SAO LƯU & PHỤC HỒI THỦ CÔNG DÀNH CHO CHỦ CỬA HÀNG
-    // ─────────────────────────────────────────────────────────────────────────
-
-    /**
-     * Lấy danh sách toàn bộ các bản sao lưu đã thực hiện từ msdb.dbo.backupset.
-     */
     public java.util.List<BanSaoLuuItem> layDanhSachBanSaoLuu() {
         java.util.List<BanSaoLuuItem> list = new java.util.ArrayList<>();
         String dbName = DatabaseConfig.layTenDatabase();
@@ -655,9 +543,6 @@ public class BackupService {
         return list;
     }
 
-    /**
-     * Thực hiện sao lưu thủ công theo yêu cầu của Chủ cửa hàng.
-     */
     public BackupResult thucHienSaoLuuThuCong(BackupType type, String ghiChu) {
         if (!UserSession.getInstance().coVaiTro(enums.VaiTro.CHU_CUA_HANG)) {
             return BackupResult.thatBai(type, null, null, 0,
@@ -761,18 +646,12 @@ public class BackupService {
     }
 
     public record RestoreStep(
-            String loai,          // "FULL", "DIFF", "LOG"
-            String duongDan,      // Đường dẫn file sao lưu
-            boolean recovery,     // true: WITH RECOVERY, false: WITH NORECOVERY
-            String moTa           // Diễn giải từng bước
+            String loai,
+            String duongDan,
+            boolean recovery,
+            String moTa
     ) {}
 
-    /**
-     * Tự động xác định chuỗi phục hồi hợp lệ theo chuẩn Microsoft SQL Server:
-     * - FULL: 1 bước (RESTORE DATABASE WITH REPLACE, RECOVERY)
-     * - DIFF: 2 bước (RESTORE FULL gốc WITH REPLACE, NORECOVERY -> RESTORE DIFF WITH RECOVERY [KHÔNG có REPLACE])
-     * - LOG: Chuỗi liên hoàn từ bản FULL gốc (RESTORE FULL gốc WITH REPLACE, NORECOVERY -> các bản LOG liên tiếp WITH NORECOVERY -> bản LOG đích WITH RECOVERY)
-     */
     public List<RestoreStep> xacDinhChuoiPhucHoi(Connection masterCon, String dbName, String targetPath) throws SQLException {
         List<RestoreStep> steps = new ArrayList<>();
         if (targetPath == null || targetPath.isBlank()) {
@@ -785,7 +664,6 @@ public class BackupService {
             fileName = targetPath.substring(idx + 1);
         }
 
-        // 1. Tra cứu thông tin của file chỉ định trong msdb.dbo.backupset
         String sqlFindTarget = "SELECT TOP 1 bs.backup_set_id, bs.type, bs.backup_finish_date, bmf.physical_device_name "
                 + "FROM msdb.dbo.backupset bs "
                 + "JOIN msdb.dbo.backupmediafamily bmf ON bs.media_set_id = bmf.media_set_id "
@@ -812,7 +690,6 @@ public class BackupService {
             }
         }
 
-        // Tìm kiếm dự phòng theo tên tệp nếu đường dẫn tuyệt đối bị lệch giữa host và container
         if (targetType == null) {
             String sqlFallback = "SELECT TOP 1 bs.backup_set_id, bs.type, bs.backup_finish_date, bmf.physical_device_name "
                     + "FROM msdb.dbo.backupset bs "
@@ -831,7 +708,6 @@ public class BackupService {
             }
         }
 
-        // Trường hợp không tìm thấy trong msdb (file copy ngoài vào):
         if (targetType == null) {
             if (fileName.toLowerCase().endsWith(".trn") || fileName.toLowerCase().endsWith(".log")) {
                 throw new SQLException("Không tìm thấy thông tin của tệp Transaction Log [" + fileName + "] trong lịch sử msdb để dựng chuỗi phục hồi. "
@@ -842,15 +718,13 @@ public class BackupService {
             }
         }
 
-        // Trường hợp A: Bản FULL ('D')
         if ("D".equalsIgnoreCase(targetType)) {
             steps.add(new RestoreStep("FULL", canonicalTargetPath, true, "Phục hồi toàn phần bản Full Backup"));
             return steps;
         }
 
-        // Trường hợp B: Bản DIFF ('I')
         if ("I".equalsIgnoreCase(targetType)) {
-            // Cần bản FULL gần nhất trước mốc DIFF này (dựa vào backup_set_id)
+
             String sqlBaseFull = "SELECT TOP 1 bmf.physical_device_name "
                     + "FROM msdb.dbo.backupset bs "
                     + "JOIN msdb.dbo.backupmediafamily bmf ON bs.media_set_id = bmf.media_set_id "
@@ -878,9 +752,8 @@ public class BackupService {
             return steps;
         }
 
-        // Trường hợp C: Bản LOG ('L')
         if ("L".equalsIgnoreCase(targetType)) {
-            // 1. Tìm bản FULL gần nhất trước mốc LOG này (dựa vào backup_set_id)
+
             String sqlBaseFull = "SELECT TOP 1 bs.backup_set_id, bs.backup_finish_date, bmf.physical_device_name "
                     + "FROM msdb.dbo.backupset bs "
                     + "JOIN msdb.dbo.backupmediafamily bmf ON bs.media_set_id = bmf.media_set_id "
@@ -905,10 +778,8 @@ public class BackupService {
                 throw new SQLException("Không tìm thấy bản sao lưu FULL gốc trong msdb để làm mốc phục hồi chuỗi nhật ký (Transaction Log).");
             }
 
-            // Bước 1: Phục hồi FULL gốc ở trạng thái NORECOVERY
             steps.add(new RestoreStep("FULL", baseFullPath, false, "Phục hồi bản FULL gốc (chế độ chờ NORECOVERY)"));
 
-            // 2. Lấy toàn bộ các bản LOG từ sau baseFullSetId đến targetSetId theo đúng thứ tự backup_set_id ASC
             String sqlLogs = "SELECT bs.backup_set_id, bmf.physical_device_name "
                     + "FROM msdb.dbo.backupset bs "
                     + "JOIN msdb.dbo.backupmediafamily bmf ON bs.media_set_id = bmf.media_set_id "
@@ -947,15 +818,10 @@ public class BackupService {
             return steps;
         }
 
-        // Mặc định
         steps.add(new RestoreStep("FULL", canonicalTargetPath, true, "Phục hồi CSDL"));
         return steps;
     }
 
-    /**
-     * Thực hiện phục hồi cơ sở dữ liệu từ tệp sao lưu chỉ định.
-     * Tự động điều phối chuỗi phục hồi: FULL gốc -> DIFF trung gian -> các LOG tuần tự.
-     */
     public RestoreResult thucHienPhucHoi(String duongDanTepBak) {
         if (!UserSession.getInstance().coVaiTro(enums.VaiTro.CHU_CUA_HANG)) {
             return RestoreResult.thatBai(duongDanTepBak, 0, "Chỉ Chủ cửa hàng mới có quyền phục hồi cơ sở dữ liệu!");
@@ -975,21 +841,18 @@ public class BackupService {
                 return RestoreResult.thatBai(duongDanTepBak, 0, "Hệ thống đang bận thực hiện tác vụ khác.");
             }
 
-            // Dùng kết nối master để thực hiện restore
             try (Connection masterCon = DbUtil.getMasterConnection()) {
-                // 1. Phân tích chuỗi phục hồi tự động
+
                 List<RestoreStep> steps = xacDinhChuoiPhucHoi(masterCon, dbName, duongDanTepBak);
                 if (steps.isEmpty()) {
                     return RestoreResult.thatBai(duongDanTepBak, 0, "Không xác định được các bước phục hồi phù hợp.");
                 }
 
-                // 2. Chuyển database sang SINGLE_USER WITH ROLLBACK IMMEDIATE để ngắt toàn bộ phiên kết nối khác
                 log.info("Đang chuyển CSDL [{}] sang SINGLE_USER để ngắt kết nối...", dbName);
                 try (Statement st = masterCon.createStatement()) {
                     st.execute("ALTER DATABASE [" + dbName + "] SET SINGLE_USER WITH ROLLBACK IMMEDIATE");
                 }
 
-                // 3. Thực thi tuần tự từng bước trong chuỗi phục hồi
                 for (int i = 0; i < steps.size(); i++) {
                     RestoreStep step = steps.get(i);
                     String sql;
@@ -999,7 +862,7 @@ public class BackupService {
                     } else if ("DIFF".equalsIgnoreCase(step.loai())) {
                         sql = "RESTORE DATABASE [" + dbName + "] FROM DISK = ? WITH "
                                 + (step.recovery() ? "RECOVERY" : "NORECOVERY");
-                    } else { // LOG
+                    } else {
                         sql = "RESTORE LOG [" + dbName + "] FROM DISK = ? WITH "
                                 + (step.recovery() ? "RECOVERY" : "NORECOVERY");
                     }
@@ -1007,12 +870,11 @@ public class BackupService {
                     log.info("Thực thi bước [{}/{}]: {} (File: {})", i + 1, steps.size(), step.moTa(), step.duongDan());
                     try (PreparedStatement ps = masterCon.prepareStatement(sql)) {
                         ps.setString(1, step.duongDan());
-                        ps.setQueryTimeout(600); // 10 phút timeout
+                        ps.setQueryTimeout(600);
                         ps.execute();
                     }
                 }
 
-                // 4. Chuyển database về MULTI_USER
                 log.info("Phục hồi thành công toàn bộ chuỗi! Chuyển CSDL [{}] về MULTI_USER...", dbName);
                 try (Statement st = masterCon.createStatement()) {
                     st.execute("ALTER DATABASE [" + dbName + "] SET MULTI_USER");
@@ -1025,7 +887,7 @@ public class BackupService {
                 return RestoreResult.thanhCong(duongDanTepBak, duration);
 
             } catch (Throwable t) {
-                // Đảm bảo cố gắng đưa DB về MULTI_USER nếu có lỗi
+
                 try (Connection rescueCon = DbUtil.getMasterConnection();
                      Statement st = rescueCon.createStatement()) {
                     st.execute("ALTER DATABASE [" + dbName + "] SET MULTI_USER");
@@ -1048,16 +910,6 @@ public class BackupService {
         }
     }
 
-    /**
-     * Tự động tìm bản sao lưu an toàn gần nhất trước thời điểm sự cố và thực hiện khôi phục CSDL.
-     * Được kích hoạt khi:
-     * 1. Phát hiện vi phạm an ninh nghiêm trọng / kẻ tấn công nhập sai mã PIN quá 3 lần.
-     * 2. Phát hiện dữ liệu bị phá hoại hoặc biến đổi bất thường vượt ngưỡng báo động.
-     *
-     * @param lyDo         Mô tả nguyên nhân kích hoạt phục hồi tự động
-     * @param thoiDiemSuCo Mốc thời gian bắt đầu sự cố để tìm bản sao lưu sạch trước đó
-     * @return RestoreResult kết quả thực thi
-     */
     public RestoreResult thucHienPhucHoiTuDong(String lyDo, Date thoiDiemSuCo) {
         long start = System.currentTimeMillis();
         String dbName = DatabaseConfig.layTenDatabase();
@@ -1071,7 +923,7 @@ public class BackupService {
             }
 
             try (Connection masterCon = DbUtil.getMasterConnection()) {
-                // 1. Tìm bản sao lưu an toàn gần nhất trước thời điểm sự cố
+
                 String targetPath = null;
                 Date mocGio = (thoiDiemSuCo != null) ? thoiDiemSuCo : new Date();
 
@@ -1092,7 +944,6 @@ public class BackupService {
                     }
                 }
 
-                // Nếu không có bản nào trước mốc giờ chỉ định, lấy bản backup gần nhất có sẵn
                 if (targetPath == null) {
                     String sqlFallback = "SELECT TOP 1 bmf.physical_device_name "
                             + "FROM msdb.dbo.backupset bs "
@@ -1117,19 +968,16 @@ public class BackupService {
 
                 log.warn("Auto-Restore đã chọn bản sao lưu an toàn: {} để khôi phục CSDL [{}]", targetPath, dbName);
 
-                // 2. Phân tích chuỗi phục hồi thông minh (FULL -> DIFF -> LOGs)
                 List<RestoreStep> steps = xacDinhChuoiPhucHoi(masterCon, dbName, targetPath);
                 if (steps.isEmpty()) {
                     return RestoreResult.thatBai(targetPath, 0, "Không dựng được chuỗi phục hồi tự động.");
                 }
 
-                // 3. Chuyển database sang SINGLE_USER WITH ROLLBACK IMMEDIATE để ngắt toàn bộ phiên kết nối
                 log.info("[Auto-Restore] Ngắt toàn bộ kết nối khác tới CSDL [{}]...", dbName);
                 try (Statement st = masterCon.createStatement()) {
                     st.execute("ALTER DATABASE [" + dbName + "] SET SINGLE_USER WITH ROLLBACK IMMEDIATE");
                 }
 
-                // 4. Thực thi chuỗi phục hồi
                 for (int i = 0; i < steps.size(); i++) {
                     RestoreStep step = steps.get(i);
                     String sql;
@@ -1139,7 +987,7 @@ public class BackupService {
                     } else if ("DIFF".equalsIgnoreCase(step.loai())) {
                         sql = "RESTORE DATABASE [" + dbName + "] FROM DISK = ? WITH "
                                 + (step.recovery() ? "RECOVERY" : "NORECOVERY");
-                    } else { // LOG
+                    } else {
                         sql = "RESTORE LOG [" + dbName + "] FROM DISK = ? WITH "
                                 + (step.recovery() ? "RECOVERY" : "NORECOVERY");
                     }
@@ -1153,7 +1001,6 @@ public class BackupService {
                     }
                 }
 
-                // 5. Mở lại MULTI_USER
                 log.info("[Auto-Restore] Khôi phục thành công! Chuyển CSDL [{}] về MULTI_USER...", dbName);
                 try (Statement st = masterCon.createStatement()) {
                     st.execute("ALTER DATABASE [" + dbName + "] SET MULTI_USER");
@@ -1166,7 +1013,7 @@ public class BackupService {
                 return RestoreResult.thanhCong(targetPath, duration);
 
             } catch (Throwable t) {
-                // Đảm bảo cố gắng đưa DB về MULTI_USER nếu có lỗi
+
                 try (Connection rescueCon = DbUtil.getMasterConnection();
                      Statement st = rescueCon.createStatement()) {
                     st.execute("ALTER DATABASE [" + dbName + "] SET MULTI_USER");

@@ -2,8 +2,7 @@ package ui;
 
 import com.toedter.calendar.JDateChooser;
 import com.toedter.calendar.JTextFieldDateEditor;
-import business.PhieuTiepNhanSuaChuaBusiness;
-import dto.PhieuSuaChuaItem;
+import business.PhieuTiepNhanSuaChua_Business;
 
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
@@ -14,16 +13,13 @@ import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
+import java.util.Map;
 import java.util.function.Consumer;
 
-/**
- * Màn hình Phiếu được phân công cho Kỹ thuật viên (Figma frame 50:701).
- * - Danh sách xe và phiếu sửa chữa được bàn giao.
- * - Bộ lọc mã phiếu / biển số, trạng thái công việc, khoảng ngày.
- * - Khối Chi tiết phiếu đang chọn · Chỉ đọc bên dưới.
- * - Chuyển nhanh sang màn hình Cập nhật phiếu sửa chữa.
- */
 public class PhieuPhanCongUI extends JPanel {
+    @SuppressWarnings("unchecked")
+    private static <T> T field(Map<String, Object> row, String key) { return (T) row.get(key); }
+
 
     private static final Color BG = new Color(0xF4F7FB);
     private static final Color WHITE = Color.WHITE;
@@ -37,10 +33,9 @@ public class PhieuPhanCongUI extends JPanel {
     private static final SimpleDateFormat DATE_FORMAT = new SimpleDateFormat("dd/MM/yyyy");
     private static final SimpleDateFormat DATE_TIME = new SimpleDateFormat("dd/MM/yyyy HH:mm");
 
-    private final PhieuTiepNhanSuaChuaBusiness controller = new PhieuTiepNhanSuaChuaBusiness();
+    private final PhieuTiepNhanSuaChua_Business controller = new PhieuTiepNhanSuaChua_Business();
     private final Consumer<String> onMoCapNhat;
 
-    // Filters
     private final JTextField txtTimKiem = new JTextField();
     private final JComboBox<String> cboTrangThai = new JComboBox<>(
             new String[] { "Tất cả", "Chờ sửa", "Đang sửa", "Chờ linh kiện", "Hoàn tất" });
@@ -49,11 +44,9 @@ public class PhieuPhanCongUI extends JPanel {
     private final JButton btnTimKiem = button("Tìm kiếm", true, 110);
     private final JButton btnLamMoi = button("Làm mới", false, 100);
 
-    // Actions
     private final JButton btnXemChiTiet = button("Xem chi tiết", false, 130);
     private final JButton btnCapNhatPhieu = button("Cập nhật phiếu sửa chữa", false, 220);
 
-    // Table
     private final DefaultTableModel model = new DefaultTableModel(new Object[] {
             "Mã phiếu sửa chữa", "Biển số", "Hãng / dòng xe", "Ngày phân công", "Nội dung phân công", "Trạng thái"
     }, 0) {
@@ -66,7 +59,6 @@ public class PhieuPhanCongUI extends JPanel {
     private final JLabel lblFooterLeft = label("Chưa có dữ liệu · Chưa chọn bản ghi", 12, SUBTLE, Font.PLAIN);
     private final JLabel lblFooterRight = label("Đã kết nối nguồn dữ liệu", 12, SUBTLE, Font.PLAIN);
 
-    // Chi tiết chỉ đọc bên dưới
     private final JLabel lblSubDetail = label("Chưa chọn phiếu. Thông tin phân công chưa khả dụng.", 13, SUBTLE,
             Font.PLAIN);
     private final JLabel lblDetailMaPhieu = label("—", 13, TEXT, Font.BOLD);
@@ -75,8 +67,8 @@ public class PhieuPhanCongUI extends JPanel {
     private final JLabel lblDetailNgayPhanCong = label("—", 13, TEXT, Font.BOLD);
     private final JLabel lblDetailNoiDung = label("—", 13, TEXT, Font.BOLD);
 
-    private List<PhieuSuaChuaItem> listPhieu = new ArrayList<>();
-    private PhieuSuaChuaItem phieuDangChon = null;
+    private List<Map<String, Object>> listPhieu = new ArrayList<>();
+    private Map<String, Object> phieuDangChon = null;
 
     public PhieuPhanCongUI(Consumer<String> onMoCapNhat) {
         this.onMoCapNhat = onMoCapNhat;
@@ -88,7 +80,6 @@ public class PhieuPhanCongUI extends JPanel {
         JPanel root = new MainFrame.ScrollableContentPanel();
         root.setOpaque(false);
 
-        // Heading
         JPanel heading = new JPanel(new FlowLayout(FlowLayout.LEFT, 12, 0));
         heading.setOpaque(false);
         heading.setAlignmentX(Component.LEFT_ALIGNMENT);
@@ -97,7 +88,6 @@ public class PhieuPhanCongUI extends JPanel {
         addFull(root, heading);
         root.add(Box.createVerticalStrut(16));
 
-        // Filter Bar (Figma 50:701)
         JPanel filterCard = new TraCuuUI.RoundedPanel(WHITE, 12, BORDER, new Insets(14, 18, 14, 18));
         filterCard.setLayout(new FlowLayout(FlowLayout.LEFT, 12, 0));
         filterCard.setAlignmentX(Component.LEFT_ALIGNMENT);
@@ -107,11 +97,9 @@ public class PhieuPhanCongUI extends JPanel {
         filterCard.add(createField("Từ ngày", dcTuNgay, 160, null));
         filterCard.add(createField("Đến ngày", dcDenNgay, 160, null));
 
-        // Bọc button trong panel có label ẩn để canh hàng với các field (label chiếm
-        // cùng độ cao)
         JPanel btnWrapper = new JPanel(new BorderLayout(0, 4));
         btnWrapper.setOpaque(false);
-        JLabel lblPlaceholder = label(" ", 12, BODY, Font.PLAIN); // label ẩn canh hàng
+        JLabel lblPlaceholder = label(" ", 12, BODY, Font.PLAIN);
         btnWrapper.add(lblPlaceholder, BorderLayout.NORTH);
         JPanel btnGroup = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
         btnGroup.setOpaque(false);
@@ -123,7 +111,6 @@ public class PhieuPhanCongUI extends JPanel {
         addFull(root, filterCard);
         root.add(Box.createVerticalStrut(14));
 
-        // Toolbar nút tác vụ trên bảng
         JPanel actionRow = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 0));
         actionRow.setOpaque(false);
         actionRow.setAlignmentX(Component.LEFT_ALIGNMENT);
@@ -132,7 +119,6 @@ public class PhieuPhanCongUI extends JPanel {
         addFull(root, actionRow);
         root.add(Box.createVerticalStrut(10));
 
-        // Table
         styleTable(table);
         JScrollPane scrollTable = new JScrollPane(table);
         scrollTable.setBorder(null);
@@ -153,7 +139,6 @@ public class PhieuPhanCongUI extends JPanel {
         addFull(root, tableCard);
         root.add(Box.createVerticalStrut(16));
 
-        // Section: Chi tiết phiếu đang chọn · Chỉ đọc (Figma 50:701)
         JPanel detailCard = new TraCuuUI.RoundedPanel(WHITE, 12, BORDER, new Insets(18, 20, 18, 20));
         detailCard.setLayout(new BoxLayout(detailCard, BoxLayout.Y_AXIS));
         detailCard.setAlignmentX(Component.LEFT_ALIGNMENT);
@@ -249,6 +234,18 @@ public class PhieuPhanCongUI extends JPanel {
     }
 
     private void bindEvents() {
+        btnTimKiem.setEnabled(false);
+        Runnable updateSearchButton = () -> btnTimKiem.setEnabled(
+                !txtTimKiem.getText().trim().isEmpty() || cboTrangThai.getSelectedIndex() > 0
+                        || dcTuNgay.getDate() != null || dcDenNgay.getDate() != null);
+        txtTimKiem.getDocument().addDocumentListener(new javax.swing.event.DocumentListener() {
+            public void insertUpdate(javax.swing.event.DocumentEvent e) { updateSearchButton.run(); }
+            public void removeUpdate(javax.swing.event.DocumentEvent e) { updateSearchButton.run(); }
+            public void changedUpdate(javax.swing.event.DocumentEvent e) { updateSearchButton.run(); }
+        });
+        cboTrangThai.addItemListener(e -> updateSearchButton.run());
+        dcTuNgay.addPropertyChangeListener("date", e -> updateSearchButton.run());
+        dcDenNgay.addPropertyChangeListener("date", e -> updateSearchButton.run());
         btnTimKiem.addActionListener(e -> taiDuLieu());
         txtTimKiem.addActionListener(e -> taiDuLieu());
         btnLamMoi.addActionListener(e -> {
@@ -263,7 +260,7 @@ public class PhieuPhanCongUI extends JPanel {
             @Override
             public void mouseClicked(java.awt.event.MouseEvent e) {
                 if (e.getClickCount() == 2 && phieuDangChon != null && onMoCapNhat != null) {
-                    onMoCapNhat.accept(phieuDangChon.maPhieu());
+                    onMoCapNhat.accept(field(phieuDangChon, "maPhieu"));
                 }
             }
         });
@@ -283,19 +280,19 @@ public class PhieuPhanCongUI extends JPanel {
             if (phieuDangChon != null) {
                 hienThiChiTiet(phieuDangChon);
                 JOptionPane.showMessageDialog(this,
-                        "Mã phiếu: " + phieuDangChon.maPhieu() + "\n"
-                                + "Xe: " + phieuDangChon.bienSoXe() + " - " + phieuDangChon.hangModel() + "\n"
-                                + "Khách hàng: " + phieuDangChon.tenKhachHang() + " (" + phieuDangChon.soDienThoai()
+                        "Mã phiếu: " + field(phieuDangChon, "maPhieu") + "\n"
+                                + "Xe: " + field(phieuDangChon, "bienSoXe") + " - " + field(phieuDangChon, "hangModel") + "\n"
+                                + "Khách hàng: " + field(phieuDangChon, "tenKhachHang") + " (" + field(phieuDangChon, "soDienThoai")
                                 + ")\n"
-                                + "Yêu cầu: " + phieuDangChon.yeuCauBanDau() + "\n"
-                                + "Trạng thái: " + tenTrangThai(phieuDangChon.trangThai()),
+                                + "Yêu cầu: " + field(phieuDangChon, "yeuCauBanDau") + "\n"
+                                + "Trạng thái: " + tenTrangThai(field(phieuDangChon, "trangThai")),
                         "Chi tiết phiếu sửa chữa", JOptionPane.INFORMATION_MESSAGE);
             }
         });
 
         btnCapNhatPhieu.addActionListener(e -> {
             if (phieuDangChon != null && onMoCapNhat != null) {
-                onMoCapNhat.accept(phieuDangChon.maPhieu());
+                onMoCapNhat.accept(field(phieuDangChon, "maPhieu"));
             }
         });
     }
@@ -314,9 +311,20 @@ public class PhieuPhanCongUI extends JPanel {
         Date tuNgay = dcTuNgay.getDate();
         Date denNgay = dcDenNgay.getDate();
 
-        new SwingWorker<List<PhieuSuaChuaItem>, Void>() {
+        if (tuKhoa.isBlank() && st == null && tuNgay == null && denNgay == null) {
+            listPhieu = List.of();
+            model.setRowCount(0);
+            phieuDangChon = null;
+            xoaTrangChiTiet();
+            lblFooterLeft.setText("Nhập từ khóa, chọn trạng thái hoặc khoảng ngày để tìm kiếm");
+            btnXemChiTiet.setEnabled(false);
+            btnCapNhatPhieu.setEnabled(false);
+            return;
+        }
+
+        new SwingWorker<List<Map<String, Object>>, Void>() {
             @Override
-            protected List<PhieuSuaChuaItem> doInBackground() {
+            protected List<Map<String, Object>> doInBackground() {
                 return controller.timPhieuKTV(tuKhoa, st, tuNgay, denNgay);
             }
 
@@ -325,14 +333,14 @@ public class PhieuPhanCongUI extends JPanel {
                 try {
                     listPhieu = get();
                     model.setRowCount(0);
-                    for (PhieuSuaChuaItem p : listPhieu) {
+                    for (Map<String, Object> p : listPhieu) {
                         model.addRow(new Object[] {
-                                p.maPhieu(),
-                                p.bienSoXe(),
-                                p.hangModel(),
-                                DATE_FORMAT.format(p.ngayTiepNhan()),
-                                p.yeuCauBanDau(),
-                                tenTrangThai(p.trangThai())
+                                field(p, "maPhieu"),
+                                field(p, "bienSoXe"),
+                                field(p, "hangModel"),
+                                DATE_FORMAT.format(field(p, "ngayTiepNhan")),
+                                field(p, "yeuCauBanDau"),
+                                tenTrangThai(field(p, "trangThai"))
                         });
                     }
 
@@ -355,15 +363,15 @@ public class PhieuPhanCongUI extends JPanel {
         }.execute();
     }
 
-    private void hienThiChiTiet(PhieuSuaChuaItem p) {
+    private void hienThiChiTiet(Map<String, Object> p) {
         if (p == null)
             return;
-        lblSubDetail.setText("Thông tin phân công chi tiết của phiếu " + p.maPhieu() + ".");
-        lblDetailMaPhieu.setText(p.maPhieu());
-        lblDetailXe.setText(p.bienSoXe() + " · " + p.hangModel());
-        lblDetailTrangThai.setText(tenTrangThai(p.trangThai()));
-        lblDetailNgayPhanCong.setText(DATE_TIME.format(p.ngayTiepNhan()));
-        lblDetailNoiDung.setText(p.yeuCauBanDau() == null ? "—" : p.yeuCauBanDau());
+        lblSubDetail.setText("Thông tin phân công chi tiết của phiếu " + field(p, "maPhieu") + ".");
+        lblDetailMaPhieu.setText(field(p, "maPhieu"));
+        lblDetailXe.setText(field(p, "bienSoXe") + " · " + field(p, "hangModel"));
+        lblDetailTrangThai.setText(tenTrangThai(field(p, "trangThai")));
+        lblDetailNgayPhanCong.setText(DATE_TIME.format(field(p, "ngayTiepNhan")));
+        lblDetailNoiDung.setText(field(p, "yeuCauBanDau") == null ? "—" : field(p, "yeuCauBanDau"));
         btnXemChiTiet.setEnabled(true);
         btnCapNhatPhieu.setEnabled(true);
     }
@@ -401,7 +409,6 @@ public class PhieuPhanCongUI extends JPanel {
         table.getTableHeader().setPreferredSize(new Dimension(0, 40));
         table.setAutoCreateRowSorter(true);
 
-        // Can giua / can le dep
         DefaultTableCellRenderer center = new DefaultTableCellRenderer();
         center.setHorizontalAlignment(SwingConstants.CENTER);
         table.getColumnModel().getColumn(0).setCellRenderer(center);

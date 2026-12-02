@@ -1,6 +1,7 @@
 package ui;
 
-import business.KhachHangVaXeBusiness;
+import business.KhachHang_Business;
+import business.Xe_Business;
 import entity.KhachHang;
 import entity.Xe;
 import enums.VaiTro;
@@ -17,20 +18,14 @@ import java.util.List;
 
 import static ui.MainFrame.*;
 
-/**
- * Màn hình Quản lý hồ sơ Khách hàng và Xe (UC016 - Tiếp nhận viên).
- * Thiết kế 2 cột: Danh sách khách hàng (trái) và Danh sách xe (phải).
- * Form Thêm/Sửa Khách hàng và Xe sử dụng Modal Dialog chuẩn Figma (image45 & Thêm xe mới).
- */
 public class QuanLyKhachHangVaXeUI extends JPanel {
 
-    private final KhachHangVaXeBusiness controller = new KhachHangVaXeBusiness();
+    private final KhachHang_Business khachHangBusiness = new KhachHang_Business();
+    private final Xe_Business xeBusiness = new Xe_Business();
     private static final DecimalFormat INT_FMT = new DecimalFormat("#,###");
 
-    // ── Tìm kiếm ─────────────────────────────────────────────────────────────
     private JTextField txtSearch;
 
-    // ── Bảng khách hàng (Cột trái) ───────────────────────────────────────────
     private DefaultTableModel modelKH;
     private JTable tblKhachHang;
     private List<KhachHang> dsKhachHang = List.of();
@@ -39,7 +34,6 @@ public class QuanLyKhachHangVaXeUI extends JPanel {
     private JButton btnThemKH;
     private JButton btnSuaKH;
 
-    // ── Bảng xe (Cột phải) ───────────────────────────────────────────────────
     private DefaultTableModel modelXe;
     private JTable tblXe;
     private List<Xe> dsXe = List.of();
@@ -57,19 +51,14 @@ public class QuanLyKhachHangVaXeUI extends JPanel {
         add(buildTopBar(), BorderLayout.NORTH);
         add(buildMainContent(), BorderLayout.CENTER);
 
-        // Đăng ký phím tắt F2: Tạo phiếu tiếp nhận cho xe đang chọn
         dangKyPhimTatF2();
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // TOP BAR: Tiêu đề + Thanh tìm kiếm đa năng
-    // ─────────────────────────────────────────────────────────────────────────
     private JPanel buildTopBar() {
         JPanel pnl = new JPanel(new BorderLayout(12, 0));
         pnl.setOpaque(false);
         pnl.setBorder(new EmptyBorder(16, 24, 12, 24));
 
-        // Tiêu đề
         JPanel titleRow = new JPanel(new BorderLayout());
         titleRow.setOpaque(false);
         JLabel lblTitle = new JLabel("Hồ sơ khách hàng và xe");
@@ -78,7 +67,6 @@ public class QuanLyKhachHangVaXeUI extends JPanel {
         titleRow.add(lblTitle, BorderLayout.WEST);
         pnl.add(titleRow, BorderLayout.NORTH);
 
-        // Thanh tìm kiếm đa năng (SĐT, Biển số xe, Mã KH, Họ tên)
         JPanel searchRow = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 8));
         searchRow.setOpaque(false);
 
@@ -97,6 +85,13 @@ public class QuanLyKhachHangVaXeUI extends JPanel {
         btnTimKiem.setFont(f(Font.BOLD, 13));
         btnTimKiem.setPreferredSize(new Dimension(120, 36));
         btnTimKiem.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        btnTimKiem.setEnabled(false);
+        txtSearch.getDocument().addDocumentListener(new javax.swing.event.DocumentListener() {
+            private void update() { btnTimKiem.setEnabled(!txtSearch.getText().isBlank()); }
+            public void insertUpdate(javax.swing.event.DocumentEvent e) { update(); }
+            public void removeUpdate(javax.swing.event.DocumentEvent e) { update(); }
+            public void changedUpdate(javax.swing.event.DocumentEvent e) { update(); }
+        });
         btnTimKiem.addActionListener(e -> taiDanhSachKhachHang(txtSearch.getText().trim()));
         searchRow.add(btnTimKiem);
 
@@ -115,9 +110,6 @@ public class QuanLyKhachHangVaXeUI extends JPanel {
         return pnl;
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // MAIN CONTENT: 2 cột song song chiếm toàn bộ chiều cao (Master - Detail)
-    // ─────────────────────────────────────────────────────────────────────────
     private JPanel buildMainContent() {
         JPanel pnl = new JPanel(new GridBagLayout());
         pnl.setOpaque(false);
@@ -128,12 +120,10 @@ public class QuanLyKhachHangVaXeUI extends JPanel {
         gbc.weighty = 1.0;
         gbc.insets = new Insets(0, 0, 0, 14);
 
-        // Cột trái (Khách hàng)
         gbc.gridx = 0;
         gbc.weightx = 0.48;
         pnl.add(buildPanelKhachHang(), gbc);
 
-        // Cột phải (Xe của khách hàng)
         gbc.gridx = 1;
         gbc.weightx = 0.52;
         gbc.insets = new Insets(0, 0, 0, 0);
@@ -142,9 +132,6 @@ public class QuanLyKhachHangVaXeUI extends JPanel {
         return pnl;
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // CỘT TRÁI: DANH SÁCH KHÁCH HÀNG
-    // ─────────────────────────────────────────────────────────────────────────
     private JPanel buildPanelKhachHang() {
         JPanel card = new JPanel(new BorderLayout(0, 10));
         card.setBackground(C_WHITE);
@@ -152,7 +139,6 @@ public class QuanLyKhachHangVaXeUI extends JPanel {
                 BorderFactory.createLineBorder(C_BORDER, 1),
                 new EmptyBorder(14, 16, 14, 16)));
 
-        // Header cột khách hàng
         JPanel pnlHead = new JPanel(new BorderLayout());
         pnlHead.setOpaque(false);
 
@@ -167,7 +153,6 @@ public class QuanLyKhachHangVaXeUI extends JPanel {
         pnlHead.add(lblSoLuongKH, BorderLayout.EAST);
         card.add(pnlHead, BorderLayout.NORTH);
 
-        // Bảng khách hàng
         modelKH = new DefaultTableModel(new String[]{"Mã KH", "Họ tên", "Số điện thoại", "Thành viên"}, 0) {
             @Override public boolean isCellEditable(int r, int c) { return false; }
         };
@@ -181,13 +166,11 @@ public class QuanLyKhachHangVaXeUI extends JPanel {
         tblKhachHang.setSelectionForeground(C_TEXT_HEAD);
         tblKhachHang.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
 
-        // Canh giữa cột Mã KH và SĐT
         DefaultTableCellRenderer centerRend = new DefaultTableCellRenderer();
         centerRend.setHorizontalAlignment(SwingConstants.CENTER);
         tblKhachHang.getColumnModel().getColumn(0).setCellRenderer(centerRend);
         tblKhachHang.getColumnModel().getColumn(2).setCellRenderer(centerRend);
 
-        // Cột thành viên hiển thị sao vàng nếu thân thiết
         DefaultTableCellRenderer tvRend = new DefaultTableCellRenderer() {
             @Override
             public Component getTableCellRendererComponent(JTable table, Object value, boolean isSelected, boolean hasFocus, int row, int column) {
@@ -195,7 +178,7 @@ public class QuanLyKhachHangVaXeUI extends JPanel {
                 c.setHorizontalAlignment(SwingConstants.CENTER);
                 String txt = value != null ? value.toString() : "";
                 if (txt.contains("Thân thiết")) {
-                    c.setForeground(new Color(0xD97706)); // Vàng cam
+                    c.setForeground(new Color(0xD97706));
                     c.setFont(f(Font.BOLD, 12));
                 } else {
                     c.setForeground(C_TEXT_MUTED);
@@ -206,7 +189,6 @@ public class QuanLyKhachHangVaXeUI extends JPanel {
         };
         tblKhachHang.getColumnModel().getColumn(3).setCellRenderer(tvRend);
 
-        // Sự kiện click chọn khách hàng -> nạp xe bên cột phải
         tblKhachHang.getSelectionModel().addListSelectionListener(e -> {
             if (!e.getValueIsAdjusting()) {
                 onChonKhachHang();
@@ -217,7 +199,6 @@ public class QuanLyKhachHangVaXeUI extends JPanel {
         scrollKH.setBorder(BorderFactory.createLineBorder(C_BORDER, 1));
         card.add(scrollKH, BorderLayout.CENTER);
 
-        // Footer nút thao tác Khách hàng
         JPanel btnRowKH = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 4));
         btnRowKH.setOpaque(false);
 
@@ -244,9 +225,6 @@ public class QuanLyKhachHangVaXeUI extends JPanel {
         return card;
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // CỘT PHẢI: DANH SÁCH XE CỦA KHÁCH HÀNG
-    // ─────────────────────────────────────────────────────────────────────────
     private JPanel buildPanelXe() {
         JPanel card = new JPanel(new BorderLayout(0, 10));
         card.setBackground(C_WHITE);
@@ -254,7 +232,6 @@ public class QuanLyKhachHangVaXeUI extends JPanel {
                 BorderFactory.createLineBorder(C_BORDER, 1),
                 new EmptyBorder(14, 16, 14, 16)));
 
-        // Header cột xe
         JPanel pnlHead = new JPanel(new BorderLayout());
         pnlHead.setOpaque(false);
 
@@ -269,7 +246,6 @@ public class QuanLyKhachHangVaXeUI extends JPanel {
         pnlHead.add(lblSoLuongXe, BorderLayout.EAST);
         card.add(pnlHead, BorderLayout.NORTH);
 
-        // Bảng xe (bổ sung cột Số Km ODO)
         modelXe = new DefaultTableModel(new String[]{"Biển số xe", "Hãng xe", "Dòng xe / Model", "Màu sắc", "Năm SX", "Số Km (ODO)"}, 0) {
             @Override public boolean isCellEditable(int r, int c) { return false; }
         };
@@ -283,7 +259,6 @@ public class QuanLyKhachHangVaXeUI extends JPanel {
         tblXe.setSelectionForeground(C_TEXT_HEAD);
         tblXe.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
 
-        // Canh giữa Biển số, Năm SX, Số Km
         DefaultTableCellRenderer centerRend = new DefaultTableCellRenderer();
         centerRend.setHorizontalAlignment(SwingConstants.CENTER);
         tblXe.getColumnModel().getColumn(0).setCellRenderer(centerRend);
@@ -293,7 +268,6 @@ public class QuanLyKhachHangVaXeUI extends JPanel {
         rightRend.setHorizontalAlignment(SwingConstants.RIGHT);
         tblXe.getColumnModel().getColumn(5).setCellRenderer(rightRend);
 
-        // FIX BUG: GẮN LISTSELECTIONLISTENER CHO TBLXE ĐỂ KÍCH HOẠT NÚT SỬA VÀ TẠO PHIẾU
         tblXe.getSelectionModel().addListSelectionListener(e -> {
             if (!e.getValueIsAdjusting()) {
                 onChonXe();
@@ -304,7 +278,6 @@ public class QuanLyKhachHangVaXeUI extends JPanel {
         scrollXe.setBorder(BorderFactory.createLineBorder(C_BORDER, 1));
         card.add(scrollXe, BorderLayout.CENTER);
 
-        // Footer các nút thao tác Xe
         JPanel btnRowXe = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 4));
         btnRowXe.setOpaque(false);
 
@@ -325,7 +298,6 @@ public class QuanLyKhachHangVaXeUI extends JPanel {
         btnSuaXe.setEnabled(false);
         btnSuaXe.addActionListener(e -> moModalSuaXe());
 
-        // Nút Tạo phiếu tiếp nhận (F2) màu xanh lá hoặc xanh dương nổi bật
         btnTaoPhieuTiepNhan = new RoundedButton("🛠  Tạo phiếu tiếp nhận (F2)", 8, new Color(0x059669), new Color(0x047857), new Color(0x059669));
         btnTaoPhieuTiepNhan.setForeground(C_WHITE);
         btnTaoPhieuTiepNhan.setFont(f(Font.BOLD, 12));
@@ -343,9 +315,6 @@ public class QuanLyKhachHangVaXeUI extends JPanel {
         return card;
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // SỰ KIỆN CHỌN KHÁCH HÀNG & CHỌN XE
-    // ─────────────────────────────────────────────────────────────────────────
     private void onChonKhachHang() {
         int row = tblKhachHang.getSelectedRow();
         if (row < 0 || row >= dsKhachHang.size()) {
@@ -366,11 +335,10 @@ public class QuanLyKhachHangVaXeUI extends JPanel {
         btnThemXe.setEnabled(duocGhi);
         lblXeHeaderTitle.setText("Xe của: " + khachHangDangChon.getHoTen() + " (" + khachHangDangChon.getSoDienThoai() + ")");
 
-        // Nạp danh sách xe của khách hàng đang chọn qua SwingWorker
         new SwingWorker<List<Xe>, Void>() {
             @Override
             protected List<Xe> doInBackground() {
-                return controller.layDanhSachXeTheoKhachHang(khachHangDangChon.getMaKH());
+                return xeBusiness.layDanhSachXeTheoKhachHang(khachHangDangChon.getMaKH());
             }
 
             @Override
@@ -414,9 +382,6 @@ public class QuanLyKhachHangVaXeUI extends JPanel {
         }
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // CHUYỂN SANG LẬP PHIẾU TIẾP NHẬN (F2)
-    // ─────────────────────────────────────────────────────────────────────────
     private void dangKyPhimTatF2() {
         KeyStroke f2Key = KeyStroke.getKeyStroke(KeyEvent.VK_F2, 0);
         getInputMap(WHEN_IN_FOCUSED_WINDOW).put(f2Key, "actionF2");
@@ -443,16 +408,15 @@ public class QuanLyKhachHangVaXeUI extends JPanel {
         }
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // TẢI DANH SÁCH KHÁCH HÀNG
-    // ─────────────────────────────────────────────────────────────────────────
     private void taiDanhSachKhachHang(String tuKhoa) {
+        if (tuKhoa == null || tuKhoa.isBlank()) {
+            xoaKetQuaTimKiem();
+            return;
+        }
         new SwingWorker<List<KhachHang>, Void>() {
             @Override
             protected List<KhachHang> doInBackground() {
-                if (tuKhoa == null || tuKhoa.isBlank())
-                    return controller.layDanhSachKhachHang();
-                return controller.timKiemKhachHang(tuKhoa);
+                return khachHangBusiness.timKiemKhachHang(tuKhoa);
             }
 
             @Override
@@ -470,7 +434,6 @@ public class QuanLyKhachHangVaXeUI extends JPanel {
                     }
                     lblSoLuongKH.setText(dsKhachHang.size() + " khách hàng");
 
-                    // Reset bảng xe
                     modelXe.setRowCount(0);
                     dsXe = List.of();
                     khachHangDangChon = null;
@@ -505,9 +468,6 @@ public class QuanLyKhachHangVaXeUI extends JPanel {
         btnTaoPhieuTiepNhan.setEnabled(false);
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // MODAL FORM: THÊM / SỬA KHÁCH HÀNG
-    // ─────────────────────────────────────────────────────────────────────────
     private void moModalThemKhachHang() {
         Window parent = SwingUtilities.getWindowAncestor(this);
         KhachHangModalDialog dlg = new KhachHangModalDialog(parent, null);
@@ -536,9 +496,6 @@ public class QuanLyKhachHangVaXeUI extends JPanel {
         else taiDanhSachKhachHang(tuKhoa);
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // MODAL FORM: THÊM / SỬA XE (Bám sát thiết kế Figma)
-    // ─────────────────────────────────────────────────────────────────────────
     private void moModalThemXe() {
         if (khachHangDangChon == null) {
             JOptionPane.showMessageDialog(this,
@@ -550,7 +507,7 @@ public class QuanLyKhachHangVaXeUI extends JPanel {
         XeModalDialog dlg = new XeModalDialog(parent, khachHangDangChon, null);
         dlg.setVisible(true);
         if (dlg.isThanhCong()) {
-            onChonKhachHang(); // Reload xe của khách hàng
+            onChonKhachHang();
         }
     }
 
@@ -565,13 +522,10 @@ public class QuanLyKhachHangVaXeUI extends JPanel {
         XeModalDialog dlg = new XeModalDialog(parent, khachHangDangChon, xeDangChon);
         dlg.setVisible(true);
         if (dlg.isThanhCong()) {
-            onChonKhachHang(); // Reload xe của khách hàng
+            onChonKhachHang();
         }
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // DIALOG MODAL: THÔNG TIN KHÁCH HÀNG (THÊM / SỬA)
-    // ─────────────────────────────────────────────────────────────────────────
     private class KhachHangModalDialog extends JDialog {
         private final KhachHang khachHangCu;
         private boolean thanhCong = false;
@@ -627,7 +581,7 @@ public class QuanLyKhachHangVaXeUI extends JPanel {
             txtMaKH.setBackground(new Color(0xF8FAFC));
             txtMaKH.setPreferredSize(new Dimension(460, 34));
             txtMaKH.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createLineBorder(C_BORDER, 1), new EmptyBorder(4, 8, 4, 8)));
-            txtMaKH.setText(khachHangCu != null ? khachHangCu.getMaKH() : "Chưa được cấp mã (Hệ thống tự sinh)");
+            txtMaKH.setText(khachHangCu != null ? khachHangCu.getMaKH() : "");
 
             txtHoTen = taoField(khachHangCu != null ? khachHangCu.getHoTen() : "", "Nhập họ tên khách hàng");
             txtSdt = taoField(khachHangCu != null ? khachHangCu.getSoDienThoai() : "", "Số điện thoại 10 chữ số (0xxx)");
@@ -637,7 +591,6 @@ public class QuanLyKhachHangVaXeUI extends JPanel {
             pnl.add(wrapField("Mã khách hàng", txtMaKH));
             pnl.add(Box.createVerticalStrut(10));
 
-            // Họ tên + SĐT
             JPanel row1 = new JPanel(new GridLayout(1, 2, 12, 0));
             row1.setOpaque(false);
             row1.setMaximumSize(new Dimension(Integer.MAX_VALUE, 58));
@@ -647,7 +600,6 @@ public class QuanLyKhachHangVaXeUI extends JPanel {
             pnl.add(row1);
             pnl.add(Box.createVerticalStrut(10));
 
-            // CCCD + Ghi chú
             JPanel row2 = new JPanel(new GridLayout(1, 2, 12, 0));
             row2.setOpaque(false);
             row2.setMaximumSize(new Dimension(Integer.MAX_VALUE, 58));
@@ -743,7 +695,7 @@ public class QuanLyKhachHangVaXeUI extends JPanel {
             new SwingWorker<String, Void>() {
                 @Override
                 protected String doInBackground() {
-                    return controller.luuKhachHang(kh);
+                    return khachHangBusiness.luuKhachHang(kh);
                 }
 
                 @Override
@@ -762,9 +714,6 @@ public class QuanLyKhachHangVaXeUI extends JPanel {
         }
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // DIALOG MODAL: THÔNG TIN XE (THÊM / SỬA) - CHUẨN FIGMA
-    // ─────────────────────────────────────────────────────────────────────────
     private class XeModalDialog extends JDialog {
         private final KhachHang chuXe;
         private final Xe xeCu;
@@ -817,7 +766,6 @@ public class QuanLyKhachHangVaXeUI extends JPanel {
             pnl.setBackground(C_WHITE);
             pnl.setBorder(new EmptyBorder(0, 24, 16, 24));
 
-            // THẺ KHÁCH HÀNG SỞ HỮU XE (Theo đúng Figma)
             JPanel cardOwner = new JPanel(new BorderLayout(8, 4));
             cardOwner.setBackground(new Color(0xF8FAFC));
             cardOwner.setBorder(BorderFactory.createCompoundBorder(
@@ -848,7 +796,6 @@ public class QuanLyKhachHangVaXeUI extends JPanel {
             pnl.add(cardOwner);
             pnl.add(Box.createVerticalStrut(14));
 
-            // Hàng 1: Biển số xe * | Hãng xe *
             txtBienSo = taoField(xeCu != null ? xeCu.getBienSoXe() : "", "VD: 51H-12345");
             if (xeCu != null) {
                 txtBienSo.setEditable(false);
@@ -865,7 +812,6 @@ public class QuanLyKhachHangVaXeUI extends JPanel {
             pnl.add(row1);
             pnl.add(Box.createVerticalStrut(10));
 
-            // Hàng 2: Dòng xe / Model * | Màu sắc
             txtModel = taoField(xeCu != null ? xeCu.getModel() : "", "VD: Camry, CX-5");
             txtMauSac = taoField(xeCu != null && xeCu.getMauSac() != null ? xeCu.getMauSac() : "", "VD: Đen, Trắng");
 
@@ -878,7 +824,6 @@ public class QuanLyKhachHangVaXeUI extends JPanel {
             pnl.add(row2);
             pnl.add(Box.createVerticalStrut(10));
 
-            // Hàng 3: Năm sản xuất | Số km hiện tại
             txtNamSX = taoField(xeCu != null && xeCu.getNamSanXuat() > 0 ? String.valueOf(xeCu.getNamSanXuat()) : "", "VD: 2022");
             txtSoKm = taoField(xeCu != null ? String.valueOf(xeCu.getSoKmHienTai()) : "0", "0");
 
@@ -985,7 +930,7 @@ public class QuanLyKhachHangVaXeUI extends JPanel {
             new SwingWorker<Boolean, Void>() {
                 @Override
                 protected Boolean doInBackground() {
-                    return controller.luuXe(xe);
+                    return xeBusiness.luuXe(xe);
                 }
 
                 @Override

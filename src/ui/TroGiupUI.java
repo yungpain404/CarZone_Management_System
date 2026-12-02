@@ -8,14 +8,8 @@ import java.awt.*;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 
-/**
- * TroGiupUI – Trang "Trợ giúp" hiển thị hướng dẫn theo vai trò và FAQ.
- * Bám sát thiết kế Figma: màn hình Help.
- * Tích hợp vào ContentPanel của MainFrame qua card "PAGE_TRO_GIUP".
- */
 public class TroGiupUI extends JPanel {
 
-    // ── Bảng màu (lấy từ MainFrame) ─────────────────────────────────────────
     private static final Color C_WHITE        = Color.WHITE;
     private static final Color C_BORDER       = new Color(0xE2E8F0);
     private static final Color C_INPUT_STROKE = new Color(0xCBD5E1);
@@ -26,7 +20,6 @@ public class TroGiupUI extends JPanel {
     private static final Color C_PRIMARY_HV   = new Color(0x1D4ED8);
     private static final Color C_PRIMARY_BG   = new Color(0xEFF6FF);
 
-    // Nội dung FAQ: {câu hỏi, trả lời}
     private static final String[][] FAQ = {
         {
             "Vì sao tôi không thấy một số chức năng?",
@@ -49,7 +42,6 @@ public class TroGiupUI extends JPanel {
         }
     };
 
-    // Trạng thái mở/đóng từng FAQ item
     private final boolean[] faqExpanded = new boolean[FAQ.length];
     private final JPanel[] faqAnswerPanels = new JPanel[FAQ.length];
     private final JLabel[] faqArrows = new JLabel[FAQ.length];
@@ -74,7 +66,6 @@ public class TroGiupUI extends JPanel {
         root.setLayout(new BoxLayout(root, BoxLayout.Y_AXIS));
         root.setBorder(new EmptyBorder(28, 32, 32, 32));
 
-        // ── Tiêu đề trang ────────────────────────────────────────────────────
         JPanel pnlTitle = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 0));
         pnlTitle.setOpaque(false);
         pnlTitle.setAlignmentX(Component.LEFT_ALIGNMENT);
@@ -91,17 +82,14 @@ public class TroGiupUI extends JPanel {
         root.add(pnlTitle);
         root.add(Box.createVerticalStrut(20));
 
-        // ── Thanh tìm kiếm ────────────────────────────────────────────────────
         root.add(buildSearchBar());
         root.add(Box.createVerticalStrut(28));
 
-        // ── Tiêu đề "Hướng dẫn theo vai trò" ─────────────────────────────────
         root.add(sectionLabel("Hướng dẫn theo vai trò"));
         root.add(Box.createVerticalStrut(12));
         root.add(buildRoleGuideCards());
         root.add(Box.createVerticalStrut(28));
 
-        // ── Tiêu đề "Câu hỏi thường gặp" ─────────────────────────────────────
         root.add(sectionLabel("Câu hỏi thường gặp"));
         root.add(Box.createVerticalStrut(12));
         root.add(buildFaqSection());
@@ -110,7 +98,6 @@ public class TroGiupUI extends JPanel {
         return root;
     }
 
-    // ── Thanh tìm kiếm ────────────────────────────────────────────────────────
     private JPanel buildSearchBar() {
         JPanel wrapper = new JPanel(new BorderLayout(0, 0)) {
             @Override
@@ -130,19 +117,16 @@ public class TroGiupUI extends JPanel {
         wrapper.setMaximumSize(new Dimension(Integer.MAX_VALUE, 52));
         wrapper.setPreferredSize(new Dimension(0, 52));
 
-        // Icon tìm kiếm
         JLabel lblSearchIcon = new JLabel(new SearchIcon(C_TEXT_SUBTLE, 18));
         lblSearchIcon.setBorder(new EmptyBorder(0, 16, 0, 0));
         wrapper.add(lblSearchIcon, BorderLayout.WEST);
 
-        // Ô nhập
         JTextField txtSearch = new JTextField();
         txtSearch.setBorder(new EmptyBorder(0, 10, 0, 10));
         txtSearch.setFont(MainFrame.f(Font.PLAIN, 13));
         txtSearch.setForeground(C_TEXT_MAIN);
         txtSearch.setOpaque(false);
 
-        // Placeholder
         String placeholder = "Tìm hướng dẫn, ví dụ: lập phiếu sửa chữa, nhập kho, phân quyền…";
         txtSearch.setText(placeholder);
         txtSearch.setForeground(new Color(0x94A3B8));
@@ -164,7 +148,6 @@ public class TroGiupUI extends JPanel {
         });
         wrapper.add(txtSearch, BorderLayout.CENTER);
 
-        // Nút Tìm kiếm
         JButton btnSearch = new MainFrame.RoundedButton("Tìm kiếm", 10,
                 C_PRIMARY, C_PRIMARY_HV, null);
         btnSearch.setFont(MainFrame.f(Font.BOLD, 13));
@@ -176,7 +159,6 @@ public class TroGiupUI extends JPanel {
         return wrapper;
     }
 
-    // ── 3 card hướng dẫn theo vai trò ─────────────────────────────────────────
     private JPanel buildRoleGuideCards() {
         JPanel row = new JPanel(new GridLayout(1, 3, 12, 0));
         row.setOpaque(false);
@@ -193,7 +175,7 @@ public class TroGiupUI extends JPanel {
         ));
         row.add(buildRoleGuideCard(
                 "nav_dich_vu.png", "Kỹ thuật viên", "Thực hiện và cập nhật công việc sửa chữa",
-                new String[]{"Xem phiếu được phân công", "Cập nhật tiến độ sửa chữa", "Gửi yêu cầu cập nhật linh kiện"}
+                new String[]{"Xem phiếu được phân công", "Cập nhật tiến độ sửa chữa", "Báo Chủ cửa hàng khi cần bổ sung linh kiện"}
         ));
 
         return row;
@@ -203,7 +185,6 @@ public class TroGiupUI extends JPanel {
         JPanel card = new RoundedCardPanel();
         card.setLayout(new BoxLayout(card, BoxLayout.Y_AXIS));
 
-        // Header: icon + tên vai trò + mô tả
         JPanel pnlHeader = new JPanel(new BorderLayout(10, 0));
         pnlHeader.setOpaque(false);
         pnlHeader.setBorder(new EmptyBorder(0, 0, 12, 0));
@@ -234,14 +215,12 @@ public class TroGiupUI extends JPanel {
         pnlHeader.add(pnlLeft, BorderLayout.WEST);
         card.add(pnlHeader);
 
-        // Separator
         JSeparator sep = new JSeparator();
         sep.setForeground(C_BORDER);
         sep.setMaximumSize(new Dimension(Integer.MAX_VALUE, 1));
         card.add(sep);
         card.add(Box.createVerticalStrut(10));
 
-        // Danh sách mục hướng dẫn
         for (String item : items) {
             card.add(buildGuideItem(item));
             card.add(Box.createVerticalStrut(2));
@@ -267,7 +246,6 @@ public class TroGiupUI extends JPanel {
         lblArrow.setForeground(C_TEXT_SUBTLE);
         row.add(lblArrow, BorderLayout.EAST);
 
-        // Hiệu ứng hover
         row.addMouseListener(new MouseAdapter() {
             @Override
             public void mouseEntered(MouseEvent e) {
@@ -284,7 +262,6 @@ public class TroGiupUI extends JPanel {
         return row;
     }
 
-    // ── FAQ accordion ─────────────────────────────────────────────────────────
     private JPanel buildFaqSection() {
         JPanel faqPanel = new JPanel();
         faqPanel.setOpaque(false);
@@ -308,14 +285,13 @@ public class TroGiupUI extends JPanel {
         container.setAlignmentX(Component.LEFT_ALIGNMENT);
         container.setMaximumSize(new Dimension(Integer.MAX_VALUE, Integer.MAX_VALUE));
 
-        // Header (câu hỏi + toggle arrow)
         JPanel header = new JPanel(new BorderLayout(12, 0)) {
             @Override
             protected void paintComponent(Graphics g) {
                 Graphics2D g2 = (Graphics2D) g.create();
                 g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
                 g2.setColor(C_WHITE);
-                int arc = faqExpanded[index] ? 12 : 12; // bo góc 12 toàn bộ
+                int arc = faqExpanded[index] ? 12 : 12;
                 g2.fillRoundRect(0, 0, getWidth() - 1, getHeight() - 1, arc, arc);
                 g2.setColor(C_BORDER);
                 g2.drawRoundRect(0, 0, getWidth() - 1, getHeight() - 1, arc, arc);
@@ -341,19 +317,18 @@ public class TroGiupUI extends JPanel {
         faqArrows[index] = lblArrow;
         header.add(lblArrow, BorderLayout.EAST);
 
-        // Phần trả lời (ẩn mặc định)
         JPanel answerPanel = new JPanel(new BorderLayout()) {
             @Override
             protected void paintComponent(Graphics g) {
                 Graphics2D g2 = (Graphics2D) g.create();
                 g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
                 g2.setColor(new Color(0xF8FAFC));
-                // Vẽ phần dưới (chỉ bo góc dưới)
-                g2.fillRect(0, 0, getWidth(), 12);           // vùng trên không bo
-                g2.fillRoundRect(0, 0, getWidth() - 1, getHeight() - 1, 12, 12); // bo toàn bộ
+
+                g2.fillRect(0, 0, getWidth(), 12);
+                g2.fillRoundRect(0, 0, getWidth() - 1, getHeight() - 1, 12, 12);
                 g2.setColor(C_BORDER);
                 g2.drawRoundRect(0, 0, getWidth() - 1, getHeight() - 1, 12, 12);
-                // Che đường viền trên (ghép liền với header)
+
                 g2.setColor(new Color(0xF8FAFC));
                 g2.fillRect(1, 0, getWidth() - 2, 2);
                 g2.dispose();
@@ -372,7 +347,6 @@ public class TroGiupUI extends JPanel {
         lblAnswer.setForeground(C_TEXT_SUBTLE);
         answerPanel.add(lblAnswer, BorderLayout.CENTER);
 
-        // Toggle khi click header
         header.addMouseListener(new MouseAdapter() {
             @Override
             public void mouseClicked(MouseEvent e) {
@@ -398,7 +372,6 @@ public class TroGiupUI extends JPanel {
         return container;
     }
 
-    // ── Label tiêu đề section ─────────────────────────────────────────────────
     private JPanel sectionLabel(String text) {
         JPanel wrapper = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
         wrapper.setOpaque(false);
@@ -412,7 +385,6 @@ public class TroGiupUI extends JPanel {
         return wrapper;
     }
 
-    // ── Helper: card nền trắng bo góc ─────────────────────────────────────────
     private static class RoundedCardPanel extends JPanel {
         RoundedCardPanel() {
             setOpaque(false);
@@ -432,7 +404,6 @@ public class TroGiupUI extends JPanel {
         }
     }
 
-    // ── Icon tìm kiếm ─────────────────────────────────────────────────────────
     private static class SearchIcon implements javax.swing.Icon {
         private final Color color;
         private final int size;

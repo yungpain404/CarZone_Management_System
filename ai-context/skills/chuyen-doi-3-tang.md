@@ -38,8 +38,8 @@ description: Hướng dẫn từng bước chuyển đổi (refactor) hệ thố
 └─────────────────────────────────────────────────────────────────────────┘
 ```
 
-### Quy ước đặt tên tầng 2 (chọn 1 trong 2 phương án trước khi làm)
-- **Phương án A (Khuyến nghị nếu đồ án/giảng viên chấm theo chuẩn 3 tầng):** Đổi tên package `src/controller/` → `src/business/` (hoặc `src/bus/`), đổi hậu tố `*Controller` → `*BUS` / `*Business` (ví dụ `LapHoaDonThanhToanBUS`), tách DTO hiển thị ra `src/dto/` (hoặc `src/entity/`). *Lưu ý:* cần cập nhật lại `AGENTS.md` và `ai-context/decisions.md` sau khi cả nhóm đồng ý.
+### Quy ước hiện tại
+- Tầng giữa dùng package `src/business/` và hậu tố `_Business`; không tạo lớp DTO/model chuyên biệt. Dùng entity hoặc cấu trúc Java chuẩn (`Map`, `List`, mảng, `Map.Entry`) cho kết quả truy vấn. Quy ước này đã được chốt trong `AGENTS.md` và `ai-context/decisions.md`.
 - **Phương án B (Giữ tương thích tối đa với nhánh nhóm hiện tại):** Giữ nguyên tên package `src/controller/` và tên lớp `*Controller`, nhưng **ép kỷ luật 3 tầng tuyệt đối** vào bên trong: `controller` chính là Tầng Business Logic, không chứa Swing và không chứa SQL.
 
 ---
@@ -51,37 +51,37 @@ description: Hướng dẫn từng bước chuyển đổi (refactor) hệ thố
 | **UI tự tính toán nghiệp vụ** | `src/ui/LapHoaDonThanhToanUI.java` (`tinhToanLaiTien`) | Tự tính thuế VAT (1,5% / 7% / 4,5%), tiền giảm khuyến mãi, tổng thanh toán | Chuyển thành hàm tính toán ở Business (`tinhTamTinhHoaDon(...)`), UI chỉ gọi và hiển thị |
 | **UI tự tính toán nghiệp vụ** | `src/ui/TaoPhieuDoiTraUI.java` (`capNhatBangDoiTra`) | Tự cộng tổng tiền hoàn trả tạm tính trên UI | Chuyển thành hàm ước tính ở Business (`tinhTienHoanTraTamTinh(...)`) |
 | **UI viết SQL trực tiếp** | `src/ui/MainFrame.java` (nhiều nhánh `SELECT` dùng `DbUtil.getConnection()`) | Presentation mở kết nối DB và chạy SQL trực tiếp | Tạo `DAO` tương ứng → gọi qua Business |
-| **UI viết SQL + gọi DAO** | `src/ui/ThongTinCaNhanUI.java` | Giữ `TaiKhoanDAO` trực tiếp và chạy `UPDATE TaiKhoan SET matKhau = ?` ngay trong UI | Chuyển sang `AuthController`/`TaiKhoanBusiness` + `TaiKhoanDAO.doiMatKhau(...)` |
+| **UI viết SQL + gọi DAO** | `src/ui/ThongTinCaNhanUI.java` | Giữ `TaiKhoan_DAO` trực tiếp và chạy `UPDATE TaiKhoan SET matKhau = ?` ngay trong UI | Chuyển sang `AuthController`/`TaiKhoanBusiness` + `TaiKhoan_DAO.doiMatKhau(...)` |
 | **UI gọi thẳng `DbUtil`** | `src/ui/KhoiDongUI.java` | Gọi `DbUtil.isDatabaseOnline()` trực tiếp từ UI | Gọi qua `HeThongBusiness` / `AuthController.kiemTraKetNoiCSDL()` |
-| **UI gọi thẳng DAO** | `src/ui/YeuCauLinhKienKTVUI.java` | Giữ field `LinhKienDAO` và gọi `linhKienDao.timKiem(...)` trực tiếp | Gọi qua `PhieuYeuCauNhapLinhKienController` (hoặc `LinhKienBusiness`) |
-| **UI phụ thuộc inner DTO của DAO** | `CapNhatPhieuSuaChuaUI`, `PhieuPhanCongUI`, `TraCuuUI`, `QuanLyKhuyenMaiUI`, `QuanLyTaiKhoanUI`, `ThongKeSuaChuaUI`, `ThongKeTiepNhanUI`, `MainFrame` | Import trực tiếp `dao.*DAO.<InnerDTO>` làm UI bị ràng buộc chặt vào tầng Data | Tách các DTO dùng cho hiển thị sang `src/dto/` (hoặc định nghĩa ở tầng Business/Entity) |
-| **UI gọi thẳng dịch vụ nền** | `src/ui/SaoLuuPhucHoiUI.java` | Gọi trực tiếp `BackupService.getInstance()` | Bọc qua `SaoLuuPhucHoiBusiness` / `SaoLuuPhucHoiController` để kiểm quyền `CHU_CUA_HANG` và tách UI khỏi tầng Data/Backup |
+| **UI gọi thẳng DAO** | `src/ui/YeuCauLinhKienKTVUI.java` | Giữ field `LinhKien_DAO` và gọi `linhKienDao.timKiem(...)` trực tiếp | Gọi qua `PhieuYeuCauNhapLinhKienController` (hoặc `LinhKien_Business`) |
+| **UI phụ thuộc kiểu kết quả truy vấn của DAO** | `CapNhatPhieuSuaChuaUI`, `PhieuPhanCongUI`, `TraCuuUI`, `QuanLyKhuyenMaiUI`, `QuanLyTaiKhoanUI`, `ThongKeSuaChuaUI`, `ThongKeTiepNhanUI`, `MainFrame` | UI phụ thuộc trực tiếp vào tầng Data | Business chuyển tiếp entity hoặc chuẩn hóa cấu trúc Java chuẩn; UI chỉ gọi Business |
+| **UI gọi thẳng dịch vụ nền** | `src/ui/SaoLuuPhucHoiUI.java` | Gọi trực tiếp `BackupService.getInstance()` | Bọc qua `SaoLuuPhucHoi_Business` / `SaoLuuPhucHoiController` để kiểm quyền `CHU_CUA_HANG` và tách UI khỏi tầng Data/Backup |
 | **Business dính Swing UI** | `src/controller/AuthController.java` (`dangXuat(JFrame)`) | Nhận `JFrame`, bật `JOptionPane.showConfirmDialog`, gọi `SwingUtilities.invokeLater`, tạo `new DangNhapUI()` | UI tự hiện `JOptionPane` xác nhận, gọi `authBusiness.dangXuat()`, rồi UI tự đóng frame và mở `DangNhapUI` |
-| **Business chứa SQL trực tiếp** | `src/controller/DashboardController.java` | Gọi `DbUtil.getConnection()` và viết hàng loạt câu `SELECT` trong Controller | Tách toàn bộ SQL sang `src/dao/DashboardDAO.java`, Controller chỉ tổng hợp/kiểm quyền |
-| **DAO chứa validate nghiệp vụ** | `src/dao/HoaDonDAO.java` (`thanhToanHoaDon`) | Kiểm tra điều kiện chuyển khoản bắt buộc có `maGiaoDich` nằm trong DAO | Giữ kiểm tra nghiệp vụ ở Business; DAO chỉ làm JDBC thuần |
+| **Business chứa SQL trực tiếp** | `src/controller/DashboardController.java` | Gọi `DbUtil.getConnection()` và viết hàng loạt câu `SELECT` trong Controller | Tách toàn bộ SQL sang `src/dao/Dashboard_DAO.java`, Controller chỉ tổng hợp/kiểm quyền |
+| **DAO chứa validate nghiệp vụ** | `src/dao/HoaDon_DAO.java` (`thanhToanHoaDon`) | Kiểm tra điều kiện chuyển khoản bắt buộc có `maGiaoDich` nằm trong DAO | Giữ kiểm tra nghiệp vụ ở Business; DAO chỉ làm JDBC thuần |
 
 ---
 
 ## 3. Lộ trình chuyển đổi từng bước (làm theo thứ tự, mỗi pha phải biên dịch sạch)
 
-### Pha 1: Tách DTO để cắt phụ thuộc `ui → dao`
-1. Tạo package `src/dto/` (nếu thống nhất tách DTO dùng chung giữa Presentation và Business) hoặc đặt DTO kết quả ở tầng Business.
-2. Di chuyển các lớp dữ liệu trung gian đang là inner class trong `DAO` sang DTO độc lập (ví dụ: `PhieuSuaChuaItem`, `ChiTietDichVuItem`, `ChiTietLinhKienItem`, `ThongKeKTVData` từ `PhieuTiepNhanSuaChuaDAO`; `KhachHangResult`, `LichSuResult`, ... từ `TraCuuDAO`; `KhuyenMaiTongQuan` từ `KhuyenMaiDAO`; `CauHinh` từ `QuyenTaiKhoanDAO`; các `*Row`/`*Data` từ `ThongKeTiepNhanDAO`).
-3. Cho `DAO` trả về DTO này, `Business/Controller` chuyển tiếp (hoặc xử lý) DTO này, và `UI` **chỉ import từ `dto.*` / `entity.*` / `enums.*`**, tuyệt đối không còn dòng `import dao.*;`.
+### Pha 1: Bỏ DTO riêng và cắt phụ thuộc `ui → dao`
+1. Dùng entity khi kết quả là dữ liệu nghiệp vụ của một entity.
+2. Với kết quả nối nhiều bảng hoặc tổng hợp, DAO/Business dùng cấu trúc Java chuẩn (`Map`, `List`, mảng, `Map.Entry`); không tạo lớp DTO/model riêng.
+3. Business là ranh giới giữa UI và DAO; UI chỉ gọi Business và đọc cấu trúc kết quả đã được Business chuyển tiếp/chuẩn hóa.
 4. Kiểm tra: `mvn -q compile`.
 
 ### Pha 2: Dọn SQL và `DbUtil` ra khỏi `ui` và `controller`
 1. **Dọn `DashboardController`:**
-   - Tạo `src/dao/DashboardDAO.java` chứa toàn bộ truy vấn thống kê cho Chủ cửa hàng, Tiếp nhận viên, Kỹ thuật viên.
-   - `DashboardController` chỉ kiểm tra vai trò từ `UserSession`, gọi `DashboardDAO`, xử lý/tổng hợp số liệu nếu cần và trả kết quả cho `MainFrame`.
+   - Tạo `src/dao/Dashboard_DAO.java` chứa toàn bộ truy vấn thống kê cho Chủ cửa hàng, Tiếp nhận viên, Kỹ thuật viên.
+   - `DashboardController` chỉ kiểm tra vai trò từ `UserSession`, gọi `Dashboard_DAO`, xử lý/tổng hợp số liệu nếu cần và trả kết quả cho `MainFrame`.
 2. **Dọn `MainFrame`:**
-   - Thay toàn bộ khối `DbUtil.getConnection()` + `PreparedStatement` (nhánh `NAV_QUAN_LY_DICH_VU`, `NAV_LINH_KIEN_KHO`, `NAV_KHACH_HANG_XE`, `NAV_PHIEU_TIEP_NHAN`, `NAV_HOA_DON`, `NAV_NHAN_VIEN`...) bằng lời gọi tới `Controller/Business` tương ứng (hoặc `DashboardController` → `DashboardDAO`).
+   - Thay toàn bộ khối `DbUtil.getConnection()` + `PreparedStatement` (nhánh `NAV_QUAN_LY_DICH_VU`, `NAV_LINH_KIEN_KHO`, `NAV_KHACH_HANG_XE`, `NAV_PHIEU_TIEP_NHAN`, `NAV_HOA_DON`, `NAV_NHAN_VIEN`...) bằng lời gọi tới `Controller/Business` tương ứng (hoặc `DashboardController` → `Dashboard_DAO`).
 3. **Dọn `ThongTinCaNhanUI` và `KhoiDongUI`:**
-   - Viết phương thức `doiMatKhau(String matKhauCu, String matKhauMoi, String xacNhan)` trong `AuthController` (hoặc `TaiKhoanBusiness`): kiểm tra rỗng/độ dài/khớp mật khẩu cũ qua `TaiKhoanDAO`, băm SHA-256 qua `TaiKhoan.setMatKhau(...)`, rồi gọi `TaiKhoanDAO.capNhatMatKhau(...)`.
+   - Viết phương thức `doiMatKhau(String matKhauCu, String matKhauMoi, String xacNhan)` trong `AuthController` (hoặc `TaiKhoanBusiness`): kiểm tra rỗng/độ dài/khớp mật khẩu cũ qua `TaiKhoan_DAO`, băm SHA-256 qua `TaiKhoan.setMatKhau(...)`, rồi gọi `TaiKhoan_DAO.capNhatMatKhau(...)`.
    - Đưa kiểm tra `DbUtil.isDatabaseOnline()` của `KhoiDongUI` qua phương thức ở tầng Business.
 4. **Dọn `YeuCauLinhKienKTVUI` và `SaoLuuPhucHoiUI`:**
    - Trong `YeuCauLinhKienKTVUI`, thay `linhKienDao.timKiem(...)` bằng lời gọi qua `PhieuYeuCauNhapLinhKienController` (hoặc `LinhKienController`).
-   - Tạo `SaoLuuPhucHoiController` (hoặc `SaoLuuPhucHoiBusiness`) kiểm tra quyền `CHU_CUA_HANG` rồi mới ủy quyền cho `BackupService`; `SaoLuuPhucHoiUI` không gọi thẳng `BackupService`.
+   - Tạo `SaoLuuPhucHoiController` (hoặc `SaoLuuPhucHoi_Business`) kiểm tra quyền `CHU_CUA_HANG` rồi mới ủy quyền cho `BackupService`; `SaoLuuPhucHoiUI` không gọi thẳng `BackupService`.
 5. Kiểm tra: `mvn -q compile`.
 
 ### Pha 3: Tách `javax.swing.*` ra khỏi tầng Business (`controller`)
@@ -101,7 +101,7 @@ description: Hướng dẫn từng bước chuyển đổi (refactor) hệ thố
 2. **Đổi trả (`TaoPhieuDoiTraController` / `BUS`):**
    - Tạo phương thức `tinhTienHoanTraTamTinh(List<ChiTietDoiTra> dsChiTiet)` ở Business để cộng tiền các hạng mục `HOAN_TIEN`, thay cho vòng lặp tính tiền trong `TaoPhieuDoiTraUI`.
 3. **Làm mỏng DAO:**
-   - Gỡ các kiểm tra nghiệp vụ trùng lặp trong DAO (ví dụ kiểm tra `maGiaoDich` ở `HoaDonDAO.thanhToanHoaDon`) sau khi đã đảm bảo Business luôn kiểm tra trước khi gọi DAO.
+   - Gỡ các kiểm tra nghiệp vụ trùng lặp trong DAO (ví dụ kiểm tra `maGiaoDich` ở `HoaDon_DAO.thanhToanHoaDon`) sau khi đã đảm bảo Business luôn kiểm tra trước khi gọi DAO.
 4. **(Tùy chọn theo Phương án A)** Nếu cả nhóm chốt đổi tên `controller` → `business`:
    - Đổi tên package `src/controller` → `src/business`, đổi tên `*Controller` → `*Business` (hoặc `*BUS`), cập nhật import ở `src/ui/` và `src/app/`, sau đó cập nhật `AGENTS.md` và `ai-context/decisions.md`.
 

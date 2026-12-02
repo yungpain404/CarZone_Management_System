@@ -1,7 +1,6 @@
 package ui;
 
-import business.LapHoaDonThanhToanBusiness;
-import dto.TamTinhHoaDonDTO;
+import business.HoaDon_Business;
 import entity.*;
 import enums.PhuongThucThanhToan;
 import enums.TrangThaiThanhToan;
@@ -24,16 +23,9 @@ import java.util.List;
 
 import static ui.MainFrame.*;
 
-/**
- * Màn hình Quản lý Hóa đơn và Thanh toán (UC014, UC015 - Tiếp nhận viên).
- * Mô hình 2 Tab danh sách:
- * - Tab 1: Danh sách các xe hoàn tất sửa chữa đang chờ thanh toán.
- * - Tab 2: Lịch sử hóa đơn đã thanh toán.
- * Thao tác thanh toán thực hiện qua Modal Dialog bám sát 100% Figma Lap_hoa_don_Thanh_Toan.jpg.
- */
 public class LapHoaDonThanhToanUI extends JPanel {
 
-    private final LapHoaDonThanhToanBusiness controller = new LapHoaDonThanhToanBusiness();
+    private final HoaDon_Business controller = new HoaDon_Business();
     private final SimpleDateFormat timeFmt = new SimpleDateFormat("dd/MM/yyyy HH:mm");
     private final DecimalFormat moneyFmt = new DecimalFormat("#,### đ");
 
@@ -102,7 +94,6 @@ public class LapHoaDonThanhToanUI extends JPanel {
 
     private JTabbedPane tabbedPane;
 
-    // ── TAB 1: XE HOÀN TẤT CHỜ THANH TOÁN ──
     private List<PhieuTiepNhanSuaChua> dsChoThanhToan = new ArrayList<>();
     private DefaultTableModel modelChoTT;
     private JTable tblChoTT;
@@ -111,7 +102,6 @@ public class LapHoaDonThanhToanUI extends JPanel {
     private JButton btnLamMoiChoTT;
     private JLabel lblSoLuongChoTT;
 
-    // ── TAB 2: LỊCH SỬ HÓA ĐƠN ĐÃ THANH TOÁN ──
     private List<HoaDon> dsLichSuHD = new ArrayList<>();
     private DefaultTableModel modelLichSu;
     private JTable tblLichSu;
@@ -132,17 +122,12 @@ public class LapHoaDonThanhToanUI extends JPanel {
         caiDatPhimTat();
     }
 
-    /** Chuyển tới danh sách xe hoàn tất đang chờ thu tiền và nạp dữ liệu mới nhất. */
     public void moDanhSachChoThanhToan() {
         tabbedPane.setSelectedIndex(0);
         txtTimKiemChoTT.setText("");
         xoaKetQuaTab1();
-        taiDuLieuTab1();
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // 1. HEADER
-    // ─────────────────────────────────────────────────────────────────────────
     private JPanel buildHeader() {
         JPanel pnl = new JPanel(new BorderLayout(12, 0));
         pnl.setOpaque(false);
@@ -171,9 +156,6 @@ public class LapHoaDonThanhToanUI extends JPanel {
         return pnl;
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // 2. TABS ĐIỀU HƯỚNG
-    // ─────────────────────────────────────────────────────────────────────────
     private JComponent buildTabs() {
         tabbedPane = new JTabbedPane();
         tabbedPane.setFont(f(Font.BOLD, 13));
@@ -185,15 +167,11 @@ public class LapHoaDonThanhToanUI extends JPanel {
         return tabbedPane;
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // 3. TAB 1: DANH SÁCH XE CHỜ THANH TOÁN
-    // ─────────────────────────────────────────────────────────────────────────
     private JPanel buildTab1ChoThanhToan() {
         JPanel pnl = new JPanel(new BorderLayout(0, 10));
         pnl.setOpaque(false);
         pnl.setBorder(new EmptyBorder(12, 0, 0, 0));
 
-        // Toolbar
         JPanel bar = new JPanel(new BorderLayout(12, 0));
         bar.setBackground(C_WHITE);
         bar.setBorder(BorderFactory.createCompoundBorder(
@@ -224,6 +202,13 @@ public class LapHoaDonThanhToanUI extends JPanel {
         btnTim.setFont(f(Font.PLAIN, 12));
         btnTim.setForeground(C_TEXT_MAIN);
         btnTim.setPreferredSize(new Dimension(90, 36));
+        btnTim.setEnabled(false);
+        txtTimKiemChoTT.getDocument().addDocumentListener(new javax.swing.event.DocumentListener() {
+            private void update() { btnTim.setEnabled(!txtTimKiemChoTT.getText().isBlank()); }
+            public void insertUpdate(javax.swing.event.DocumentEvent e) { update(); }
+            public void removeUpdate(javax.swing.event.DocumentEvent e) { update(); }
+            public void changedUpdate(javax.swing.event.DocumentEvent e) { update(); }
+        });
         btnTim.addActionListener(e -> locTab1());
         left.add(btnTim);
 
@@ -254,7 +239,6 @@ public class LapHoaDonThanhToanUI extends JPanel {
         bar.add(right, BorderLayout.EAST);
         pnl.add(bar, BorderLayout.NORTH);
 
-        // Bảng dữ liệu
         JPanel cardTable = new JPanel(new BorderLayout(0, 8));
         cardTable.setBackground(C_WHITE);
         cardTable.setBorder(BorderFactory.createCompoundBorder(
@@ -302,7 +286,6 @@ public class LapHoaDonThanhToanUI extends JPanel {
         centerRender.setHorizontalAlignment(SwingConstants.CENTER);
         tblChoTT.getColumnModel().getColumn(0).setCellRenderer(centerRender);
 
-        // Renderer cho cột trạng thái
         tblChoTT.getColumnModel().getColumn(8).setCellRenderer(new DefaultTableCellRenderer() {
             @Override
             public Component getTableCellRendererComponent(JTable table, Object value, boolean isSelected, boolean hasFocus, int row, int column) {
@@ -345,15 +328,11 @@ public class LapHoaDonThanhToanUI extends JPanel {
         return pnl;
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // 4. TAB 2: LỊCH SỬ HÓA ĐƠN ĐÃ THANH TOÁN
-    // ─────────────────────────────────────────────────────────────────────────
     private JPanel buildTab2LichSuHoaDon() {
         JPanel pnl = new JPanel(new BorderLayout(0, 10));
         pnl.setOpaque(false);
         pnl.setBorder(new EmptyBorder(12, 0, 0, 0));
 
-        // Toolbar
         JPanel bar = new JPanel(new BorderLayout(12, 0));
         bar.setBackground(C_WHITE);
         bar.setBorder(BorderFactory.createCompoundBorder(
@@ -392,6 +371,15 @@ public class LapHoaDonThanhToanUI extends JPanel {
         btnTim.setFont(f(Font.PLAIN, 12));
         btnTim.setForeground(C_TEXT_MAIN);
         btnTim.setPreferredSize(new Dimension(90, 36));
+        btnTim.setEnabled(false);
+        txtTimKiemLichSu.getDocument().addDocumentListener(new javax.swing.event.DocumentListener() {
+            private void update() { btnTim.setEnabled(!txtTimKiemLichSu.getText().isBlank() || cboLocPhuongThuc.getSelectedIndex() > 0); }
+            public void insertUpdate(javax.swing.event.DocumentEvent e) { update(); }
+            public void removeUpdate(javax.swing.event.DocumentEvent e) { update(); }
+            public void changedUpdate(javax.swing.event.DocumentEvent e) { update(); }
+        });
+        cboLocPhuongThuc.addActionListener(e -> btnTim.setEnabled(
+                !txtTimKiemLichSu.getText().isBlank() || cboLocPhuongThuc.getSelectedIndex() > 0));
         btnTim.addActionListener(e -> locTab2());
         left.add(btnTim);
 
@@ -424,7 +412,6 @@ public class LapHoaDonThanhToanUI extends JPanel {
         bar.add(right, BorderLayout.EAST);
         pnl.add(bar, BorderLayout.NORTH);
 
-        // Bảng dữ liệu
         JPanel cardTable = new JPanel(new BorderLayout(0, 8));
         cardTable.setBackground(C_WHITE);
         cardTable.setBorder(BorderFactory.createCompoundBorder(
@@ -475,7 +462,6 @@ public class LapHoaDonThanhToanUI extends JPanel {
         centerRender2.setHorizontalAlignment(SwingConstants.CENTER);
         tblLichSu.getColumnModel().getColumn(0).setCellRenderer(centerRender2);
 
-        // Canh phải cho tiền
         DefaultTableCellRenderer rightRender = new DefaultTableCellRenderer();
         rightRender.setHorizontalAlignment(SwingConstants.RIGHT);
         tblLichSu.getColumnModel().getColumn(6).setCellRenderer(rightRender);
@@ -483,7 +469,6 @@ public class LapHoaDonThanhToanUI extends JPanel {
         tblLichSu.getColumnModel().getColumn(8).setCellRenderer(rightRender);
         tblLichSu.getColumnModel().getColumn(9).setCellRenderer(rightRender);
 
-        // Renderer cho Tổng thanh toán (in đậm, màu primary)
         tblLichSu.getColumnModel().getColumn(10).setCellRenderer(new DefaultTableCellRenderer() {
             @Override
             public Component getTableCellRendererComponent(JTable table, Object value, boolean isSelected, boolean hasFocus, int row, int column) {
@@ -495,7 +480,6 @@ public class LapHoaDonThanhToanUI extends JPanel {
             }
         });
 
-        // Renderer phương thức thanh toán
         tblLichSu.getColumnModel().getColumn(11).setCellRenderer(new DefaultTableCellRenderer() {
             @Override
             public Component getTableCellRendererComponent(JTable table, Object value, boolean isSelected, boolean hasFocus, int row, int column) {
@@ -541,36 +525,21 @@ public class LapHoaDonThanhToanUI extends JPanel {
         return pnl;
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // 5. TẢI DỮ LIỆU & LỌC
-    // ─────────────────────────────────────────────────────────────────────────
     public void taiDuLieuTab1() {
-        lblSoLuongChoTT.setText("Đang tải...");
-        new SwingWorker<List<PhieuTiepNhanSuaChua>, Void>() {
-            @Override
-            protected List<PhieuTiepNhanSuaChua> doInBackground() {
-                return controller.layDanhSachPhieuDuDieuKien();
-            }
-
-            @Override
-            protected void done() {
-                try {
-                    dsChoThanhToan = get();
-                    capNhatBangTab1(dsChoThanhToan);
-                } catch (Exception ex) {
-                    lblSoLuongChoTT.setText("Lỗi: " + ex.getMessage());
-                }
-            }
-        }.execute();
+        xoaKetQuaTab1();
     }
 
     private void locTab1() {
         String kw = txtTimKiemChoTT.getText().trim().toLowerCase();
+        if (kw.isEmpty()) {
+            xoaKetQuaTab1();
+            return;
+        }
         lblSoLuongChoTT.setText("Đang tìm kiếm...");
         new SwingWorker<List<PhieuTiepNhanSuaChua>, Void>() {
             @Override
             protected List<PhieuTiepNhanSuaChua> doInBackground() {
-                return controller.layDanhSachPhieuDuDieuKien();
+                return controller.timPhieuDuDieuKienLapHoaDon(kw);
             }
 
             @Override
@@ -578,17 +547,6 @@ public class LapHoaDonThanhToanUI extends JPanel {
                 try {
                     List<PhieuTiepNhanSuaChua> ketQua = get();
                     dsChoThanhToan = ketQua;
-                    if (!kw.isEmpty()) {
-                        ketQua = ketQua.stream().filter(p -> {
-                            Xe xe = p.getXe();
-                            KhachHang kh = xe != null ? xe.getChuXe() : null;
-                            String maPhieu = p.getMaPhieu() != null ? p.getMaPhieu().toLowerCase() : "";
-                            String bienSo = xe != null && xe.getBienSoXe() != null ? xe.getBienSoXe().toLowerCase() : "";
-                            String tenKh = kh != null && kh.getHoTen() != null ? kh.getHoTen().toLowerCase() : "";
-                            String sdt = kh != null && kh.getSoDienThoai() != null ? kh.getSoDienThoai() : "";
-                            return maPhieu.contains(kw) || bienSo.contains(kw) || tenKh.contains(kw) || sdt.contains(kw);
-                        }).toList();
-                    }
                     capNhatBangTab1(ketQua);
                 } catch (Exception ex) {
                     lblSoLuongChoTT.setText("Lỗi tìm kiếm: " + ex.getMessage());
@@ -630,23 +588,7 @@ public class LapHoaDonThanhToanUI extends JPanel {
     }
 
     public void taiDuLieuTab2() {
-        lblSoLuongLichSu.setText("Đang tải...");
-        new SwingWorker<List<HoaDon>, Void>() {
-            @Override
-            protected List<HoaDon> doInBackground() {
-                return controller.layDanhSachHoaDonDaThanhToan();
-            }
-
-            @Override
-            protected void done() {
-                try {
-                    dsLichSuHD = get();
-                    capNhatBangTab2(dsLichSuHD);
-                } catch (Exception ex) {
-                    lblSoLuongLichSu.setText("Lỗi: " + ex.getMessage());
-                }
-            }
-        }.execute();
+        xoaKetQuaTab2();
     }
 
     private void locTab2() {
@@ -658,20 +600,22 @@ public class LapHoaDonThanhToanUI extends JPanel {
             default -> null;
         };
 
+        if (kw.isBlank() && pt == null) {
+            xoaKetQuaTab2();
+            return;
+        }
+
         lblSoLuongLichSu.setText("Đang lọc...");
         new SwingWorker<List<HoaDon>, Void>() {
             @Override
             protected List<HoaDon> doInBackground() {
-                return controller.timKiemHoaDon(kw, TrangThaiThanhToan.DA_THANH_TOAN);
+                return controller.timKiemHoaDon(kw, TrangThaiThanhToan.DA_THANH_TOAN, pt);
             }
 
             @Override
             protected void done() {
                 try {
                     List<HoaDon> list = get();
-                    if (pt != null) {
-                        list = list.stream().filter(h -> h.getPhuongThucTT() == pt).toList();
-                    }
                     dsLichSuHD = list;
                     capNhatBangTab2(list);
                 } catch (Exception ex) {
@@ -715,9 +659,6 @@ public class LapHoaDonThanhToanUI extends JPanel {
         btnXemChiTietHD.setEnabled(false);
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // 6. PHÍM TẮT & SỰ KIỆN MỞ MODAL
-    // ─────────────────────────────────────────────────────────────────────────
     private void caiDatPhimTat() {
         InputMap im = getInputMap(JComponent.WHEN_IN_FOCUSED_WINDOW);
         ActionMap am = getActionMap();
@@ -760,7 +701,7 @@ public class LapHoaDonThanhToanUI extends JPanel {
 
         if (dlg.isDaThanhToanThanhCong()) {
             locTab1();
-            tabbedPane.setSelectedIndex(1); // Chuyển sang Tab lịch sử
+            tabbedPane.setSelectedIndex(1);
             if (dlg.getMaHoaDonThanhCong() != null) {
                 txtTimKiemLichSu.setText(dlg.getMaHoaDonThanhCong());
                 locTab2();
@@ -780,9 +721,6 @@ public class LapHoaDonThanhToanUI extends JPanel {
         dlg.setVisible(true);
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // 7. MODAL DIALOG: THANH TOÁN HÓA ĐƠN (BÁM SÁT 100% FIGMA Lap_hoa_don_Thanh_Toan.jpg)
-    // ─────────────────────────────────────────────────────────────────────────
     private class ThanhToanHoaDonModalDialog extends JDialog {
         private final PhieuTiepNhanSuaChua phieu;
         private boolean daThanhToanThanhCong = false;
@@ -796,7 +734,6 @@ public class LapHoaDonThanhToanUI extends JPanel {
         private List<ChiTietDichVu> dsDV = new ArrayList<>();
         private List<ChiTietLinhKien> dsLK = new ArrayList<>();
 
-        // Components
         private JTextField txtMaHD;
         private JTextField txtMaPhieu;
         private JTextField txtTrangThai;
@@ -831,7 +768,6 @@ public class LapHoaDonThanhToanUI extends JPanel {
             add(buildModalBody(), BorderLayout.CENTER);
             add(buildModalFooter(), BorderLayout.SOUTH);
 
-            // Mở rộng toàn màn hình làm việc (trừ Taskbar)
             GraphicsEnvironment ge = GraphicsEnvironment.getLocalGraphicsEnvironment();
             Rectangle bounds = ge.getMaximumWindowBounds();
             setBounds(bounds.x + 10, bounds.y + 10, bounds.width - 20, bounds.height - 20);
@@ -860,31 +796,28 @@ public class LapHoaDonThanhToanUI extends JPanel {
             pnl.setBackground(C_WHITE);
             pnl.setBorder(new EmptyBorder(0, 24, 14, 24));
 
-            // KHỐI 1: THÔNG TIN CHUNG (Theo Figma)
             JPanel card1 = taoCardNhom("Thông tin hóa đơn & Khách hàng");
             JPanel pnlC1 = new JPanel();
             pnlC1.setLayout(new BoxLayout(pnlC1, BoxLayout.Y_AXIS));
             pnlC1.setOpaque(false);
 
-            // Hàng 1: Mã hóa đơn | Mã phiếu | Trạng thái
             JPanel row1 = new JPanel(new GridLayout(1, 3, 10, 0));
             row1.setOpaque(false);
             row1.setMaximumSize(new Dimension(Integer.MAX_VALUE, 58));
             row1.setAlignmentX(0.0f);
 
-            txtMaHD = taoFieldReadOnly("Chưa được cấp mã · Chưa lưu");
-            row1.add(wrapFieldModal("Mã hóa đơn — tự sinh · Chỉ đọc", txtMaHD));
+            txtMaHD = taoFieldReadOnly("");
+            row1.add(wrapFieldModal("Mã hóa đơn", txtMaHD));
 
             txtMaPhieu = taoFieldReadOnly(phieu.getMaPhieu());
-            row1.add(wrapFieldModal("Mã phiếu sửa chữa · Chỉ đọc", txtMaPhieu));
+            row1.add(wrapFieldModal("Mã phiếu sửa chữa", txtMaPhieu));
 
             txtTrangThai = taoFieldReadOnly("Chờ thanh toán");
-            row1.add(wrapFieldModal("Trạng thái thanh toán · Chỉ đọc", txtTrangThai));
+            row1.add(wrapFieldModal("Trạng thái thanh toán", txtTrangThai));
 
             pnlC1.add(row1);
             pnlC1.add(Box.createVerticalStrut(10));
 
-            // Hàng 2: Khách hàng | Số điện thoại | Biển số xe
             JPanel row2 = new JPanel(new GridLayout(1, 3, 10, 0));
             row2.setOpaque(false);
             row2.setMaximumSize(new Dimension(Integer.MAX_VALUE, 58));
@@ -894,21 +827,20 @@ public class LapHoaDonThanhToanUI extends JPanel {
             KhachHang kh = xe != null ? xe.getChuXe() : null;
 
             txtKhachHang = taoFieldReadOnly(kh != null ? kh.getHoTen() : "--");
-            row2.add(wrapFieldModal("Khách hàng · Chỉ đọc", txtKhachHang));
+            row2.add(wrapFieldModal("Khách hàng", txtKhachHang));
 
             txtSdt = taoFieldReadOnly(kh != null ? kh.getSoDienThoai() : "--");
-            row2.add(wrapFieldModal("Số điện thoại · Chỉ đọc", txtSdt));
+            row2.add(wrapFieldModal("Số điện thoại", txtSdt));
 
             String bienSoInfo = (xe != null ? xe.getBienSoXe() : "--") + " (" + (xe != null && xe.getHangXe() != null ? xe.getHangXe() + " " + xe.getModel() : "") + ")";
             txtBienSo = taoFieldReadOnly(bienSoInfo);
-            row2.add(wrapFieldModal("Biển số / xe · Chỉ đọc", txtBienSo));
+            row2.add(wrapFieldModal("Biển số / xe", txtBienSo));
 
             pnlC1.add(row2);
             card1.add(pnlC1, BorderLayout.CENTER);
             pnl.add(card1);
             pnl.add(Box.createVerticalStrut(12));
 
-            // KHỐI 2: BẢNG CHI TIẾT DỊCH VỤ & LINH KIỆN
             JPanel card2 = taoCardNhom("Chi tiết dịch vụ đã thực hiện & linh kiện thay thế");
             JPanel pnlC2 = new JPanel(new BorderLayout(0, 6));
             pnlC2.setOpaque(false);
@@ -924,7 +856,6 @@ public class LapHoaDonThanhToanUI extends JPanel {
             tblChiTiet.getTableHeader().setFont(f(Font.BOLD, 12));
             tblChiTiet.getTableHeader().setBackground(new Color(0xF8FAFC));
 
-            // Canh phải cho đơn giá & thành tiền
             DefaultTableCellRenderer rRight = new DefaultTableCellRenderer();
             rRight.setHorizontalAlignment(SwingConstants.RIGHT);
             tblChiTiet.getColumnModel().getColumn(5).setCellRenderer(rRight);
@@ -939,12 +870,10 @@ public class LapHoaDonThanhToanUI extends JPanel {
             pnl.add(card2);
             pnl.add(Box.createVerticalStrut(12));
 
-            // KHỐI 3: KHUYẾN MÃI & TÍNH TOÁN TỔNG TIỀN (Chuẩn Figma)
             JPanel card3 = taoCardNhom("Khuyến mãi & Tổng thanh toán");
             JPanel pnlC3 = new JPanel(new GridLayout(1, 2, 24, 0));
             pnlC3.setOpaque(false);
 
-            // Cột trái: Chọn khuyến mãi
             JPanel pnlKmWrap = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 4));
             pnlKmWrap.setOpaque(false);
             JLabel lblKmTitle = new JLabel("Chương trình khuyến mãi áp dụng (tối đa 1):");
@@ -959,7 +888,6 @@ public class LapHoaDonThanhToanUI extends JPanel {
             pnlKmWrap.add(cboKhuyenMai);
             pnlC3.add(pnlKmWrap);
 
-            // Cột phải: Bảng số liệu tiền (Tổng DV, Tổng LK, Giảm giá, Thuế, Tổng thanh toán)
             JPanel pnlTien = new JPanel(new GridLayout(5, 2, 10, 6));
             pnlTien.setOpaque(false);
 
@@ -995,7 +923,6 @@ public class LapHoaDonThanhToanUI extends JPanel {
             pnl.add(card3);
             pnl.add(Box.createVerticalStrut(12));
 
-            // KHỐI 4: PHƯƠNG THỨC THANH TOÁN (Tiền mặt / Chuyển khoản)
             JPanel card4 = taoCardNhom("Hình thức thu ngân");
             JPanel pnlC4 = new JPanel(new FlowLayout(FlowLayout.LEFT, 16, 6));
             pnlC4.setOpaque(false);
@@ -1160,7 +1087,6 @@ public class LapHoaDonThanhToanUI extends JPanel {
                         cboKhuyenMai.addItem(km.getMaKM() + " - " + km.getTenChuongTrinh() + " (Giảm " + (int)km.getMucGiamPhanTram() + "%)");
                     }
 
-                    // Đổ dữ liệu bảng
                     modelChiTiet.setRowCount(0);
 
                     for (ChiTietDichVu ctdv : dsDV) {
@@ -1199,13 +1125,13 @@ public class LapHoaDonThanhToanUI extends JPanel {
         private void tinhToanLaiTien() {
             int idxKm = cboKhuyenMai.getSelectedIndex();
             KhuyenMai kmChon = (idxKm > 0 && idxKm - 1 < dsKmHieuLuc.size()) ? dsKmHieuLuc.get(idxKm - 1) : null;
-            TamTinhHoaDonDTO tamTinh = controller.tinhTamTinhHoaDon(dsDV, dsLK, kmChon);
+            HoaDon tamTinh = controller.tinhTamTinhHoaDon(dsDV, dsLK, kmChon);
 
-            lblTongDV.setText(moneyFmt.format(tamTinh.tongTienDichVu()));
-            lblTongLK.setText(moneyFmt.format(tamTinh.tongTienLinhKien()));
-            lblGiamGia.setText(moneyFmt.format(tamTinh.tienGiam()));
-            lblThue.setText(moneyFmt.format(tamTinh.thue()));
-            lblTongThanhToan.setText(moneyFmt.format(tamTinh.tongThanhToan()));
+            lblTongDV.setText(moneyFmt.format(tamTinh.getTongTienDichVu()));
+            lblTongLK.setText(moneyFmt.format(tamTinh.getTongTienLinhKien()));
+            lblGiamGia.setText(moneyFmt.format(tamTinh.getTienGiam()));
+            lblThue.setText(moneyFmt.format(tamTinh.getThue()));
+            lblTongThanhToan.setText(moneyFmt.format(tamTinh.getTongThanhToan()));
         }
 
         private void thucHienThanhToan() {
@@ -1234,7 +1160,7 @@ public class LapHoaDonThanhToanUI extends JPanel {
             new SwingWorker<String, Void>() {
                 @Override
                 protected String doInBackground() {
-                    // Bước 1: Kiểm tra xem đã có hóa đơn chưa, nếu chưa thì gọi sp_LapHoaDon
+
                     HoaDon hd = controller.timHoaDonTheoPhieu(phieu.getMaPhieu());
                     String maHD;
                     if (hd == null) {
@@ -1244,7 +1170,6 @@ public class LapHoaDonThanhToanUI extends JPanel {
                         controller.capNhatKhuyenMai(maHD, finalMaKM);
                     }
 
-                    // Bước 2: Xác nhận thanh toán hóa đơn sp_ThanhToanHoaDon
                     boolean ok = controller.thanhToanHoaDon(maHD, finalPT, finalMaGD);
                     if (!ok) {
                         throw new RuntimeException("Xác nhận thanh toán thất bại.");
@@ -1272,9 +1197,6 @@ public class LapHoaDonThanhToanUI extends JPanel {
         }
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // 8. MODAL DIALOG: XEM CHI TIẾT HÓA ĐƠN ĐÃ THANH TOÁN
-    // ─────────────────────────────────────────────────────────────────────────
     private class ChiTietHoaDonModalDialog extends JDialog {
         private final String maHoaDon;
 
@@ -1326,7 +1248,6 @@ public class LapHoaDonThanhToanUI extends JPanel {
             Xe xe = phieu != null ? phieu.getXe() : null;
             KhachHang kh = xe != null ? xe.getChuXe() : null;
 
-            // Khối thông tin chung
             JPanel cardInfo = new JPanel(new GridLayout(4, 2, 12, 8));
             cardInfo.setBackground(new Color(0xF8FAFC));
             cardInfo.setBorder(BorderFactory.createCompoundBorder(
@@ -1346,7 +1267,6 @@ public class LapHoaDonThanhToanUI extends JPanel {
             pnl.add(cardInfo);
             pnl.add(Box.createVerticalStrut(12));
 
-            // Bảng chi tiết dịch vụ & linh kiện
             List<ChiTietDichVu> dsDv = phieu != null ? controller.layChiTietDichVu(phieu.getMaPhieu()) : List.of();
             List<ChiTietLinhKien> dsLk = phieu != null ? controller.layChiTietLinhKien(phieu.getMaPhieu()) : List.of();
 
@@ -1391,7 +1311,6 @@ public class LapHoaDonThanhToanUI extends JPanel {
             pnl.add(cardBang);
             pnl.add(Box.createVerticalStrut(12));
 
-            // Tổng kết tiền
             JPanel cardTien = new JPanel(new GridLayout(6, 2, 10, 4));
             cardTien.setBackground(new Color(0xF8FAFC));
             cardTien.setBorder(BorderFactory.createCompoundBorder(
@@ -1478,9 +1397,6 @@ public class LapHoaDonThanhToanUI extends JPanel {
         }
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // 9. MODAL DIALOG: XEM TRƯỚC BẢN IN & IN HÓA ĐƠN (PRINT PREVIEW)
-    // ─────────────────────────────────────────────────────────────────────────
     private class BanInHoaDonDialog extends JDialog {
         private final String maHoaDon;
 
@@ -1553,11 +1469,9 @@ public class LapHoaDonThanhToanUI extends JPanel {
             List<ChiTietDichVu> dsDv = phieu != null ? controller.layChiTietDichVu(phieu.getMaPhieu()) : List.of();
             List<ChiTietLinhKien> dsLk = phieu != null ? controller.layChiTietLinhKien(phieu.getMaPhieu()) : List.of();
 
-            // Khung chứa tờ in màu trắng ở giữa nền xám
             JPanel pnlContainer = new JPanel(new FlowLayout(FlowLayout.CENTER, 20, 20));
             pnlContainer.setBackground(new Color(0xE2E8F0));
 
-            // TỜ GIẤY IN A4
             JPanel pnlToIn = new JPanel();
             pnlToIn.setLayout(new BoxLayout(pnlToIn, BoxLayout.Y_AXIS));
             pnlToIn.setBackground(C_WHITE);
@@ -1566,7 +1480,6 @@ public class LapHoaDonThanhToanUI extends JPanel {
                     BorderFactory.createLineBorder(new Color(0xCBD5E1), 1),
                     new EmptyBorder(32, 40, 32, 40)));
 
-            // 1. HEADER GARA
             JLabel lblGaraName = new JLabel("CARZONE - TRUNG TÂM BẢO DƯỠNG & SỬA CHỮA Ô TÔ CHUYÊN NGHIỆP");
             lblGaraName.setFont(f(Font.BOLD, 14));
             lblGaraName.setForeground(new Color(0x0F172A));
@@ -1592,7 +1505,6 @@ public class LapHoaDonThanhToanUI extends JPanel {
             pnlToIn.add(sepHeader);
             pnlToIn.add(Box.createVerticalStrut(14));
 
-            // 2. TIÊU ĐỀ HÓA ĐƠN
             JLabel lblInvoiceTitle = new JLabel("HÓA ĐƠN BÁN HÀNG & DỊCH VỤ SỬA CHỮA");
             lblInvoiceTitle.setFont(f(Font.BOLD, 17));
             lblInvoiceTitle.setForeground(new Color(0x0F172A));
@@ -1607,7 +1519,6 @@ public class LapHoaDonThanhToanUI extends JPanel {
 
             pnlToIn.add(Box.createVerticalStrut(16));
 
-            // 3. THÔNG TIN HÓA ĐƠN & KHÁCH HÀNG (2 Cột)
             JPanel pnlMeta = new JPanel(new GridLayout(4, 2, 20, 6));
             pnlMeta.setOpaque(false);
             pnlMeta.setMaximumSize(new Dimension(Integer.MAX_VALUE, 100));
@@ -1629,7 +1540,6 @@ public class LapHoaDonThanhToanUI extends JPanel {
             pnlToIn.add(pnlMeta);
             pnlToIn.add(Box.createVerticalStrut(14));
 
-            // 4. BẢNG KÊ CHI TIẾT DỊCH VỤ & PHỤ TÙNG
             String[] cols = {"STT", "Nội dung thực hiện / Phụ tùng", "Loại", "ĐVT", "SL", "Đơn giá (đ)", "Thành tiền (đ)"};
             DefaultTableModel model = new DefaultTableModel(cols, 0);
 
@@ -1689,7 +1599,6 @@ public class LapHoaDonThanhToanUI extends JPanel {
 
             pnlToIn.add(Box.createVerticalStrut(12));
 
-            // 5. TỔNG KẾT TÀI CHÍNH
             JPanel pnlTienPrint = new JPanel(new GridLayout(6, 2, 10, 4));
             pnlTienPrint.setOpaque(false);
             pnlTienPrint.setMaximumSize(new Dimension(Integer.MAX_VALUE, 140));
@@ -1730,7 +1639,6 @@ public class LapHoaDonThanhToanUI extends JPanel {
             pnlToIn.add(pnlTienPrint);
             pnlToIn.add(Box.createVerticalStrut(20));
 
-            // 6. KHU VỰC KÝ TÊN XÁC NHẬN
             JPanel pnlKyTen = new JPanel(new GridLayout(1, 2, 20, 0));
             pnlKyTen.setOpaque(false);
             pnlKyTen.setMaximumSize(new Dimension(Integer.MAX_VALUE, 110));
@@ -1776,7 +1684,6 @@ public class LapHoaDonThanhToanUI extends JPanel {
 
             pnlToIn.add(Box.createVerticalStrut(16));
 
-            // 7. LỜI CẢM ƠN
             JLabel lblCamOn = new JLabel("CarZone xin chân thành cảm ơn Quý khách! Chúc Quý khách vạn dặm bình an.");
             lblCamOn.setFont(f(Font.ITALIC, 11));
             lblCamOn.setForeground(C_TEXT_SUBTLE);

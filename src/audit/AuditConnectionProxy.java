@@ -8,11 +8,6 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.Statement;
 
-/**
- * Dynamic Proxy bọc java.sql.Connection để:
- * 1. Tự động bọc mọi PreparedStatement, CallableStatement, Statement bằng AuditStatementProxy.
- * 2. Đánh chặn và ghi log commit() / rollback() giao dịch.
- */
 public class AuditConnectionProxy implements InvocationHandler {
 
     private final Connection target;
@@ -34,7 +29,6 @@ public class AuditConnectionProxy implements InvocationHandler {
     public Object invoke(Object proxy, Method method, Object[] args) throws Throwable {
         String methodName = method.getName();
 
-        // 1. Đánh chặn commit()
         if ("commit".equals(methodName)) {
             try {
                 Object res = method.invoke(target, args);
@@ -47,7 +41,6 @@ public class AuditConnectionProxy implements InvocationHandler {
             }
         }
 
-        // 2. Đánh chặn rollback()
         if ("rollback".equals(methodName)) {
             try {
                 Object res = method.invoke(target, args);
@@ -60,7 +53,6 @@ public class AuditConnectionProxy implements InvocationHandler {
             }
         }
 
-        // 3. Đánh chặn prepareStatement / prepareCall / createStatement
         if ("prepareStatement".equals(methodName) && args != null && args.length > 0 && args[0] instanceof String sql) {
             try {
                 PreparedStatement ps = (PreparedStatement) method.invoke(target, args);
@@ -88,7 +80,6 @@ public class AuditConnectionProxy implements InvocationHandler {
             }
         }
 
-        // Các hàm khác chuyển tiếp nguyên bản
         try {
             return method.invoke(target, args);
         } catch (java.lang.reflect.InvocationTargetException ite) {

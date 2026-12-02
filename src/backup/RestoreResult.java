@@ -1,8 +1,5 @@
 package backup;
 
-/**
- * Kết quả thực thi một phiên phục hồi cơ sở dữ liệu (RESTORE DATABASE).
- */
 public record RestoreResult(
         boolean success,
         String filePath,

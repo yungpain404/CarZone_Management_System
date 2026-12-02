@@ -2,10 +2,6 @@ package backup;
 
 import java.util.Date;
 
-/**
- * Đại diện cho một bản sao lưu trong danh sách lịch sử sao lưu (đọc từ
- * msdb.dbo.backupset).
- */
 public record BanSaoLuuItem(
         long backupSetId,
         String databaseName,

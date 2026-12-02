@@ -1,6 +1,6 @@
 package ui;
 
-import business.DichVuBusiness;
+import business.DichVu_Business;
 import entity.DichVu;
 
 import javax.swing.*;
@@ -19,7 +19,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.ExecutionException;
 
-/** Danh mục dịch vụ Chủ cửa hàng; danh sách chỉ được truy vấn sau khi tìm kiếm. */
 public class QuanLyDichVuUI extends JPanel {
     private static final Color BG = new Color(0xF8FAFC);
     private static final Color WHITE = Color.WHITE;
@@ -31,7 +30,7 @@ public class QuanLyDichVuUI extends JPanel {
     private static final Color SUBTLE = new Color(0x6B7D98);
     private static final Color RED = new Color(0xDC2626);
 
-    private final DichVuBusiness controller = new DichVuBusiness();
+    private final DichVu_Business controller = new DichVu_Business();
     private final JTextField txtTimKiem = new JTextField();
     private final JComboBox<String> cboTrangThai = new JComboBox<>(new String[]{"Tất cả", "Đang cung cấp", "Ngừng cung cấp"});
     private final JButton btnTim = button("Tìm kiếm", true);
@@ -164,6 +163,7 @@ public class QuanLyDichVuUI extends JPanel {
         cboTrangThai.addActionListener(e -> {
             if (daTimKiem) timKiem();
         });
+        UIInputRules.bindSearchButton(btnTim, new JTextField[] { txtTimKiem }, cboTrangThai);
         btnThem.addActionListener(e -> moFormThem());
         btnSua.addActionListener(e -> moFormSua());
         btnXoa.addActionListener(e -> xoaDichVu());
@@ -184,7 +184,7 @@ public class QuanLyDichVuUI extends JPanel {
     }
 
     private void lamMoi() {
-        // Tắt auto-search trước khi reset select để listener không truy vấn toàn bộ dịch vụ.
+
         daTimKiem = false;
         txtTimKiem.setText("");
         cboTrangThai.setSelectedIndex(0);
@@ -204,6 +204,13 @@ public class QuanLyDichVuUI extends JPanel {
             case "Ngừng cung cấp" -> Boolean.FALSE;
             default -> null;
         };
+        if (tuKhoa.isBlank() && status == null) {
+            daTimKiem = false;
+            ketQua.clear();
+            hienTrangThaiRong();
+            lblTrangThai.setText("Nhập từ khóa hoặc chọn trạng thái để tìm kiếm.");
+            return;
+        }
         setBusy(true);
         clearError();
         new SwingWorker<List<DichVu>, Void>() {
@@ -224,7 +231,6 @@ public class QuanLyDichVuUI extends JPanel {
         }.execute();
     }
 
-    /** Mở danh mục dịch vụ với kết quả tra cứu được chọn từ thanh header. */
     public void timKiemTuHeader(String tuKhoa) {
         daTimKiem = false;
         txtTimKiem.setText(tuKhoa == null ? "" : tuKhoa);
@@ -404,7 +410,8 @@ public class QuanLyDichVuUI extends JPanel {
 
     private void setBusy(boolean busy) {
         dangXuLy = busy;
-        txtTimKiem.setEnabled(!busy); cboTrangThai.setEnabled(!busy); btnTim.setEnabled(!busy); btnLamMoi.setEnabled(!busy);
+        txtTimKiem.setEnabled(!busy); cboTrangThai.setEnabled(!busy); btnTim.setEnabled(!busy &&
+                (!txtTimKiem.getText().trim().isEmpty() || cboTrangThai.getSelectedIndex() > 0)); btnLamMoi.setEnabled(!busy);
         btnThem.setEnabled(!busy); capNhatTrangThaiNut();
         lblTrangThai.setText(busy ? "Đang xử lý…" : (daTimKiem ? ketQua.size() + " dịch vụ" : ""));
     }
@@ -486,7 +493,7 @@ public class QuanLyDichVuUI extends JPanel {
         private final boolean adding;
         private final String code;
         private final DichVu existing;
-        private final DichVuBusiness formController;
+        private final DichVu_Business formController;
         private final JTextField txtTen = new JTextField();
         private final JComboBox<String> cboDonVi = new JComboBox<>(new String[]{"Lần", "Gói", "Chiếc", "Giờ", "Bộ"});
         private final JSpinner spnDonGia = new JSpinner(new SpinnerNumberModel(150000d, 1d, 9999999999d, 1000d));
@@ -498,7 +505,7 @@ public class QuanLyDichVuUI extends JPanel {
         private DichVu savedService;
         private boolean saving;
 
-        DichVuFormDialog(Window owner, DichVuBusiness controller, DichVu existing, String code) {
+        DichVuFormDialog(Window owner, DichVu_Business controller, DichVu existing, String code) {
             super(owner, existing == null ? "CarZone — Thêm dịch vụ" : "CarZone — Sửa dịch vụ", ModalityType.APPLICATION_MODAL);
             this.adding = existing == null; this.existing = existing; this.code = code; this.formController = controller;
             setDefaultCloseOperation(DISPOSE_ON_CLOSE);

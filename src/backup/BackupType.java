@@ -1,8 +1,5 @@
 package backup;
 
-/**
- * Các loại sao lưu cơ sở dữ liệu SQL Server.
- */
 public enum BackupType {
     FULL("Full Backup", "bak"),
     DIFF("Differential Backup", "bak"),

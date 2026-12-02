@@ -1,6 +1,6 @@
 package ui;
 
-import business.PhieuYeuCauNhapLinhKienBusiness;
+import business.PhieuYeuCauNhapLinhKien_Business;
 import entity.PhieuYeuCauNhapLinhKien;
 import enums.TrangThaiYeuCau;
 
@@ -16,7 +16,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.ExecutionException;
 
-/** Tra cứu và xử lý yêu cầu nhập linh kiện cho Chủ cửa hàng. */
 public class XuLyYeuCauLinhKienUI extends JPanel {
     private static final Color BG = new Color(0xF8FAFC);
     private static final Color WHITE = Color.WHITE;
@@ -29,7 +28,7 @@ public class XuLyYeuCauLinhKienUI extends JPanel {
     private static final Color RED = new Color(0xDC2626);
     private static final SimpleDateFormat DATE_FORMAT = new SimpleDateFormat("dd/MM/yyyy");
 
-    private final PhieuYeuCauNhapLinhKienBusiness controller = new PhieuYeuCauNhapLinhKienBusiness();
+    private final PhieuYeuCauNhapLinhKien_Business controller = new PhieuYeuCauNhapLinhKien_Business();
     private final JComboBox<String> cboTrangThai = new JComboBox<>(new String[]{"Tất cả", "Chờ duyệt", "Đã duyệt", "Từ chối", "Đã nhập kho"});
     private final JTextField txtTimKiem = new JTextField();
     private final JButton btnTim = button("Tìm kiếm", true);
@@ -106,7 +105,6 @@ public class XuLyYeuCauLinhKienUI extends JPanel {
         return scroll;
     }
 
-    /** Bộ lọc và hai nút hành động cùng nằm trên một hàng như thiết kế. */
     private JComponent buildSearchRow() {
         JPanel row = new JPanel(new GridBagLayout());
         row.setOpaque(false);
@@ -163,7 +161,13 @@ public class XuLyYeuCauLinhKienUI extends JPanel {
         btnTuChoi.addActionListener(e -> reject());
         btnNhapKho.addActionListener(e -> receive());
         cboTrangThai.addActionListener(e -> {
+            updateSearchButton();
             if (!resetting && searched) search();
+        });
+        txtTimKiem.getDocument().addDocumentListener(new javax.swing.event.DocumentListener() {
+            public void insertUpdate(javax.swing.event.DocumentEvent e) { updateSearchButton(); }
+            public void removeUpdate(javax.swing.event.DocumentEvent e) { updateSearchButton(); }
+            public void changedUpdate(javax.swing.event.DocumentEvent e) { updateSearchButton(); }
         });
         table.getSelectionModel().addListSelectionListener(e -> {
             if (!e.getValueIsAdjusting()) showSelected();
@@ -178,6 +182,10 @@ public class XuLyYeuCauLinhKienUI extends JPanel {
     private void search() {
         String keyword = txtTimKiem.getText().trim();
         if (!UIInputRules.isSearch(keyword)) { showError("Từ khóa tìm kiếm tối đa 150 ký tự; chỉ nhập chữ, số và dấu câu."); txtTimKiem.requestFocusInWindow(); return; }
+        if (keyword.isBlank() && cboTrangThai.getSelectedIndex() == 0) {
+            reset();
+            return;
+        }
         TrangThaiYeuCau status = statusFromLabel(String.valueOf(cboTrangThai.getSelectedItem()));
         setBusy(true);
         clearError();
@@ -205,7 +213,6 @@ public class XuLyYeuCauLinhKienUI extends JPanel {
         }.execute();
     }
 
-    /** Được gọi từ KPI Dashboard; chủ động thực hiện truy vấn với trạng thái tương ứng. */
     public void locTuDashboard(String statusLabel) {
         resetting = true;
         cboTrangThai.setSelectedItem(statusLabel);
@@ -426,10 +433,14 @@ public class XuLyYeuCauLinhKienUI extends JPanel {
         busy = value;
         cboTrangThai.setEnabled(!value);
         txtTimKiem.setEnabled(!value);
-        btnTim.setEnabled(!value);
+        updateSearchButton();
         btnLamMoi.setEnabled(!value);
         updateActions();
         if (value) lblStatus.setText("Đang xử lý…");
+    }
+
+    private void updateSearchButton() {
+        btnTim.setEnabled(!busy && (!txtTimKiem.getText().trim().isEmpty() || cboTrangThai.getSelectedIndex() > 0));
     }
 
     private void updateActions() {

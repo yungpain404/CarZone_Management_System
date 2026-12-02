@@ -11,10 +11,6 @@ import java.util.Date;
 
 import static ui.MainFrame.*;
 
-/**
- * Component chọn ngày (Date Picker) dạng thanh nhập kèm nút lịch popup.
- * Không phụ thuộc thư viện ngoài, tương thích chuẩn giao diện FlatLaf và bảng màu CarZone.
- */
 public class DatePickerField extends JPanel {
 
     private final SimpleDateFormat dateFmt = new SimpleDateFormat("dd/MM/yyyy");
@@ -98,7 +94,7 @@ public class DatePickerField extends JPanel {
         try {
             selectedDate = dateFmt.parse(str);
         } catch (Exception ignored) {
-            // Giữ nguyên text hoặc format lại nếu parse lỗi
+
         }
     }
 
@@ -124,9 +120,6 @@ public class DatePickerField extends JPanel {
         popup.show(this, 0, getHeight() + 2);
     }
 
-    /**
-     * Bảng lịch mini hiển thị các ngày trong tháng.
-     */
     private static class CalendarPopupPanel extends JPanel {
         private final Calendar currentCal;
         private final Date initialSelected;
@@ -149,7 +142,6 @@ public class DatePickerField extends JPanel {
         private void buildUI() {
             removeAll();
 
-            // Header: < Tháng MM, yyyy >
             JPanel header = new JPanel(new BorderLayout(4, 0));
             header.setOpaque(false);
 
@@ -184,7 +176,6 @@ public class DatePickerField extends JPanel {
             header.add(btnNext, BorderLayout.EAST);
             add(header, BorderLayout.NORTH);
 
-            // Days Grid
             JPanel daysGrid = new JPanel(new GridLayout(7, 7, 2, 2));
             daysGrid.setOpaque(false);
 
@@ -198,8 +189,8 @@ public class DatePickerField extends JPanel {
 
             Calendar temp = (Calendar) currentCal.clone();
             temp.set(Calendar.DAY_OF_MONTH, 1);
-            int firstDayOfWeek = temp.get(Calendar.DAY_OF_WEEK); // 1 = Chủ nhật, 2 = Thứ 2...
-            // Đưa về Thứ 2 là 0, CN là 6
+            int firstDayOfWeek = temp.get(Calendar.DAY_OF_WEEK);
+
             int emptyCols = (firstDayOfWeek + 5) % 7;
 
             for (int i = 0; i < emptyCols; i++) {
@@ -243,7 +234,6 @@ public class DatePickerField extends JPanel {
                 daysGrid.add(btnDay);
             }
 
-            // Fill empty cells at the end
             int totalCells = emptyCols + maxDay;
             int remaining = 42 - totalCells;
             for (int i = 0; i < remaining && totalCells + i < 42; i++) {
@@ -252,7 +242,6 @@ public class DatePickerField extends JPanel {
 
             add(daysGrid, BorderLayout.CENTER);
 
-            // Footer: Nút Hôm nay
             JPanel footer = new JPanel(new FlowLayout(FlowLayout.CENTER, 4, 2));
             footer.setOpaque(false);
             JButton btnToday = new JButton("Hôm nay");

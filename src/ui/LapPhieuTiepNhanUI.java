@@ -1,6 +1,6 @@
 package ui;
 
-import business.LapPhieuTiepNhanBusiness;
+import business.LapPhieuTiepNhan_Business;
 import entity.*;
 import enums.TrangThaiPhieu;
 import session.UserSession;
@@ -22,22 +22,16 @@ import java.util.List;
 
 import static ui.MainFrame.*;
 
-/**
- * Màn hình Quản lý phiếu tiếp nhận – sửa chữa (UC010, UC011 - Tiếp nhận viên).
- * Danh sách phiếu tiếp nhận với bộ lọc, tìm kiếm, xem chi tiết, tạo mới và sửa phiếu chờ sửa.
- */
 public class LapPhieuTiepNhanUI extends JPanel {
 
-    private final LapPhieuTiepNhanBusiness controller = new LapPhieuTiepNhanBusiness();
+    private final LapPhieuTiepNhan_Business controller = new LapPhieuTiepNhan_Business();
     private final SimpleDateFormat timeFmt = new SimpleDateFormat("dd/MM/yyyy HH:mm");
     private final DecimalFormat moneyFmt = new DecimalFormat("#,### đ");
 
-    // Dữ liệu bảng
     private List<PhieuTiepNhanSuaChua> dsPhieu = new ArrayList<>();
     private DefaultTableModel modelPhieu;
     private JTable tblPhieu;
 
-    // Components thanh công cụ
     private JTextField txtTimKiem;
     private JComboBox<String> cboLocTrangThai;
     private JButton btnThemPhieu;
@@ -53,14 +47,10 @@ public class LapPhieuTiepNhanUI extends JPanel {
         add(buildMainContent(), BorderLayout.CENTER);
 
         caiDatPhimTat();
-        // Không tự động load toàn bộ phiếu ban đầu để tránh tải nặng/đơ giao diện.
-        // Bảng để trống, chờ nhân viên chọn bộ lọc hoặc tìm kiếm.
+
         lblSoLuong.setText("Vui lòng chọn bộ lọc trạng thái hoặc nhập từ khóa rồi nhấn 'Tìm kiếm' để nạp dữ liệu.");
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // 1. HEADER (Breadcrumb + Tiêu đề)
-    // ─────────────────────────────────────────────────────────────────────────
     private JPanel buildHeader() {
         JPanel pnl = new JPanel(new BorderLayout(12, 0));
         pnl.setOpaque(false);
@@ -89,9 +79,6 @@ public class LapPhieuTiepNhanUI extends JPanel {
         return pnl;
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // 2. KHỐI NỘI DUNG CHÍNH (Thanh lọc + Bảng dữ liệu)
-    // ─────────────────────────────────────────────────────────────────────────
     private JPanel buildMainContent() {
         JPanel pnl = new JPanel(new BorderLayout(0, 12));
         pnl.setOpaque(false);
@@ -110,7 +97,6 @@ public class LapPhieuTiepNhanUI extends JPanel {
                 BorderFactory.createLineBorder(C_BORDER, 1),
                 new EmptyBorder(10, 14, 10, 14)));
 
-        // Trái: Ô tìm kiếm + Lọc trạng thái
         JPanel left = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 0));
         left.setOpaque(false);
 
@@ -152,25 +138,18 @@ public class LapPhieuTiepNhanUI extends JPanel {
         btnTim.setForeground(C_TEXT_MAIN);
         btnTim.setPreferredSize(new Dimension(90, 36));
         btnTim.addActionListener(e -> thucHienTimKiem());
+        UIInputRules.bindSearchButton(btnTim, new JTextField[] { txtTimKiem }, cboLocTrangThai);
         left.add(btnTim);
 
         btnLamMoi = new RoundedButton("↺ Làm mới", 8, C_WHITE, new Color(0xF1F5F9), C_BORDER);
         btnLamMoi.setFont(f(Font.PLAIN, 12));
         btnLamMoi.setForeground(C_TEXT_MAIN);
         btnLamMoi.setPreferredSize(new Dimension(95, 36));
-        btnLamMoi.addActionListener(e -> {
-            txtTimKiem.setText("");
-            cboLocTrangThai.setSelectedIndex(0);
-            dsPhieu.clear();
-            modelPhieu.setRowCount(0);
-            lblSoLuong.setText("Bảng đã được làm mới (0 phiếu). Vui lòng chọn bộ lọc hoặc tìm kiếm.");
-            btnXemChiTiet.setEnabled(false);
-        });
+        btnLamMoi.addActionListener(e -> lamMoiBoLoc());
         left.add(btnLamMoi);
 
         card.add(left, BorderLayout.WEST);
 
-        // Phải: Nút xem chi tiết + Nút tạo phiếu mới
         JPanel right = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 0));
         right.setOpaque(false);
 
@@ -201,7 +180,6 @@ public class LapPhieuTiepNhanUI extends JPanel {
                 BorderFactory.createLineBorder(C_BORDER, 1),
                 new EmptyBorder(12, 14, 12, 14)));
 
-        // Header bảng: Tiêu đề + đếm số lượng
         JPanel pnlHead = new JPanel(new BorderLayout());
         pnlHead.setOpaque(false);
 
@@ -217,7 +195,6 @@ public class LapPhieuTiepNhanUI extends JPanel {
 
         card.add(pnlHead, BorderLayout.NORTH);
 
-        // Bảng danh sách phiếu
         String[] cols = {"STT", "Mã phiếu", "Thời gian tiếp nhận", "Biển số xe", "Hãng & Dòng xe", "Khách hàng", "Số điện thoại", "Kỹ thuật viên chính", "Trạng thái"};
         modelPhieu = new DefaultTableModel(cols, 0) {
             @Override
@@ -234,7 +211,6 @@ public class LapPhieuTiepNhanUI extends JPanel {
         tblPhieu.setSelectionBackground(C_PRIMARY_BG);
         tblPhieu.setSelectionForeground(C_TEXT_HEAD);
 
-        // Canh lề và độ rộng cột
         tblPhieu.getColumnModel().getColumn(0).setPreferredWidth(45);
         tblPhieu.getColumnModel().getColumn(1).setPreferredWidth(130);
         tblPhieu.getColumnModel().getColumn(2).setPreferredWidth(130);
@@ -245,12 +221,10 @@ public class LapPhieuTiepNhanUI extends JPanel {
         tblPhieu.getColumnModel().getColumn(7).setPreferredWidth(130);
         tblPhieu.getColumnModel().getColumn(8).setPreferredWidth(130);
 
-        // Renderer cho STT
         DefaultTableCellRenderer centerRender = new DefaultTableCellRenderer();
         centerRender.setHorizontalAlignment(SwingConstants.CENTER);
         tblPhieu.getColumnModel().getColumn(0).setCellRenderer(centerRender);
 
-        // Renderer cho Trạng thái (Badge bo góc)
         tblPhieu.getColumnModel().getColumn(8).setCellRenderer(new TrangThaiBadgeRenderer());
 
         tblPhieu.getSelectionModel().addListSelectionListener(e -> {
@@ -274,14 +248,22 @@ public class LapPhieuTiepNhanUI extends JPanel {
         return card;
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // 3. TẢI DỮ LIỆU & BỘ LỌC (Tối ưu tìm kiếm trực tiếp qua SQL, không lag)
-    // ─────────────────────────────────────────────────────────────────────────
     private boolean dangCapNhatBoLocNgoai = false;
     private SwingWorker<List<PhieuTiepNhanSuaChua>, Void> workerHienTai;
 
+    private void lamMoiBoLoc() {
+        dangCapNhatBoLocNgoai = true;
+        txtTimKiem.setText("");
+        cboLocTrangThai.setSelectedIndex(0);
+        dangCapNhatBoLocNgoai = false;
+        dsPhieu = new ArrayList<>();
+        modelPhieu.setRowCount(0);
+        lblSoLuong.setText("Bảng đã được làm mới (0 phiếu). Vui lòng chọn bộ lọc hoặc nhập từ khóa.");
+        btnXemChiTiet.setEnabled(false);
+    }
+
     public void taiDanhSachPhieu() {
-        thucHienTimKiem();
+        lamMoiBoLoc();
     }
 
     public void thucHienTimKiem() {
@@ -299,6 +281,14 @@ public class LapPhieuTiepNhanUI extends JPanel {
             case 4 -> TrangThaiPhieu.HOAN_TAT;
             default -> null;
         };
+
+        if (kw.isBlank() && tt == null) {
+            dsPhieu = new ArrayList<>();
+            modelPhieu.setRowCount(0);
+            lblSoLuong.setText("Nhập từ khóa hoặc chọn trạng thái để tìm kiếm.");
+            btnXemChiTiet.setEnabled(false);
+            return;
+        }
 
         lblSoLuong.setText("Đang tìm kiếm dữ liệu...");
         btnXemChiTiet.setEnabled(false);
@@ -352,12 +342,13 @@ public class LapPhieuTiepNhanUI extends JPanel {
         }
 
         lblSoLuong.setText("Hiển thị " + dsPhieu.size() + " phiếu tiếp nhận theo bộ lọc");
-        btnXemChiTiet.setEnabled(false);
+        if (modelPhieu.getRowCount() > 0) {
+            tblPhieu.setRowSelectionInterval(0, 0);
+        } else {
+            btnXemChiTiet.setEnabled(false);
+        }
     }
 
-    /**
-     * Áp dụng bộ lọc từ bên ngoài (ví dụ nhấp vào thẻ KPI trên Dashboard).
-     */
     public void apDungBoLocTuNgoai(TrangThaiPhieu tt, String tuKhoa) {
         dangCapNhatBoLocNgoai = true;
         try {
@@ -384,9 +375,6 @@ public class LapPhieuTiepNhanUI extends JPanel {
         thucHienTimKiem();
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // 4. PHÍM TẮT & SỰ KIỆN MỞ MODAL
-    // ─────────────────────────────────────────────────────────────────────────
     private void caiDatPhimTat() {
         InputMap im = getInputMap(JComponent.WHEN_IN_FOCUSED_WINDOW);
         ActionMap am = getActionMap();
@@ -408,10 +396,6 @@ public class LapPhieuTiepNhanUI extends JPanel {
         });
     }
 
-    /**
-     * Nhận yêu cầu từ trang Xe (nút F2 bên Quản lý khách hàng và xe)
-     * Tự động mở Modal Lập phiếu tiếp nhận và điền sẵn Khách hàng + Xe.
-     */
     public void thietLapKhachHangVaXe(String maKH, String bienSoXe) {
         moModalLapPhieu(maKH, bienSoXe);
     }
@@ -422,7 +406,7 @@ public class LapPhieuTiepNhanUI extends JPanel {
         LapPhieuTiepNhanModalDialog dialog = new LapPhieuTiepNhanModalDialog(parent, maKHMoi, bienSoXeMoi, null);
         dialog.setVisible(true);
         if (dialog.isThanhCong()) {
-            taiDanhSachPhieu();
+            taiPhieuVuaTao(dialog.getMaPhieuMoi());
         }
     }
 
@@ -432,8 +416,29 @@ public class LapPhieuTiepNhanUI extends JPanel {
         LapPhieuTiepNhanModalDialog dialog = new LapPhieuTiepNhanModalDialog(parent, null, null, phieuCanSua);
         dialog.setVisible(true);
         if (dialog.isThanhCong()) {
-            taiDanhSachPhieu();
+            lamMoiBoLoc();
         }
+    }
+
+    private void taiPhieuVuaTao(String maPhieu) {
+        if (maPhieu == null || maPhieu.isBlank()) return;
+        lblSoLuong.setText("Đang nạp phiếu vừa tạo...");
+        new SwingWorker<PhieuTiepNhanSuaChua, Void>() {
+            @Override protected PhieuTiepNhanSuaChua doInBackground() {
+                return controller.layPhieuTheoMa(maPhieu);
+            }
+            @Override protected void done() {
+                try {
+                    PhieuTiepNhanSuaChua phieu = get();
+                    dsPhieu = phieu == null ? new ArrayList<>() : new ArrayList<>(List.of(phieu));
+                    hienThiKetQuaLenBang();
+                } catch (Exception ex) {
+                    dsPhieu = new ArrayList<>();
+                    hienThiKetQuaLenBang();
+                    lblSoLuong.setText("Đã tạo phiếu " + maPhieu + " nhưng không tải được chi tiết: " + ex.getMessage());
+                }
+            }
+        }.execute();
     }
 
     private void onXemChiTietPhieu() {
@@ -446,14 +451,12 @@ public class LapPhieuTiepNhanUI extends JPanel {
         dialog.setVisible(true);
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // 5. MODAL FORM: LẬP & SỬA PHIẾU TIẾP NHẬN SỬA CHỮA (BÁM SÁT FIGMA)
-    // ─────────────────────────────────────────────────────────────────────────
     private class LapPhieuTiepNhanModalDialog extends JDialog {
         private final String defaultMaKH;
         private final String defaultBienSoXe;
         private final PhieuTiepNhanSuaChua phieuCanSua;
         private boolean thanhCong = false;
+        private String maPhieuMoi;
 
         private List<KhachHang> modalDsKH = new ArrayList<>();
         private List<Xe> modalDsXe = new ArrayList<>();
@@ -461,7 +464,6 @@ public class LapPhieuTiepNhanUI extends JPanel {
         private List<NhanVien> modalDsKtv = new ArrayList<>();
         private final List<ChiTietDichVu> modalDsChiTietDV = new ArrayList<>();
 
-        // Form fields
         private JComboBox<String> cboKhachHang;
         private JComboBox<String> cboXe;
         private JComboBox<String> cboKtv;
@@ -472,7 +474,6 @@ public class LapPhieuTiepNhanUI extends JPanel {
         private JTextArea txtTinhTrangXe;
         private JTextField txtGhiChuTiepNhan;
 
-        // Dịch vụ đề nghị
         private JComboBox<String> cboDichVu;
         private JSpinner spnSoLuongDV;
         private JTextField txtGhiChuDV;
@@ -497,7 +498,6 @@ public class LapPhieuTiepNhanUI extends JPanel {
             add(buildModalBody(), BorderLayout.CENTER);
             add(buildModalFooter(), BorderLayout.SOUTH);
 
-            // Mở full màn hình làm việc (trừ Taskbar để không bị che khuất các nút thao tác)
             GraphicsEnvironment ge = GraphicsEnvironment.getLocalGraphicsEnvironment();
             Rectangle bounds = ge.getMaximumWindowBounds();
             setBounds(bounds.x + 10, bounds.y + 10, bounds.width - 20, bounds.height - 20);
@@ -506,6 +506,7 @@ public class LapPhieuTiepNhanUI extends JPanel {
         }
 
         public boolean isThanhCong() { return thanhCong; }
+        public String getMaPhieuMoi() { return maPhieuMoi; }
 
         private JPanel buildModalHeader() {
             JPanel pnl = new JPanel(new BorderLayout());
@@ -529,13 +530,11 @@ public class LapPhieuTiepNhanUI extends JPanel {
             pnl.setBackground(C_WHITE);
             pnl.setBorder(new EmptyBorder(0, 24, 14, 24));
 
-            // KHỐI 1: THÔNG TIN TIẾP NHẬN (Theo Figma)
             JPanel card1 = taoCardNhom("Thông tin tiếp nhận");
             JPanel pnlC1 = new JPanel();
             pnlC1.setLayout(new BoxLayout(pnlC1, BoxLayout.Y_AXIS));
             pnlC1.setOpaque(false);
 
-            // Hàng 1: Khách hàng * | Xe của khách hàng * | KTV chính phụ trách
             JPanel row1 = new JPanel(new GridLayout(1, 3, 10, 0));
             row1.setOpaque(false);
             row1.setMaximumSize(new Dimension(Integer.MAX_VALUE, 58));
@@ -557,15 +556,14 @@ public class LapPhieuTiepNhanUI extends JPanel {
             pnlC1.add(row1);
             pnlC1.add(Box.createVerticalStrut(10));
 
-            // Hàng 2: Mã phiếu (tự sinh / mã cũ) | Thời điểm tiếp nhận | Người tiếp nhận
             JPanel row2 = new JPanel(new GridLayout(1, 3, 10, 0));
             row2.setOpaque(false);
             row2.setMaximumSize(new Dimension(Integer.MAX_VALUE, 58));
             row2.setAlignmentX(0.0f);
 
-            String txtMa = phieuCanSua != null ? phieuCanSua.getMaPhieu() : "Chưa được cấp mã (Hệ thống tự sinh)";
+            String txtMa = phieuCanSua != null ? phieuCanSua.getMaPhieu() : "";
             txtMaPhieu = taoTextFieldModal(txtMa, false);
-            row2.add(wrapFieldModal("Mã phiếu · Chỉ đọc", txtMaPhieu));
+            row2.add(wrapFieldModal("Mã phiếu", txtMaPhieu));
 
             String txtTime = phieuCanSua != null && phieuCanSua.getNgayGioTiepNhan() != null ?
                     timeFmt.format(phieuCanSua.getNgayGioTiepNhan()) : timeFmt.format(new Date());
@@ -576,12 +574,11 @@ public class LapPhieuTiepNhanUI extends JPanel {
                     phieuCanSua.getNhanVienLap().getHoTen() :
                     (UserSession.getInstance().daDangNhap() ? UserSession.getInstance().getNhanVien().getHoTen() : "Tiếp nhận viên");
             txtNguoiTiepNhan = taoTextFieldModal(nvName, false);
-            row2.add(wrapFieldModal("Người tiếp nhận · Chỉ đọc", txtNguoiTiepNhan));
+            row2.add(wrapFieldModal("Người tiếp nhận", txtNguoiTiepNhan));
 
             pnlC1.add(row2);
             pnlC1.add(Box.createVerticalStrut(10));
 
-            // Hàng 3: 2 ô tách biệt Yêu cầu khách hàng * & Tình trạng xe khi tiếp nhận * (Chuẩn Figma)
             JPanel row3 = new JPanel(new GridLayout(1, 2, 10, 0));
             row3.setOpaque(false);
             row3.setMaximumSize(new Dimension(Integer.MAX_VALUE, 85));
@@ -610,7 +607,6 @@ public class LapPhieuTiepNhanUI extends JPanel {
             pnlC1.add(row3);
             pnlC1.add(Box.createVerticalStrut(10));
 
-            // Hàng 4: Ghi chú tiếp nhận
             txtGhiChuTiepNhan = taoTextFieldModal("", true);
             pnlC1.add(wrapFieldModal("Ghi chú tiếp nhận thêm", txtGhiChuTiepNhan));
 
@@ -618,12 +614,10 @@ public class LapPhieuTiepNhanUI extends JPanel {
             pnl.add(card1);
             pnl.add(Box.createVerticalStrut(12));
 
-            // KHỐI 2: DỊCH VỤ ĐỀ NGHỊ BAN ĐẦU (Figma 100%)
             JPanel card2 = taoCardNhom("Dịch vụ đề nghị ban đầu");
             JPanel pnlC2 = new JPanel(new BorderLayout(0, 10));
             pnlC2.setOpaque(false);
 
-            // Dòng chọn dịch vụ + số lượng + ghi chú + nút Thêm
             JPanel pnlTopDV = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 4));
             pnlTopDV.setOpaque(false);
 
@@ -664,7 +658,6 @@ public class LapPhieuTiepNhanUI extends JPanel {
 
             pnlC2.add(pnlTopDV, BorderLayout.NORTH);
 
-            // Bảng dịch vụ đề nghị
             String[] colsDV = {"STT", "Mã DV", "Tên dịch vụ", "Đơn vị tính", "Số lượng", "Ghi chú"};
             modelDVModal = new DefaultTableModel(colsDV, 0) {
                 @Override
@@ -823,13 +816,11 @@ public class LapPhieuTiepNhanUI extends JPanel {
                         cboDichVu.addItem(dv.getMaDV() + " - " + dv.getTenDV() + " (" + moneyFmt.format(dv.getDonGia()) + ")");
                     }
 
-                    // TRƯỜNG HỢP 1: SỬA PHIẾU CHỜ SỬA ĐÃ CÓ
                     if (phieuCanSua != null) {
                         txtMaPhieu.setText(phieuCanSua.getMaPhieu());
                         txtThoiGian.setText(phieuCanSua.getNgayGioTiepNhan() != null ? timeFmt.format(phieuCanSua.getNgayGioTiepNhan()) : timeFmt.format(new Date()));
                         txtNguoiTiepNhan.setText(phieuCanSua.getNhanVienLap() != null ? phieuCanSua.getNhanVienLap().getHoTen() : "Tiếp nhận viên");
 
-                        // Bóc tách nội dung yêu cầu, hiện trạng, ghi chú
                         String raw = phieuCanSua.getYeuCauBanDau();
                         if (raw != null) {
                             String yc = raw;
@@ -850,7 +841,6 @@ public class LapPhieuTiepNhanUI extends JPanel {
                             txtGhiChuTiepNhan.setText(gc.trim());
                         }
 
-                        // Chọn khách hàng & xe
                         Xe xe = phieuCanSua.getXe();
                         KhachHang kh = xe != null ? xe.getChuXe() : null;
                         if (kh != null) {
@@ -862,7 +852,6 @@ public class LapPhieuTiepNhanUI extends JPanel {
                             }
                         }
 
-                        // Chọn KTV phụ trách nếu đã phân công
                         if (phieuCanSua.getNhanVienSuaChua() != null) {
                             String maKtv = phieuCanSua.getNhanVienSuaChua().getMaNV();
                             for (int i = 0; i < modalDsKtv.size(); i++) {
@@ -873,7 +862,6 @@ public class LapPhieuTiepNhanUI extends JPanel {
                             }
                         }
 
-                        // Đổ danh sách dịch vụ cũ vào bảng
                         if (dsDvCu != null) {
                             modalDsChiTietDV.clear();
                             modalDsChiTietDV.addAll(dsDvCu);
@@ -881,7 +869,7 @@ public class LapPhieuTiepNhanUI extends JPanel {
                         }
                         lblCanhBaoLuu.setText("Đang chỉnh sửa phiếu tiếp nhận " + phieuCanSua.getMaPhieu() + ". Vui lòng cập nhật thông tin và lưu lại.");
                     }
-                    // TRƯỜNG HỢP 2: TẠO MỚI CÓ SẴN KH VÀ XE (Từ F2 Quản lý xe)
+
                     else if (defaultMaKH != null) {
                         for (int i = 0; i < modalDsKH.size(); i++) {
                             if (defaultMaKH.equals(modalDsKH.get(i).getMaKH())) {
@@ -922,7 +910,7 @@ public class LapPhieuTiepNhanUI extends JPanel {
                                 String info = xe.getBienSoXe() + " (" + (xe.getHangXe() != null ? xe.getHangXe() : "") + " " + (xe.getModel() != null ? xe.getModel() : "") + ")";
                                 cboXe.addItem(info);
                             }
-                            // Ưu tiên chọn xe của phiếu đang sửa hoặc default xe truyền vào
+
                             String targetBienSo = (phieuCanSua != null && phieuCanSua.getXe() != null) ?
                                     phieuCanSua.getXe().getBienSoXe() : defaultBienSoXe;
                             if (targetBienSo != null) {
@@ -1056,6 +1044,7 @@ public class LapPhieuTiepNhanUI extends JPanel {
                     btnLuu.setText(phieuCanSua != null ? "💾 Cập nhật phiếu tiếp nhận" : "💾 Lưu phiếu tiếp nhận");
                     try {
                         String maPhieu = get();
+                        maPhieuMoi = phieuCanSua == null ? maPhieu : null;
                         thanhCong = true;
                         String msg = phieuCanSua != null ?
                                 "Cập nhật thông tin phiếu tiếp nhận " + maPhieu + " thành công!" :
@@ -1073,9 +1062,6 @@ public class LapPhieuTiepNhanUI extends JPanel {
         }
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // 6. MODAL DIALOG: XEM CHI TIẾT PHIẾU TIẾP NHẬN
-    // ─────────────────────────────────────────────────────────────────────────
     private class ChiTietPhieuModalDialog extends JDialog {
         private final String maPhieu;
 
@@ -1126,7 +1112,6 @@ public class LapPhieuTiepNhanUI extends JPanel {
             Xe xe = phieu.getXe();
             KhachHang kh = xe != null ? xe.getChuXe() : null;
 
-            // Khối thông tin chung
             JPanel cardInfo = new JPanel(new GridLayout(4, 2, 12, 8));
             cardInfo.setBackground(new Color(0xF8FAFC));
             cardInfo.setBorder(BorderFactory.createCompoundBorder(
@@ -1146,7 +1131,6 @@ public class LapPhieuTiepNhanUI extends JPanel {
             pnl.add(cardInfo);
             pnl.add(Box.createVerticalStrut(12));
 
-            // Khối yêu cầu & hiện trạng
             JPanel cardYc = new JPanel(new BorderLayout(0, 4));
             cardYc.setBackground(C_WHITE);
             cardYc.setBorder(BorderFactory.createCompoundBorder(
@@ -1170,7 +1154,6 @@ public class LapPhieuTiepNhanUI extends JPanel {
             pnl.add(cardYc);
             pnl.add(Box.createVerticalStrut(12));
 
-            // Bảng danh sách dịch vụ đề nghị
             List<ChiTietDichVu> dsDv = controller.layChiTietDichVu(maPhieu);
             JPanel cardDv = new JPanel(new BorderLayout(0, 6));
             cardDv.setBackground(C_WHITE);
@@ -1267,9 +1250,6 @@ public class LapPhieuTiepNhanUI extends JPanel {
         }
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // 7. CELL RENDERER TRẠNG THÁI BADGE BO GÓC MÀU SẮC
-    // ─────────────────────────────────────────────────────────────────────────
     private static class TrangThaiBadgeRenderer extends DefaultTableCellRenderer {
         @Override
         public Component getTableCellRendererComponent(JTable table, Object value, boolean isSelected, boolean hasFocus, int row, int column) {

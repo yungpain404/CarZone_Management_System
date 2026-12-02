@@ -1,7 +1,7 @@
 package ui;
 
-import business.LinhKienBusiness;
-import business.PhieuYeuCauNhapLinhKienBusiness;
+import business.LinhKien_Business;
+import business.PhieuYeuCauNhapLinhKien_Business;
 import entity.LinhKien;
 import entity.PhieuYeuCauNhapLinhKien;
 
@@ -23,7 +23,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.ExecutionException;
 
-/** Danh mục linh kiện Chủ cửa hàng; chỉ tìm và hiển thị dữ liệu sau khi có từ khóa. */
 public class QuanLyLinhKienUI extends JPanel {
     private static final Color BG = new Color(0xF8FAFC);
     private static final Color WHITE = Color.WHITE;
@@ -35,8 +34,8 @@ public class QuanLyLinhKienUI extends JPanel {
     private static final Color SUBTLE = new Color(0x6B7D98);
     private static final Color RED = new Color(0xDC2626);
 
-    private final LinhKienBusiness controller = new LinhKienBusiness();
-    private final PhieuYeuCauNhapLinhKienBusiness yeuCauController = new PhieuYeuCauNhapLinhKienBusiness();
+    private final LinhKien_Business controller = new LinhKien_Business();
+    private final PhieuYeuCauNhapLinhKien_Business yeuCauController = new PhieuYeuCauNhapLinhKien_Business();
     private final JTextField txtTimKiem = new JTextField();
     private final JComboBox<String> cboKinhDoanh = new JComboBox<>(new String[]{"Tất cả", "Đang kinh doanh", "Ngừng kinh doanh"});
     private final JComboBox<String> cboTonKho = new JComboBox<>(new String[]{"Tất cả", "Còn hàng", "Hết hàng"});
@@ -126,6 +125,8 @@ public class QuanLyLinhKienUI extends JPanel {
         table.getSelectionModel().addListSelectionListener(e->{if(!e.getValueIsAdjusting())capNhatNut();});
         table.addMouseListener(new java.awt.event.MouseAdapter(){@Override public void mouseClicked(java.awt.event.MouseEvent e){if(e.getClickCount()==2&&table.getSelectedRow()>=0)moFormSua();}});
         txtTimKiem.addKeyListener(new KeyAdapter(){@Override public void keyPressed(KeyEvent e){if(e.getKeyCode()==KeyEvent.VK_ESCAPE&&!txtTimKiem.getText().isBlank())lamMoi();}});
+        UIInputRules.bindSearchButton(btnTim, new JTextField[] { txtTimKiem }, cboKinhDoanh, cboTonKho);
+        UIInputRules.bindSearchButton(btnTimAction, new JTextField[] { txtTimKiem }, cboKinhDoanh, cboTonKho);
     }
 
     private void timKiem() {
@@ -133,6 +134,7 @@ public class QuanLyLinhKienUI extends JPanel {
         if(!UIInputRules.isSearch(query)){showError("Từ khóa tìm kiếm tối đa 150 ký tự; chỉ nhập chữ, số và dấu câu.");txtTimKiem.requestFocusInWindow();return;}
         Boolean kinhDoanh=switch(String.valueOf(cboKinhDoanh.getSelectedItem())){case "Đang kinh doanh"->true;case "Ngừng kinh doanh"->false;default->null;};
         Boolean conTon=switch(String.valueOf(cboTonKho.getSelectedItem())){case "Còn hàng"->true;case "Hết hàng"->false;default->null;};
+        if(query.isBlank()&&kinhDoanh==null&&conTon==null){daTimKiem=false;ketQua.clear();clearError();hienTrangThaiRong();lblStatus.setText("Nhập từ khóa hoặc chọn bộ lọc để tìm kiếm.");return;}
         setBusy(true);clearError();
         new SwingWorker<List<LinhKien>,Void>(){
             @Override protected List<LinhKien> doInBackground(){return controller.timKiem(query,kinhDoanh,conTon);}
@@ -144,7 +146,6 @@ public class QuanLyLinhKienUI extends JPanel {
         }.execute();
     }
 
-    /** Hiển thị ngay danh sách linh kiện hết hàng từ KPI Dashboard. */
     public void locHetHangTuDashboard() {
         daTimKiem = false;
         txtTimKiem.setText("");
@@ -153,7 +154,6 @@ public class QuanLyLinhKienUI extends JPanel {
         timKiem();
     }
 
-    /** Mở danh mục linh kiện với kết quả tra cứu được chọn từ thanh header. */
     public void timKiemTuHeader(String tuKhoa) {
         daTimKiem=false;
         txtTimKiem.setText(tuKhoa==null?"":tuKhoa);
@@ -162,7 +162,7 @@ public class QuanLyLinhKienUI extends JPanel {
     }
 
     private void lamMoi() {
-        // Reset cờ trước các select vì listener tự tìm kiếm khi đã từng có kết quả.
+
         daTimKiem=false;
         txtTimKiem.setText(""); cboKinhDoanh.setSelectedIndex(0); cboTonKho.setSelectedIndex(0);
         ketQua=new ArrayList<>();clearError();hienTrangThaiRong();
@@ -250,8 +250,9 @@ public class QuanLyLinhKienUI extends JPanel {
     }
 
     private void setBusy(boolean busy){
-        dangXuLy=busy;txtTimKiem.setEnabled(!busy);cboKinhDoanh.setEnabled(!busy);cboTonKho.setEnabled(!busy);btnTim.setEnabled(!busy);
-        btnLamMoi.setEnabled(!busy);btnThem.setEnabled(!busy);if(btnTimAction!=null)btnTimAction.setEnabled(!busy);capNhatNut();lblStatus.setText(busy?"Đang xử lý…":(daTimKiem?ketQua.size()+" linh kiện":""));
+        dangXuLy=busy;txtTimKiem.setEnabled(!busy);cboKinhDoanh.setEnabled(!busy);cboTonKho.setEnabled(!busy);
+        boolean hasCriteria=!txtTimKiem.getText().trim().isEmpty()||cboKinhDoanh.getSelectedIndex()>0||cboTonKho.getSelectedIndex()>0;
+        btnTim.setEnabled(!busy&&hasCriteria);btnLamMoi.setEnabled(!busy);btnThem.setEnabled(!busy);if(btnTimAction!=null)btnTimAction.setEnabled(!busy&&hasCriteria);capNhatNut();lblStatus.setText(busy?"Đang xử lý…":(daTimKiem?ketQua.size()+" linh kiện":""));
     }
     private void capNhatNut(){LinhKien current=selected();boolean enabled=current!=null&&!dangXuLy;btnSua.setEnabled(enabled);btnXoa.setEnabled(enabled);btnTrangThai.setEnabled(enabled);btnNhapKho.setEnabled(enabled);btnTrangThai.setText(current!=null&&!current.isDangKinhDoanh()?"Kinh doanh lại":"Ngừng kinh doanh");btnTrangThai.setForeground(current!=null&&!current.isDangKinhDoanh()?PRIMARY:RED);}
     private void showWorkerError(String title,Exception ex){Throwable cause=ex instanceof ExecutionException&&ex.getCause()!=null?ex.getCause():ex;showError(cause.getMessage()==null?"Hãy thử lại hoặc kiểm tra kết nối cơ sở dữ liệu.":cause.getMessage());lblStatus.setText(title);}
@@ -278,13 +279,13 @@ public class QuanLyLinhKienUI extends JPanel {
     }
 
     private class LinhKienFormDialog extends JDialog{
-        private final LinhKienBusiness formController;private final LinhKien existing;private final boolean adding;
+        private final LinhKien_Business formController;private final LinhKien existing;private final boolean adding;
         private final JTextField txtTen=new JTextField();private final JComboBox<String> cboDonVi=new JComboBox<>(new String[]{"Cái","Bộ","Lít","Chai","Bình","Gói","Chiếc"});
         private final JSpinner spnDonGia=new JSpinner(new SpinnerNumberModel(150000d,1d,9999999999d,1000d));
         private final JSpinner spnTon=new JSpinner(new SpinnerNumberModel(0,0,Integer.MAX_VALUE,1));
         private final JCheckBox chkKinhDoanh=new JCheckBox("Đang kinh doanh",true);private final JLabel lblError=label("",12,RED,Font.PLAIN);
         private final JButton btnSave=button("Lưu",true);private final JButton btnCancel=button("Hủy",false);private LinhKien saved;private boolean saving;
-        LinhKienFormDialog(Window owner,LinhKienBusiness controller,LinhKien existing,String code){
+        LinhKienFormDialog(Window owner,LinhKien_Business controller,LinhKien existing,String code){
             super(owner,existing==null?"CarZone — Thêm linh kiện":"CarZone — Sửa linh kiện",ModalityType.APPLICATION_MODAL);
             this.formController=controller;this.existing=existing;this.adding=existing==null;setDefaultCloseOperation(DISPOSE_ON_CLOSE);
             setContentPane(buildForm(code));pack();setSize(680,550);setMinimumSize(new Dimension(620,510));setLocationRelativeTo(owner);bind();SwingUtilities.invokeLater(()->txtTen.requestFocusInWindow());

@@ -1,6 +1,6 @@
 package ui;
 
-import business.TaoPhieuDoiTraBusiness;
+import business.PhieuDoiTra_Business;
 import entity.*;
 import enums.HuongXuLyDoiTra;
 import enums.VaiTro;
@@ -24,25 +24,16 @@ import java.util.List;
 
 import static ui.MainFrame.*;
 
-/**
- * Màn hình Quản lý phiếu đổi trả – bảo hành (UC012 - Tiếp nhận viên).
- * Thiết kế chuẩn Figma & Antigravity Design System:
- * - Màn hình chính: Danh sách các phiếu đổi trả đã lập, tìm kiếm đa năng, bộ lọc hướng xử lý, xem chi tiết và tạo mới.
- * - Modal tạo phiếu đổi trả: Tuân thủ chặt chẽ nghiệp vụ đổi trả trong 7 ngày, chọn dịch vụ/linh kiện từ hóa đơn gốc.
- * - Modal xem chi tiết phiếu đổi trả: Hiển thị đầy đủ thông tin khách hàng, xe, lý do, chi tiết hạng mục kèm badge trạng thái.
- */
 public class TaoPhieuDoiTraUI extends JPanel {
 
-    private final TaoPhieuDoiTraBusiness controller = new TaoPhieuDoiTraBusiness();
+    private final PhieuDoiTra_Business controller = new PhieuDoiTra_Business();
     private final DecimalFormat moneyFmt = new DecimalFormat("#,### đ");
     private final SimpleDateFormat dateFmt = new SimpleDateFormat("dd/MM/yyyy HH:mm");
 
-    // Dữ liệu bảng chính
     private List<PhieuDoiTra> dsPhieuDoiTra = new ArrayList<>();
     private DefaultTableModel modelPhieu;
     private JTable tblPhieu;
 
-    // Components Toolbar
     private JTextField txtTimKiem;
     private JComboBox<String> cboLocHuongXuLy;
     private JButton btnTim;
@@ -50,6 +41,8 @@ public class TaoPhieuDoiTraUI extends JPanel {
     private JButton btnXemChiTiet;
     private JButton btnThemPhieu;
     private JLabel lblSoLuong;
+    private JPanel pnlChiTietNhanh;
+    private JLabel lblChiTietNhanh;
 
     public TaoPhieuDoiTraUI() {
         setLayout(new BorderLayout(0, 0));
@@ -61,9 +54,6 @@ public class TaoPhieuDoiTraUI extends JPanel {
         caiDatPhimTat();
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // 1. HEADER (Breadcrumb + Tiêu đề)
-    // ─────────────────────────────────────────────────────────────────────────
     private JPanel buildHeader() {
         JPanel pnl = new JPanel(new BorderLayout(12, 0));
         pnl.setOpaque(false);
@@ -92,9 +82,6 @@ public class TaoPhieuDoiTraUI extends JPanel {
         return pnl;
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // 2. KHỐI NỘI DUNG CHÍNH (Toolbar + Bảng danh sách)
-    // ─────────────────────────────────────────────────────────────────────────
     private JPanel buildMainContent() {
         JPanel pnl = new JPanel(new BorderLayout(0, 12));
         pnl.setOpaque(false);
@@ -113,7 +100,6 @@ public class TaoPhieuDoiTraUI extends JPanel {
                 BorderFactory.createLineBorder(C_BORDER, 1),
                 new EmptyBorder(10, 14, 10, 14)));
 
-        // Trái: Ô tìm kiếm + Lọc hướng xử lý
         JPanel left = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 0));
         left.setOpaque(false);
 
@@ -124,6 +110,17 @@ public class TaoPhieuDoiTraUI extends JPanel {
         txtTimKiem.setBorder(BorderFactory.createCompoundBorder(
                 BorderFactory.createLineBorder(C_BORDER, 1),
                 new EmptyBorder(4, 10, 4, 10)));
+        btnTim = new RoundedButton("Tìm kiếm", 8, C_WHITE, new Color(0xF1F5F9), C_BORDER);
+        btnTim.setFont(f(Font.PLAIN, 12));
+        btnTim.setForeground(C_TEXT_MAIN);
+        btnTim.setPreferredSize(new Dimension(90, 36));
+        btnTim.setEnabled(false);
+        txtTimKiem.getDocument().addDocumentListener(new javax.swing.event.DocumentListener() {
+            private void update() { btnTim.setEnabled(!txtTimKiem.getText().isBlank()); }
+            public void insertUpdate(javax.swing.event.DocumentEvent e) { update(); }
+            public void removeUpdate(javax.swing.event.DocumentEvent e) { update(); }
+            public void changedUpdate(javax.swing.event.DocumentEvent e) { update(); }
+        });
         txtTimKiem.addKeyListener(new KeyAdapter() {
             @Override
             public void keyReleased(KeyEvent e) {
@@ -134,10 +131,6 @@ public class TaoPhieuDoiTraUI extends JPanel {
         });
         left.add(txtTimKiem);
 
-        btnTim = new RoundedButton("Tìm kiếm", 8, C_WHITE, new Color(0xF1F5F9), C_BORDER);
-        btnTim.setFont(f(Font.PLAIN, 12));
-        btnTim.setForeground(C_TEXT_MAIN);
-        btnTim.setPreferredSize(new Dimension(90, 36));
         btnTim.addActionListener(e -> thucHienLoc());
         left.add(btnTim);
 
@@ -153,7 +146,6 @@ public class TaoPhieuDoiTraUI extends JPanel {
 
         card.add(left, BorderLayout.WEST);
 
-        // Phải: Nút xem chi tiết + Nút tạo phiếu mới
         JPanel right = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 0));
         right.setOpaque(false);
 
@@ -184,7 +176,6 @@ public class TaoPhieuDoiTraUI extends JPanel {
                 BorderFactory.createLineBorder(C_BORDER, 1),
                 new EmptyBorder(12, 14, 12, 14)));
 
-        // Header bảng: Tiêu đề + đếm số lượng
         JPanel pnlHead = new JPanel(new BorderLayout());
         pnlHead.setOpaque(false);
 
@@ -200,7 +191,6 @@ public class TaoPhieuDoiTraUI extends JPanel {
 
         card.add(pnlHead, BorderLayout.NORTH);
 
-        // Bảng dữ liệu
         String[] cols = {
                 "STT", "Mã phiếu ĐT", "Ngày lập", "Mã HĐ gốc", "Khách hàng",
                 "Biển số xe", "Tiếp nhận viên", "Tiền hoàn trả", "Lý do đổi trả"
@@ -220,7 +210,6 @@ public class TaoPhieuDoiTraUI extends JPanel {
         tblPhieu.getTableHeader().setForeground(C_TEXT_HEAD);
         tblPhieu.getTableHeader().setPreferredSize(new Dimension(0, 38));
 
-        // Column widths
         tblPhieu.getColumnModel().getColumn(0).setPreferredWidth(45);
         tblPhieu.getColumnModel().getColumn(0).setMaxWidth(60);
         tblPhieu.getColumnModel().getColumn(1).setPreferredWidth(140);
@@ -232,7 +221,6 @@ public class TaoPhieuDoiTraUI extends JPanel {
         tblPhieu.getColumnModel().getColumn(7).setPreferredWidth(125);
         tblPhieu.getColumnModel().getColumn(8).setPreferredWidth(230);
 
-        // Renderers
         DefaultTableCellRenderer centerRender = new DefaultTableCellRenderer();
         centerRender.setHorizontalAlignment(SwingConstants.CENTER);
         tblPhieu.getColumnModel().getColumn(0).setCellRenderer(centerRender);
@@ -241,7 +229,6 @@ public class TaoPhieuDoiTraUI extends JPanel {
         tblPhieu.getColumnModel().getColumn(3).setCellRenderer(centerRender);
         tblPhieu.getColumnModel().getColumn(5).setCellRenderer(centerRender);
 
-        // Renderer cho tiền hoàn trả (căn phải, màu đỏ nổi bật)
         tblPhieu.getColumnModel().getColumn(7).setCellRenderer(new DefaultTableCellRenderer() {
             @Override
             public Component getTableCellRendererComponent(JTable table, Object value, boolean isSelected, boolean hasFocus, int row, int col) {
@@ -256,8 +243,26 @@ public class TaoPhieuDoiTraUI extends JPanel {
         });
 
         tblPhieu.getSelectionModel().addListSelectionListener(e -> {
-            boolean coChon = tblPhieu.getSelectedRow() >= 0;
+            if (e.getValueIsAdjusting()) return;
+            int selected = tblPhieu.getSelectedRow();
+            boolean coChon = selected >= 0 && selected < dsPhieuDoiTra.size();
             btnXemChiTiet.setEnabled(coChon);
+            pnlChiTietNhanh.setVisible(coChon);
+            if (coChon) {
+                PhieuDoiTra p = dsPhieuDoiTra.get(selected);
+                String kh = p.getHoaDon() != null && p.getHoaDon().getKhachHang() != null
+                        ? p.getHoaDon().getKhachHang().getHoTen() : "--";
+                String xe = p.getHoaDon() != null && p.getHoaDon().getPhieuSuaChua() != null
+                        && p.getHoaDon().getPhieuSuaChua().getXe() != null
+                        ? p.getHoaDon().getPhieuSuaChua().getXe().getBienSoXe() : "--";
+                lblChiTietNhanh.setText("<html><b>Mã phiếu:</b> " + p.getMaPhieuDT()
+                        + " &nbsp;&nbsp; <b>Khách hàng:</b> " + kh
+                        + " &nbsp;&nbsp; <b>Biển số:</b> " + xe
+                        + " &nbsp;&nbsp; <b>Tiền hoàn:</b> " + moneyFmt.format(p.getSoTienHoanTra())
+                        + "<br><b>Lý do:</b> " + escapeHtml(p.getLyDoDoiTra() == null ? "--" : p.getLyDoDoiTra()) + "</html>");
+            }
+            card.revalidate();
+            card.repaint();
         });
 
         tblPhieu.addMouseListener(new MouseAdapter() {
@@ -271,32 +276,34 @@ public class TaoPhieuDoiTraUI extends JPanel {
 
         JScrollPane scroll = new JScrollPane(tblPhieu);
         scroll.setBorder(BorderFactory.createLineBorder(C_BORDER, 1));
-        card.add(scroll, BorderLayout.CENTER);
+        scroll.setPreferredSize(new Dimension(0, 260));
+        scroll.setMinimumSize(new Dimension(0, 220));
+        JPanel content = new JPanel();
+        content.setOpaque(false);
+        content.setLayout(new BoxLayout(content, BoxLayout.Y_AXIS));
+        scroll.setAlignmentX(Component.LEFT_ALIGNMENT);
+        content.add(scroll);
+        pnlChiTietNhanh = new JPanel(new BorderLayout(0, 8));
+        pnlChiTietNhanh.setBackground(C_WHITE);
+        pnlChiTietNhanh.setBorder(new EmptyBorder(10, 4, 2, 4));
+        pnlChiTietNhanh.setVisible(false);
+        JLabel titleDetail = new JLabel("Chi tiết phiếu được chọn");
+        titleDetail.setFont(f(Font.BOLD, 14));
+        titleDetail.setForeground(C_TEXT_HEAD);
+        lblChiTietNhanh = new JLabel(" ");
+        lblChiTietNhanh.setFont(f(Font.PLAIN, 12));
+        lblChiTietNhanh.setForeground(C_TEXT_MAIN);
+        pnlChiTietNhanh.add(titleDetail, BorderLayout.NORTH);
+        pnlChiTietNhanh.add(lblChiTietNhanh, BorderLayout.CENTER);
+        pnlChiTietNhanh.setAlignmentX(Component.LEFT_ALIGNMENT);
+        content.add(pnlChiTietNhanh);
+        card.add(content, BorderLayout.CENTER);
 
         return card;
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // 3. TẢI DỮ LIỆU & BỘ LỌC
-    // ─────────────────────────────────────────────────────────────────────────
     public void taiDanhSachPhieuDoiTra() {
-        lblSoLuong.setText("Đang tải dữ liệu...");
-        new SwingWorker<List<PhieuDoiTra>, Void>() {
-            @Override
-            protected List<PhieuDoiTra> doInBackground() {
-                return controller.layTatCaPhieuDoiTra();
-            }
-
-            @Override
-            protected void done() {
-                try {
-                    dsPhieuDoiTra = get();
-                    capNhatBangPhieu(dsPhieuDoiTra);
-                } catch (Exception ex) {
-                    lblSoLuong.setText("Lỗi tải dữ liệu: " + ex.getMessage());
-                }
-            }
-        }.execute();
+        xoaKetQuaTimKiem();
     }
 
     private void xoaKetQuaTimKiem() {
@@ -304,10 +311,19 @@ public class TaoPhieuDoiTraUI extends JPanel {
         modelPhieu.setRowCount(0);
         lblSoLuong.setText("Nhập từ khóa rồi bấm Tìm kiếm");
         btnXemChiTiet.setEnabled(false);
+        pnlChiTietNhanh.setVisible(false);
+    }
+
+    private static String escapeHtml(String value) {
+        return value.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
     }
 
     private void thucHienLoc() {
         String tuKhoa = txtTimKiem.getText().trim();
+        if (tuKhoa.isEmpty()) {
+            xoaKetQuaTimKiem();
+            return;
+        }
         lblSoLuong.setText("Đang tìm kiếm...");
         new SwingWorker<List<PhieuDoiTra>, Void>() {
             @Override
@@ -372,9 +388,6 @@ public class TaoPhieuDoiTraUI extends JPanel {
         btnXemChiTiet.setEnabled(false);
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // 4. PHÍM TẮT & ĐIỀU HƯỚNG MODAL
-    // ─────────────────────────────────────────────────────────────────────────
     private void caiDatPhimTat() {
         InputMap im = getInputMap(JComponent.WHEN_IN_FOCUSED_WINDOW);
         ActionMap am = getActionMap();
@@ -418,13 +431,10 @@ public class TaoPhieuDoiTraUI extends JPanel {
         dialog.setVisible(true);
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // 5. MODAL 1: XEM CHI TIẾT PHIẾU ĐỔI TRẢ
-    // ─────────────────────────────────────────────────────────────────────────
     public static class ChiTietPhieuDoiTraModalDialog extends JDialog {
 
         private final PhieuDoiTra phieuDT;
-        private final TaoPhieuDoiTraBusiness controller = new TaoPhieuDoiTraBusiness();
+        private final PhieuDoiTra_Business controller = new PhieuDoiTra_Business();
         private final DecimalFormat moneyFmt = new DecimalFormat("#,### đ");
         private final SimpleDateFormat dateFmt = new SimpleDateFormat("dd/MM/yyyy HH:mm");
 
@@ -444,7 +454,6 @@ public class TaoPhieuDoiTraUI extends JPanel {
             add(buildBody(), BorderLayout.CENTER);
             add(buildFooter(), BorderLayout.SOUTH);
 
-            // Mở toàn màn hình làm việc (trừ Taskbar)
             GraphicsEnvironment ge = GraphicsEnvironment.getLocalGraphicsEnvironment();
             Rectangle bounds = ge.getMaximumWindowBounds();
             setBounds(bounds.x + 10, bounds.y + 10, bounds.width - 20, bounds.height - 20);
@@ -485,15 +494,12 @@ public class TaoPhieuDoiTraUI extends JPanel {
             body.setBackground(C_WHITE);
             body.setBorder(new EmptyBorder(0, 24, 16, 24));
 
-            // Khối 1: Thông tin hóa đơn & Khách hàng
             body.add(buildCardThongTinChung());
             body.add(Box.createVerticalStrut(14));
 
-            // Khối 2: Lý do đổi trả
             body.add(buildCardLyDo());
             body.add(Box.createVerticalStrut(14));
 
-            // Khối 3: Bảng chi tiết các hạng mục đổi trả
             body.add(buildCardBangChiTiet());
 
             JScrollPane scroll = new JScrollPane(body);
@@ -610,7 +616,6 @@ public class TaoPhieuDoiTraUI extends JPanel {
             scrollTable.setPreferredSize(new Dimension(0, 180));
             content.add(scrollTable, BorderLayout.CENTER);
 
-            // Footer tính tổng tiền hoàn
             JPanel pnlTong = new JPanel(new BorderLayout(10, 4));
             pnlTong.setOpaque(false);
             pnlTong.setBorder(new EmptyBorder(8, 0, 0, 0));
@@ -726,12 +731,9 @@ public class TaoPhieuDoiTraUI extends JPanel {
         }
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // 6. MODAL 2: TẠO PHIẾU ĐỔI TRẢ MỚI (BÁM SÁT NGHIỆP VỤ & FIGMA)
-    // ─────────────────────────────────────────────────────────────────────────
     public static class TaoPhieuDoiTraModalDialog extends JDialog {
 
-        private final TaoPhieuDoiTraBusiness controller = new TaoPhieuDoiTraBusiness();
+        private final PhieuDoiTra_Business controller = new PhieuDoiTra_Business();
         private final DecimalFormat moneyFmt = new DecimalFormat("#,### đ");
         private final SimpleDateFormat dateFmt = new SimpleDateFormat("dd/MM/yyyy HH:mm");
 
@@ -744,10 +746,8 @@ public class TaoPhieuDoiTraUI extends JPanel {
         private List<ChiTietLinhKien> dsLKHoaDon = new ArrayList<>();
         private final List<HangMucItem> dsHangMucCombo = new ArrayList<>();
 
-        // Danh sách các chi tiết đổi trả người dùng thêm vào
         private final List<ChiTietDoiTra> dsChiTietDoiTra = new ArrayList<>();
 
-        // Components Khối 1: Chọn HĐ
         private JComboBox<String> cboHoaDon;
         private JTextField txtKhachHang;
         private JTextField txtBienSo;
@@ -756,7 +756,6 @@ public class TaoPhieuDoiTraUI extends JPanel {
         private JTextField txtThoiHan;
         private JLabel lblDieuKienBadge;
 
-        // Components Khối 2: Chọn hạng mục
         private JComboBox<String> cboHangMuc;
         private JSpinner spnSoLuongDT;
         private JComboBox<String> cboHuongXuLy;
@@ -764,10 +763,8 @@ public class TaoPhieuDoiTraUI extends JPanel {
         private JTable tblBangDT;
         private JLabel lblTongHoanTraTamTinh;
 
-        // Components Khối 3: Lý do
         private JTextArea txtLyDo;
 
-        // Actions & Status
         private JButton btnLuu;
         private JButton btnHuy;
         private JLabel lblStatus;
@@ -782,7 +779,6 @@ public class TaoPhieuDoiTraUI extends JPanel {
             add(buildModalBody(), BorderLayout.CENTER);
             add(buildModalFooter(), BorderLayout.SOUTH);
 
-            // Mở toàn màn hình làm việc (trừ Taskbar)
             GraphicsEnvironment ge = GraphicsEnvironment.getLocalGraphicsEnvironment();
             Rectangle bounds = ge.getMaximumWindowBounds();
             setBounds(bounds.x + 10, bounds.y + 10, bounds.width - 20, bounds.height - 20);
@@ -930,7 +926,6 @@ public class TaoPhieuDoiTraUI extends JPanel {
 
             content.add(toolRow, BorderLayout.NORTH);
 
-            // Bảng danh sách hạng mục đề nghị đổi trả
             String[] cols = {
                     "STT", "Phân loại", "Mã", "Tên hạng mục", "ĐVT", "Số lượng", "Đơn giá", "Hướng xử lý", "Thành tiền hoàn"
             };
@@ -974,7 +969,6 @@ public class TaoPhieuDoiTraUI extends JPanel {
             scrollTable.setPreferredSize(new Dimension(0, 160));
             content.add(scrollTable, BorderLayout.CENTER);
 
-            // Footer ước tính hoàn tiền
             JPanel footer = new JPanel(new FlowLayout(FlowLayout.RIGHT, 12, 4));
             footer.setOpaque(false);
             JLabel lblUocTinh = new JLabel("Ước tính số tiền hoàn trả lại cho khách:");
@@ -1043,9 +1037,6 @@ public class TaoPhieuDoiTraUI extends JPanel {
             return bar;
         }
 
-        // ─────────────────────────────────────────────────────────────────────
-        // LOGIC BINDING & EVENTS
-        // ─────────────────────────────────────────────────────────────────────
         private void napDanhSachHoaDon() {
             lblStatus.setText("Đang tải danh sách hóa đơn đủ điều kiện đổi trả...");
             new SwingWorker<List<HoaDon>, Void>() {
@@ -1101,7 +1092,6 @@ public class TaoPhieuDoiTraUI extends JPanel {
             if (ngayTT != null) {
                 txtNgayThanhToan.setText(dateFmt.format(ngayTT));
 
-                // Tính thời hạn còn lại (7 ngày)
                 Calendar cal = Calendar.getInstance();
                 cal.setTime(ngayTT);
                 cal.add(Calendar.DAY_OF_YEAR, 7);
@@ -1121,7 +1111,6 @@ public class TaoPhieuDoiTraUI extends JPanel {
             lblDieuKienBadge.setText("✓ Đủ điều kiện đổi trả");
             lblDieuKienBadge.setForeground(C_SUCCESS);
 
-            // Nạp hạng mục từ hóa đơn
             if (phieu != null) {
                 lblStatus.setText("Đang nạp các hạng mục từ hóa đơn " + hoaDonDangChon.getMaHoaDon() + "...");
                 new SwingWorker<Void, Void>() {
@@ -1173,7 +1162,6 @@ public class TaoPhieuDoiTraUI extends JPanel {
             }
             HangMucItem item = dsHangMucCombo.get(idx - 1);
 
-            // Cập nhật các lựa chọn hướng xử lý phù hợp với nghiệp vụ CarZone
             cboHuongXuLy.removeAllItems();
             if (item.isDichVu) {
                 cboHuongXuLy.addItem("Hoàn tiền");
@@ -1183,7 +1171,6 @@ public class TaoPhieuDoiTraUI extends JPanel {
                 cboHuongXuLy.addItem("Đổi mới linh kiện");
             }
 
-            // Tính số lượng còn lại có thể đổi trả
             int daChon = 0;
             for (ChiTietDoiTra ct : dsChiTietDoiTra) {
                 if (item.isDichVu && item.ma.equals(ct.getMaDV())) {
@@ -1219,7 +1206,6 @@ public class TaoPhieuDoiTraUI extends JPanel {
                 return;
             }
 
-            // Kiểm tra tổng số lượng đã thêm không vượt quá số lượng trong hóa đơn
             int daChon = 0;
             for (ChiTietDoiTra ct : dsChiTietDoiTra) {
                 if (item.isDichVu && item.ma.equals(ct.getMaDV())) {
@@ -1235,7 +1221,6 @@ public class TaoPhieuDoiTraUI extends JPanel {
                 return;
             }
 
-            // Xác định Hướng xử lý
             String chonHX = (String) cboHuongXuLy.getSelectedItem();
             HuongXuLyDoiTra huongXuLy;
             if ("Đổi mới linh kiện".equals(chonHX)) {
@@ -1264,7 +1249,7 @@ public class TaoPhieuDoiTraUI extends JPanel {
 
             dsChiTietDoiTra.add(ctMoi);
             capNhatBangDoiTra();
-            onChonHangMuc(); // reset lại spinner số lượng
+            onChonHangMuc();
         }
 
         private void xoaHangMucKhoiDanhSach() {
@@ -1425,9 +1410,6 @@ public class TaoPhieuDoiTraUI extends JPanel {
         }
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // 7. HELPER CLASSES & BADGE RENDERERS
-    // ─────────────────────────────────────────────────────────────────────────
     private static class HangMucItem {
         final boolean isDichVu;
         final String ma;

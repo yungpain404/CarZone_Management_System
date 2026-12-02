@@ -1,11 +1,10 @@
 package ui;
 
 import backup.AppShutdownManager;
-import business.AuthBusiness;
-import business.AuthBusiness.NavigationItem;
-import business.DashboardBusiness;
-import business.TraCuuBusiness;
-import dto.*;
+import business.Auth_Business;
+import business.Auth_Business.NavigationItem;
+import business.Dashboard_Business;
+import business.TraCuu_Business;
 import entity.NhanVien;
 import entity.DichVu;
 import entity.LinhKien;
@@ -41,77 +40,46 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.function.Consumer;
 
-/**
- * MainFrame: Khung giao diện chính của toàn bộ hệ thống CarZone.
- * Tái hiện chuẩn mực 100% theo bản thiết kế Figma (tham chiếu image45.png).
- *
- * Cấu trúc 3 thành phần cốt lõi:
- * 1. HEADER (Ở TRÊN CÙNG - 70px):
- * - Logo CarZone + Tên thương hiệu + Khẩu hiệu gara.
- * - Thanh tìm kiếm thông minh bo tròn pill (Placeholder thay đổi linh hoạt theo
- * vai trò).
- * - Nút Help, Nút About.
- * - Cụm thông tin định danh người dùng: Avatar chữ cái đầu, Họ và tên, Vai trò
- * · Mã NV (Lấy từ Session).
- * - Nút Đăng xuất an toàn (kết nối trực tiếp với AuthBusiness).
- *
- * 2. NAVIGATION (BÊN TRÁI - 240px):
- * - Menu thanh bên (Sidebar) cấp quyền tự động theo vai trò xác thực từ
- * UserSession:
- * + CHU_CUA_HANG: 10 chức năng (Dashboard, Doanh thu, Dịch vụ, Kho linh kiện,
- * YC linh kiện, Khuyến mãi, Nhân viên, Tài khoản, Tra cứu, Hồ sơ cá nhân).
- * + TIEP_NHAN_VIEN: 7 chức năng (Dashboard, Khách & xe, Lập phiếu sửa chữa, Hóa
- * đơn thanh toán, Đổi trả, Tra cứu, Hồ sơ cá nhân).
- * + KY_THUAT_VIEN: 6 chức năng (Dashboard, Phiếu được giao, Cập nhật sửa chữa,
- * YC linh kiện, Tra cứu, Hồ sơ cá nhân).
- * - Các nút bo góc 10px, hiệu ứng active nền xanh nhạt #EFF6FF viền #BFDBFE chữ
- * xanh #2563EB theo chuẩn image45.png.
- *
- * 3. CONTENTPANEL (Ở GIỮA - CARDLAYOUT):
- * - Tự động hoán đổi page hiển thị dựa trên navigation mà người dùng bấm chọn:
- * + Trang Dashboard: Tái hiện đầy đủ KPI card, khối công việc, cảnh báo tồn
- * kho, biểu đồ doanh thu (Chủ cửa hàng chuẩn image45.png).
- * + Các trang phân hệ chức năng: Mở đúng trang với tiêu đề, thanh toolbar tác
- * vụ và bảng dữ liệu thật từ DB.
- * + Trang Thông tin cá nhân: Hiển thị thẻ hồ sơ nhân sự trích xuất từ Session.
- */
 public class MainFrame extends JFrame {
+    @SuppressWarnings("unchecked")
+    private static <T> T field(Map<String, Object> row, String key) { return (T) row.get(key); }
+    private static int number(Map<String, Object> row, String key) { return ((Number) row.get(key)).intValue(); }
+    private static double amount(Map<String, Object> row, String key) { return ((Number) row.get(key)).doubleValue(); }
+    @SuppressWarnings("unchecked") private static List<Map<String, Object>> mapRows(Map<String, Object> row, String key) { return (List<Map<String, Object>>) row.get(key); }
+    @SuppressWarnings("unchecked") private static Map<String, Integer> intMap(Map<String, Object> row, String key) { return (Map<String, Integer>) row.get(key); }
 
-    // ── Bảng màu chuẩn tuyệt đối từ Figma (image45.png) ─────────────────────
-    public static final Color C_BG = new Color(0xF8FAFC); // Nền app #F8FAFC
-    public static final Color C_WHITE = Color.WHITE; // Nền card, header, sidebar
-    public static final Color C_BORDER = new Color(0xE2E8F0); // Viền card #E2E8F0
-    public static final Color C_INPUT_STROKE = new Color(0xCBD5E1); // Viền input #CBD5E1
-    public static final Color C_TEXT_HEAD = new Color(0x0F172A); // Tiêu đề lớn #0F172A
-    public static final Color C_TEXT_MAIN = new Color(0x334155); // Nhãn chính #334155
-    public static final Color C_TEXT_SUBTLE = new Color(0x64748B); // Text phụ #64748B
-    public static final Color C_TEXT_MUTED = new Color(0x94A3B8); // Muted text #94A3B8
-    public static final Color C_PRIMARY = new Color(0x2563EB); // Xanh chủ đạo #2563EB
-    public static final Color C_PRIMARY_HV = new Color(0x1D4ED8); // Hover nút chính #1D4ED8
-    public static final Color C_PRIMARY_BG = new Color(0xEFF6FF); // Nền active / thẻ phụ #EFF6FF
-    public static final Color C_PRIMARY_BR = new Color(0xBFDBFE); // Viền nút Help #BFDBFE
-    public static final Color C_DANGER = new Color(0xDC2626); // Đỏ cảnh báo / Đăng xuất #DC2626
-    public static final Color C_DANGER_BG = new Color(0xFEF2F2); // Nền đỏ cảnh báo #FEF2F2
-    public static final Color C_WARN = new Color(0xD97706); // Cam / vàng #D97706
-    public static final Color C_WARN_BG = new Color(0xFFFBEB); // Nền vàng nhạt
-    public static final Color C_SUCCESS = new Color(0x059669); // Xanh lá #059669
-    public static final Color C_SUCCESS_BG = new Color(0xECFDF5); // Nền xanh lá nhạt
+    public static final Color C_BG = new Color(0xF8FAFC);
+    public static final Color C_WHITE = Color.WHITE;
+    public static final Color C_BORDER = new Color(0xE2E8F0);
+    public static final Color C_INPUT_STROKE = new Color(0xCBD5E1);
+    public static final Color C_TEXT_HEAD = new Color(0x0F172A);
+    public static final Color C_TEXT_MAIN = new Color(0x334155);
+    public static final Color C_TEXT_SUBTLE = new Color(0x64748B);
+    public static final Color C_TEXT_MUTED = new Color(0x94A3B8);
+    public static final Color C_PRIMARY = new Color(0x2563EB);
+    public static final Color C_PRIMARY_HV = new Color(0x1D4ED8);
+    public static final Color C_PRIMARY_BG = new Color(0xEFF6FF);
+    public static final Color C_PRIMARY_BR = new Color(0xBFDBFE);
+    public static final Color C_DANGER = new Color(0xDC2626);
+    public static final Color C_DANGER_BG = new Color(0xFEF2F2);
+    public static final Color C_WARN = new Color(0xD97706);
+    public static final Color C_WARN_BG = new Color(0xFFFBEB);
+    public static final Color C_SUCCESS = new Color(0x059669);
+    public static final Color C_SUCCESS_BG = new Color(0xECFDF5);
 
-    // ── Bảng màu khung Dashboard Chủ cửa hàng (Figma node 83:7716) ──────────
-    public static final Color F_BG = new Color(0xF4F7FB); // Nền khung nội dung #F4F7FB
-    public static final Color F_LINE = new Color(0xE3E9F2); // Viền card / header / sidebar #E3E9F2
-    public static final Color F_TITLE = new Color(0x14233D); // Tiêu đề, số liệu đậm #14233D
-    public static final Color F_DESC = new Color(0x7A889C); // Chữ mô tả phụ #7A889C
-    public static final Color F_LABEL = new Color(0x40516A); // Nhãn bảng / mục lục #40516A
-    public static final Color F_ACCENT_BG = new Color(0xEDF4FF); // Nền xanh nhạt (active, badge) #EDF4FF
-    public static final Color F_DANGER = new Color(0xCA4850); // Đỏ cảnh báo #CA4850
-    public static final Color F_DANGER_BG = new Color(0xFFF0F1); // Nền badge đỏ #FFF0F1
-    public static final Color F_DEEP = new Color(0x183C78); // Số doanh thu đậm #183C78
-    public static final Color F_BAR_SOFT = new Color(0xBDD5FE); // Cột biểu đồ nhạt #BDD5FE
-    public static final Color F_TEAL = new Color(0x39B9D0); // Thanh cơ cấu: tiền mặt #39B9D0
-    public static final Color F_ON_BLUE = new Color(0xDFEAFE); // Chữ phụ trên nền xanh #DFEAFE
+    public static final Color F_BG = new Color(0xF4F7FB);
+    public static final Color F_LINE = new Color(0xE3E9F2);
+    public static final Color F_TITLE = new Color(0x14233D);
+    public static final Color F_DESC = new Color(0x7A889C);
+    public static final Color F_LABEL = new Color(0x40516A);
+    public static final Color F_ACCENT_BG = new Color(0xEDF4FF);
+    public static final Color F_DANGER = new Color(0xCA4850);
+    public static final Color F_DANGER_BG = new Color(0xFFF0F1);
+    public static final Color F_DEEP = new Color(0x183C78);
+    public static final Color F_BAR_SOFT = new Color(0xBDD5FE);
+    public static final Color F_TEAL = new Color(0x39B9D0);
+    public static final Color F_ON_BLUE = new Color(0xDFEAFE);
 
-    // ── Font chữ chuẩn Arimo / SansSerif ─────────────────────────────────────
     private static final String FONT_FAMILY = detectFont();
 
     private static String detectFont() {
@@ -128,17 +96,13 @@ public class MainFrame extends JFrame {
 
     public static final DecimalFormat MONEY_FMT = new DecimalFormat("#,###");
     public static final SimpleDateFormat DATE_FMT = new SimpleDateFormat("dd/MM/yyyy");
-    /**
-     * Dùng riêng cho LocalDate (entity NhanVien.ngaySinh, ngayVaoLam).
-     * SimpleDateFormat không nhận LocalDate.
-     */
+
     public static final DateTimeFormatter LOCAL_DATE_FMT = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
-    // ── Thuộc tính điều khiển ───────────────────────────────────────────────
     private final NhanVien nhanVien;
-    private final AuthBusiness authController = new AuthBusiness();
-    private final DashboardBusiness dashboardController = new DashboardBusiness();
-    private final TraCuuBusiness traCuuController = new TraCuuBusiness();
+    private final Auth_Business authController = new Auth_Business();
+    private final Dashboard_Business dashboardController = new Dashboard_Business();
+    private final TraCuu_Business traCuuController = new TraCuu_Business();
 
     private CardLayout contentCardLayout;
     private JPanel pnlContentPanel;
@@ -153,7 +117,6 @@ public class MainFrame extends JFrame {
     private LapPhieuTiepNhanUI lapPhieuTiepNhanUI;
     private LapHoaDonThanhToanUI lapHoaDonThanhToanUI;
 
-    // Header dynamic components
     private JLabel lblHeaderUserName;
     private JLabel lblHeaderUserRole;
     private JLabel lblHeaderAvatar;
@@ -164,7 +127,7 @@ public class MainFrame extends JFrame {
     }
 
     public MainFrame(NhanVien nv) {
-        // Đồng bộ đối tượng nhân viên vào phiên UserSession
+
         if (UserSession.getInstance().daDangNhap()) {
             this.nhanVien = UserSession.getInstance().getNhanVien();
         } else if (nv != null) {
@@ -175,7 +138,7 @@ public class MainFrame extends JFrame {
             UserSession.getInstance().batDauPhien(null, this.nhanVien);
         }
 
-        String tenVaiTro = AuthBusiness.layTenVaiTro(this.nhanVien.getVaiTro());
+        String tenVaiTro = Auth_Business.layTenVaiTro(this.nhanVien.getVaiTro());
         setTitle("CarZone – " + tenVaiTro + " (" + this.nhanVien.getHoTen() + ")");
         setSize(1170, 800);
         setMinimumSize(new Dimension(1024, 700));
@@ -185,7 +148,6 @@ public class MainFrame extends JFrame {
         setDefaultCloseOperation(JFrame.DO_NOTHING_ON_CLOSE);
         getContentPane().setBackground(C_BG);
 
-        // Icon ứng dụng cho Title bar và Windows Taskbar
         ImageIcon appIcon32 = loadSquareAppIcon(32);
         ImageIcon appIcon64 = loadSquareAppIcon(64);
         ImageIcon appIcon16 = loadSquareAppIcon(16);
@@ -213,44 +175,32 @@ public class MainFrame extends JFrame {
         return nv;
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // KHỞI TẠO CẤU TRÚC 3 THÀNH PHẦN (BorderLayout)
-    // ─────────────────────────────────────────────────────────────────────────
     private void initComponents() {
         setLayout(new BorderLayout(0, 0));
 
-        // 1. HEADER Ở TRÊN CÙNG (NORTH)
         add(buildHeader(), BorderLayout.NORTH);
 
-        // 2. KHỐI TRUNG TÂM: SIDEBAR TRÁI (WEST) + CONTENTPANEL GIỮA (CENTER)
         JPanel centerContainer = new JPanel(new BorderLayout(0, 0));
         centerContainer.setOpaque(false);
 
-        // Navigation bên trái
         centerContainer.add(buildSidebar(), BorderLayout.WEST);
 
-        // ContentPanel ở giữa dùng CardLayout để mở đúng Page theo navigation
         contentCardLayout = new CardLayout();
         pnlContentPanel = new JPanel(contentCardLayout);
         pnlContentPanel.setOpaque(false);
 
-        // Nạp tất cả các Page dựa trên quyền của Role vào ContentPanel
         napCacPageTheoRole();
 
         centerContainer.add(pnlContentPanel, BorderLayout.CENTER);
         add(centerContainer, BorderLayout.CENTER);
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // 1. HEADER (70px cố định – Bám sát tuyệt đối image45.png)
-    // ─────────────────────────────────────────────────────────────────────────
     private JPanel buildHeader() {
         JPanel header = new JPanel(new BorderLayout(0, 0));
         header.setBackground(C_WHITE);
         header.setPreferredSize(new Dimension(1170, 64));
         header.setBorder(BorderFactory.createMatteBorder(0, 0, 1, 0, F_LINE));
 
-        // ── Trái: Logo CarZone + Tên thương hiệu + Khẩu hiệu ─────────────────
         JPanel pnlLeft = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 14));
         pnlLeft.setOpaque(false);
 
@@ -274,8 +224,6 @@ public class MainFrame extends JFrame {
         pnlLeft.add(pnlBrand);
         header.add(pnlLeft, BorderLayout.WEST);
 
-        // ── Phải: Search + Help/About + Định danh + Đăng xuất ────────────────
-        // (Figma 83:7716 – cụm "Header actions" xếp cạnh nhau, gap 20px)
         JPanel pnlRight = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 12));
         pnlRight.setOpaque(false);
 
@@ -289,11 +237,9 @@ public class MainFrame extends JFrame {
         searchBox.setHandlers(this::hienThiGoiYTimKiem, this::chonGoiYTimKiem);
         pnlRight.add(searchBox);
 
-        // ── Nhóm link nhanh Help / About (gap 4px) ───────────────────────────
         JPanel pnlLinks = new JPanel(new FlowLayout(FlowLayout.LEFT, 4, 0));
         pnlLinks.setOpaque(false);
 
-        // Nút Help – nền trắng bình thường (chỉ đổi nền xanh khi đang ở trang Help)
         JButton btnHelp = new RoundedButton("Help", 12, C_WHITE, new Color(0xF1F5F9), F_LINE);
         btnHelp.setIcon(new HelpIcon(C_TEXT_MAIN, 16));
         btnHelp.setIconTextGap(6);
@@ -318,7 +264,6 @@ public class MainFrame extends JFrame {
 
         pnlRight.add(pnlLinks);
 
-        // ── Định danh chủ cửa hàng: Avatar tròn + Họ tên + Vai trò · Mã NV ───
         JPanel pnlIdentity = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 2));
         pnlIdentity.setOpaque(false);
 
@@ -351,7 +296,7 @@ public class MainFrame extends JFrame {
         lblHeaderUserName.setForeground(F_TITLE);
         pnlUserText.add(lblHeaderUserName);
 
-        String roleStr = AuthBusiness.layTenVaiTro(nhanVien.getVaiTro())
+        String roleStr = Auth_Business.layTenVaiTro(nhanVien.getVaiTro())
                 + " · " + (nhanVien.getMaNV() != null ? nhanVien.getMaNV() : "");
         lblHeaderUserRole = new JLabel(roleStr);
         lblHeaderUserRole.setFont(f(Font.PLAIN, 11));
@@ -361,7 +306,6 @@ public class MainFrame extends JFrame {
         pnlIdentity.add(pnlUserText);
         pnlRight.add(pnlIdentity);
 
-        // ── Đăng xuất: vạch dọc phân cách + icon + nhãn đỏ #CA4850 ───────────
         JPanel pnlLogout = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 12));
         pnlLogout.setOpaque(false);
         pnlLogout.setBorder(BorderFactory.createCompoundBorder(
@@ -391,9 +335,6 @@ public class MainFrame extends JFrame {
         return header;
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // 2. NAVIGATION (SIDEBAR 260px – Figma 83:7716, icon màu 30px, cao 56px)
-    // ─────────────────────────────────────────────────────────────────────────
     private JPanel buildSidebar() {
         JPanel sidebar = new JPanel();
         sidebar.setLayout(new BoxLayout(sidebar, BoxLayout.Y_AXIS));
@@ -403,7 +344,6 @@ public class MainFrame extends JFrame {
                 BorderFactory.createMatteBorder(0, 0, 0, 1, F_LINE),
                 new EmptyBorder(14, 10, 10, 10)));
 
-        // Lấy danh sách chức năng CHÍNH XÁC theo vai trò trong UserSession
         List<NavigationItem> items = authController.layDanhSachNavigationTheoRole(nhanVien.getVaiTro());
         mapNavButtons.clear();
 
@@ -415,13 +355,11 @@ public class MainFrame extends JFrame {
             sidebar.add(Box.createVerticalStrut(6));
         }
 
-        // Khoảng trống co giãn giữ khoảng trắng dưới cùng như bản thiết kế
         sidebar.add(Box.createVerticalGlue());
 
         return sidebar;
     }
 
-    /** Ánh xạ navId → file icon màu đã tải từ Figma (img/nav_*.png). */
     private static String iconTheoNavId(String navId) {
         return switch (navId) {
             case "NAV_DASHBOARD" -> "nav_dashboard.png";
@@ -442,9 +380,6 @@ public class MainFrame extends JFrame {
 
     private static final Map<String, Image> CACHE_ICON_SIDEBAR = new HashMap<>();
 
-    /**
-     * Đọc icon từ classpath (/ten_file.png) hoặc fallback file img/ten_file.png.
-     */
     public static Image docIconSidebar(String fileName) {
         if (CACHE_ICON_SIDEBAR.containsKey(fileName))
             return CACHE_ICON_SIDEBAR.get(fileName);
@@ -478,7 +413,6 @@ public class MainFrame extends JFrame {
             return lbl;
         }
 
-        // Fallback: emoji theo NavigationItem (dùng cho vai trò chưa có bộ icon màu)
         JLabel lbl = new JLabel(item.getIcon(), SwingConstants.CENTER);
         lbl.setFont(new Font("Segoe UI Emoji", Font.PLAIN, 17));
         lbl.setPreferredSize(new Dimension(30, 30));
@@ -487,7 +421,7 @@ public class MainFrame extends JFrame {
     }
 
     private JButton createSidebarButton(NavigationItem item) {
-        // Văn bản cho phép xuống dòng theo bề rộng còn lại (như Figma: 1 dòng tròn)
+
         String htmlText = "<html><body style='margin:0; line-height:1.2; width:172px;'>"
                 + item.getTieuDe() + "</body></html>";
 
@@ -512,7 +446,7 @@ public class MainFrame extends JFrame {
                 g2.setColor(bg);
                 g2.fill(clip);
                 if (isActive) {
-                    // Vạch trái 3px màu xanh chủ đạo, cắt theo bo góc 10px
+
                     g2.setColor(C_PRIMARY);
                     g2.clip(clip);
                     g2.fillRect(0, 0, 3, getHeight());
@@ -543,16 +477,11 @@ public class MainFrame extends JFrame {
         lblText.setForeground(isInitialActive ? C_PRIMARY : F_LABEL);
         btn.add(lblText, BorderLayout.CENTER);
 
-        // Click vào nút navigation sẽ đổi Page trong ContentPanel
         btn.addActionListener(e -> moPageTheoNavigation(item.getId()));
 
         return btn;
     }
 
-    /**
-     * Mở đúng Page tương ứng với Navigation được chọn và cập nhật trạng thái
-     * Sidebar.
-     */
     public void moPageTheoNavigation(String navId) {
         if (navId == null || navId.equals(activeNavId))
             return;
@@ -563,12 +492,10 @@ public class MainFrame extends JFrame {
         }
         this.activeNavId = navId;
 
-        // Chuyển card trong contentPanel
         if (contentCardLayout != null && pnlContentPanel != null) {
             contentCardLayout.show(pnlContentPanel, navId);
         }
 
-        // Cập nhật lại màu sắc của các nút bên Navigation Sidebar
         for (Map.Entry<String, JButton> entry : mapNavButtons.entrySet()) {
             boolean isCur = entry.getKey().equals(activeNavId);
             JButton b = entry.getValue();
@@ -604,15 +531,11 @@ public class MainFrame extends JFrame {
         }
     }
 
-    /**
-     * Mở page từ nút trên Header (Help / About).
-     * Không đổi activeNavId của Sidebar – chỉ chuyển card ContentPanel.
-     */
     public void moPageHeader(String pageId) {
         if (contentCardLayout != null && pnlContentPanel != null) {
             contentCardLayout.show(pnlContentPanel, pageId);
         }
-        // Bỏ active sidebar khi đang ở trang header
+
         this.activeNavId = pageId;
         for (Map.Entry<String, JButton> entry : mapNavButtons.entrySet()) {
             JButton b = entry.getValue();
@@ -626,9 +549,6 @@ public class MainFrame extends JFrame {
         }
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // 3. CONTENTPANEL: Nạp các Page tương ứng với Navigation theo Role
-    // ─────────────────────────────────────────────────────────────────────────
     public void moLapPhieuTiepNhanVoiXe(String maKH, String bienSoXe) {
         moPageTheoNavigation("NAV_PHIEU_TIEP_NHAN");
         SwingUtilities.invokeLater(() -> {
@@ -642,9 +562,6 @@ public class MainFrame extends JFrame {
         });
     }
 
-        /**
-     * Mở màn hình Quản lý phiếu tiếp nhận và tự động áp dụng bộ lọc trạng thái hoặc từ khóa.
-     */
     public void moLapPhieuTiepNhanVoiLoc(TrangThaiPhieu trangThai, String tuKhoa) {
         moPageTheoNavigation("NAV_PHIEU_TIEP_NHAN");
         if (lapPhieuTiepNhanUI != null) {
@@ -662,7 +579,6 @@ public class MainFrame extends JFrame {
         }
     }
 
-    /** Mở màn hình thu ngân tại danh sách xe đang chờ thu tiền. */
     public void moHoaDonChoThanhToan() {
         moPageTheoNavigation("NAV_HOA_DON");
         if ("NAV_HOA_DON".equals(activeNavId) && lapHoaDonThanhToanUI != null) {
@@ -680,7 +596,6 @@ public class MainFrame extends JFrame {
                 pnlContentPanel.add(new ThongKeDoanhThuUI(nhanVien), item.getId());
             } else if ("NAV_THONG_KE".equals(item.getId()) && nhanVien.getVaiTro() != VaiTro.CHU_CUA_HANG) {
                 ThongKeSuaChuaUI thongKeUI = new ThongKeSuaChuaUI();
-                thongKeUI.setOnMoYeuCauLinhKien(() -> moPageTheoNavigation("NAV_YC_LINH_KIEN"));
                 pnlContentPanel.add(thongKeUI, item.getId());
             } else if ("NAV_QUAN_LY_DICH_VU".equals(item.getId()) && nhanVien.getVaiTro() == VaiTro.CHU_CUA_HANG) {
                 quanLyDichVuCCHUI = new QuanLyDichVuUI();
@@ -701,8 +616,6 @@ public class MainFrame extends JFrame {
             } else if ("NAV_CAP_NHAT_SUA_CHUA".equals(item.getId())) {
                 capNhatPhieuUI = new CapNhatPhieuSuaChuaUI(v -> moPageTheoNavigation("NAV_PHIEU_PHAN_CONG"));
                 pnlContentPanel.add(capNhatPhieuUI, item.getId());
-            } else if ("NAV_YC_LINH_KIEN".equals(item.getId()) && nhanVien.getVaiTro() != VaiTro.CHU_CUA_HANG) {
-                pnlContentPanel.add(new YeuCauLinhKienKTVUI(), item.getId());
             } else if ("NAV_KHUYEN_MAI".equals(item.getId()) && nhanVien.getVaiTro() == VaiTro.CHU_CUA_HANG) {
                 pnlContentPanel.add(new QuanLyKhuyenMaiUI(), item.getId());
             } else if ("NAV_NHAN_VIEN".equals(item.getId()) && nhanVien.getVaiTro() == VaiTro.CHU_CUA_HANG) {
@@ -734,16 +647,10 @@ public class MainFrame extends JFrame {
             }
         }
 
-        // Các trang Header (Help / About) – dùng chung cho mọi vai trò
         pnlContentPanel.add(new TroGiupUI(), "PAGE_TRO_GIUP");
         pnlContentPanel.add(new VeCarZoneUI(() -> moPageHeader("PAGE_TRO_GIUP")), "PAGE_VE_CARZONE");
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-
-    // ─────────────────────────────────────────────────────────────────────────
-    // 3A. TRANG DASHBOARD THEO VAI TRÒ (Bám sát 100% Figma image45.png)
-    // ─────────────────────────────────────────────────────────────────────────
     private JComponent buildRoleDashboardPage() {
         JComponent dashboardView = switch (nhanVien.getVaiTro()) {
             case CHU_CUA_HANG -> buildChuCuaHangDashboardView();
@@ -760,11 +667,6 @@ public class MainFrame extends JFrame {
         return scroll;
     }
 
-    /**
-     * Dashboard Chủ cửa hàng (Figma node 83:7716).
-     * Chỉ dựng giao diện trên EDT, dữ liệu được nạp bằng SwingWorker ở luồng nền
-     * rồi đổ vào giao diện qua {@code capNhatDuLieu(...)}.
-     */
     private JComponent buildChuCuaHangDashboardView() {
         ChuCuaHangDashboardPanel panel = new ChuCuaHangDashboardPanel();
         panel.setOnRefresh(() -> taiDuLieuDashboardChuCuaHang(panel));
@@ -774,9 +676,9 @@ public class MainFrame extends JFrame {
 
     private void taiDuLieuDashboardChuCuaHang(ChuCuaHangDashboardPanel panel) {
         if (!panel.batDauTaiDuLieu()) return;
-        new SwingWorker<ChuCuaHangDashboardData, Void>() {
+        new SwingWorker<Map<String, Object>, Void>() {
             @Override
-            protected ChuCuaHangDashboardData doInBackground() throws Exception {
+            protected Map<String, Object> doInBackground() throws Exception {
                 return dashboardController.layDataChuCuaHang();
             }
 
@@ -791,14 +693,6 @@ public class MainFrame extends JFrame {
         }.execute();
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // HELPER CHUNG CHO DASHBOARD CHỦ CỬA HÀNG (Figma 83:7716)
-    // ─────────────────────────────────────────────────────────────────────────
-
-    /**
-     * Định dạng số thập phân kiểu Việt Nam (dấu phẩy thập phân) – dùng cho biểu đồ,
-     * phần trăm.
-     */
     private static final DecimalFormat SO_NHO_FMT = new DecimalFormat("0.#",
             new DecimalFormatSymbols(Locale.forLanguageTag("vi-VN")));
 
@@ -809,7 +703,6 @@ public class MainFrame extends JFrame {
         return lbl;
     }
 
-    /** Gắn sự kiện điều hướng (chuột + con trỏ tay) cho một thành phần bất kỳ. */
     private void ganDieuHuong(JComponent comp, String navId) {
         comp.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
         comp.addMouseListener(new java.awt.event.MouseAdapter() {
@@ -820,7 +713,6 @@ public class MainFrame extends JFrame {
         });
     }
 
-    /** Tạo JLabel hiển thị ảnh minh họa 3D từ img/ (mặc định tỉ lệ vuông). */
     private JLabel taoAnh(String fileName, int w, int h) {
         Image raw = docIconSidebar(fileName);
         JLabel lbl = (raw != null)
@@ -832,7 +724,6 @@ public class MainFrame extends JFrame {
         return lbl;
     }
 
-    /** Nhãn liên kết dạng "Văn bản ↗" có thể bấm để điều hướng. */
     private JPanel taoLink(String text, int size, Color clrChu, Color clrIcon, String navId) {
         JPanel p = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 0));
         p.setOpaque(false);
@@ -842,21 +733,12 @@ public class MainFrame extends JFrame {
         return p;
     }
 
-    /**
-     * Ép bề rộng cố định cho một component (dùng trong GridBagLayout cột weightx =
-     * 0).
-     */
     private JComponent oCoRong(JComponent c, int w) {
         c.setPreferredSize(new Dimension(w, c.getPreferredSize().height));
         c.setMaximumSize(new Dimension(w, Integer.MAX_VALUE));
         return c;
     }
 
-    /**
-     * Dashboard Chủ cửa hàng – Figma node 83:7716.
-     * Chỉ dựng giao diện; dữ liệu thật được nạp nền qua SwingWorker rồi đổ vào
-     * bằng {@link #capNhatDuLieu(ChuCuaHangDashboardData)}.
-     */
     public class ChuCuaHangDashboardPanel extends ScrollableContentPanel {
 
         private final JLabel lblNgay = taoNhan(LocalDate.now().format(LOCAL_DATE_FMT), Font.BOLD, 12, F_TITLE);
@@ -883,7 +765,6 @@ public class MainFrame extends JFrame {
         public ChuCuaHangDashboardPanel() {
             setBorder(new EmptyBorder(20, 26, 22, 26));
 
-            // ── 1. Tiêu đề + chip ngày báo cáo ───────────────────────────────
             JPanel pnlTieuDe = new JPanel(new BorderLayout(0, 0));
             pnlTieuDe.setOpaque(false);
             pnlTieuDe.setAlignmentX(Component.CENTER_ALIGNMENT);
@@ -911,7 +792,6 @@ public class MainFrame extends JFrame {
             add(pnlTieuDe);
             add(Box.createVerticalStrut(16));
 
-            // ── 2. Hàng 4 thẻ KPI ────────────────────────────────────────────
             JPanel pnlKpi = new JPanel(new GridLayout(1, 4, 13, 0));
             pnlKpi.setOpaque(false);
             pnlKpi.setAlignmentX(Component.CENTER_ALIGNMENT);
@@ -924,7 +804,6 @@ public class MainFrame extends JFrame {
             add(pnlKpi);
             add(Box.createVerticalStrut(18));
 
-            // ── 3. Heading "Công việc cần xử lý" ────────────────────────────
             JPanel pnlHeadViec = new JPanel(new BorderLayout(0, 0));
             pnlHeadViec.setOpaque(false);
             pnlHeadViec.setAlignmentX(Component.CENTER_ALIGNMENT);
@@ -933,7 +812,6 @@ public class MainFrame extends JFrame {
             add(pnlHeadViec);
             add(Box.createVerticalStrut(12));
 
-            // ── 4. Hàng: Bảng YC chờ duyệt (flex) + Cảnh báo hết hàng (352px) ─
             JPanel pnlHangViec = new JPanel(new BorderLayout(16, 0));
             pnlHangViec.setOpaque(false);
             pnlHangViec.setAlignmentX(Component.CENTER_ALIGNMENT);
@@ -949,14 +827,12 @@ public class MainFrame extends JFrame {
             add(pnlHangViec);
             add(Box.createVerticalStrut(18));
 
-            // ── 5. Card "Kinh doanh trong ngày" ─────────────────────────────
             JPanel cardKD = taoCardKinhDoanhTrongNgay();
             cardKD.setAlignmentX(Component.CENTER_ALIGNMENT);
             cardKD.setMaximumSize(new Dimension(Integer.MAX_VALUE, Integer.MAX_VALUE));
             add(cardKD);
         }
 
-        /** Thẻ KPI nền trắng, bấm toàn thẻ để mở danh sách đã lọc. */
         private JPanel taoTheKpi(int viTri, String tieuDe, String iconTen) {
             RoundedPanel card = new RoundedPanel(C_WHITE, 12, F_LINE, new Insets(14, 16, 14, 16));
             card.setLayout(new BoxLayout(card, BoxLayout.Y_AXIS));
@@ -964,7 +840,6 @@ public class MainFrame extends JFrame {
             card.setMaximumSize(new Dimension(Integer.MAX_VALUE, Integer.MAX_VALUE));
             card.setToolTipText("Bấm để mở danh sách đã lọc.");
 
-            // Hàng số + minh họa 3D
             JPanel rowSo = new JPanel(new BorderLayout(0, 0));
             rowSo.setOpaque(false);
             rowSo.setAlignmentX(Component.LEFT_ALIGNMENT);
@@ -994,15 +869,10 @@ public class MainFrame extends JFrame {
             }
         }
 
-        /**
-         * Card "Yêu cầu chờ duyệt" gồm header, bảng tiêu đề, danh sách dòng và footer 4
-         * đếm.
-         */
         private JPanel taoBangYeuCauChoDuyet() {
             RoundedPanel card = new RoundedPanel(C_WHITE, 16, F_LINE, null);
             card.setLayout(new BoxLayout(card, BoxLayout.Y_AXIS));
 
-            // Header
             JPanel head = new JPanel(new BorderLayout(0, 0));
             head.setOpaque(false);
             head.setAlignmentX(Component.LEFT_ALIGNMENT);
@@ -1018,12 +888,10 @@ public class MainFrame extends JFrame {
             head.add(taoLink("Mở danh sách", 12, C_PRIMARY, C_PRIMARY, "NAV_YC_LINH_KIEN"), BorderLayout.EAST);
             card.add(head);
 
-            // Bảng tiêu đề cột
             JPanel tieuDeBang = taoTieuDeBangYeuCau();
             tieuDeBang.setAlignmentX(Component.LEFT_ALIGNMENT);
             card.add(tieuDeBang);
 
-            // Danh sách dòng dữ liệu (cập nhật lại khi có dữ liệu thật)
             pnlBangYeuCau.setLayout(new BoxLayout(pnlBangYeuCau, BoxLayout.Y_AXIS));
             pnlBangYeuCau.setOpaque(false);
             pnlBangYeuCau.setAlignmentX(Component.LEFT_ALIGNMENT);
@@ -1065,8 +933,7 @@ public class MainFrame extends JFrame {
             return row;
         }
 
-        /** Một dòng dữ liệu trong bảng "Yêu cầu chờ duyệt". */
-        private JPanel taoHangYeuCau(YeuCauRow r, boolean coVienDuoi) {
+        private JPanel taoHangYeuCau(Map<String, Object> r, boolean coVienDuoi) {
             JPanel row = new JPanel(new GridBagLayout());
             row.setOpaque(false);
             row.setBorder(BorderFactory.createCompoundBorder(
@@ -1080,63 +947,56 @@ public class MainFrame extends JFrame {
             gc.fill = GridBagConstraints.VERTICAL;
             gc.insets = new Insets(0, 0, 0, 10);
 
-            // Cột 1: mã + ngày tạo
             gc.gridx = 0;
             gc.weightx = 0;
             gc.fill = GridBagConstraints.NONE;
             JPanel ref = new JPanel();
             ref.setLayout(new BoxLayout(ref, BoxLayout.Y_AXIS));
             ref.setOpaque(false);
-            JLabel lblMa = taoNhan(r.maYeuCau, Font.BOLD, 12, C_PRIMARY);
+            JLabel lblMa = taoNhan(field(r, "maYeuCau"), Font.BOLD, 12, C_PRIMARY);
             lblMa.setAlignmentX(Component.LEFT_ALIGNMENT);
-            JLabel lblNgayTao = taoNhan(r.ngayTao, Font.PLAIN, 10, F_DESC);
+            JLabel lblNgayTao = taoNhan(field(r, "ngayTao"), Font.PLAIN, 10, F_DESC);
             lblNgayTao.setAlignmentX(Component.LEFT_ALIGNMENT);
             ref.add(lblMa);
             ref.add(Box.createVerticalStrut(3));
             ref.add(lblNgayTao);
             row.add(oCoRong(ref, 108), gc);
 
-            // Cột 2: KTV lập
             gc.gridx = 1;
-            row.add(oCoRong(taoNhan(r.ktvLap, Font.PLAIN, 12, F_TITLE), 138), gc);
+            row.add(oCoRong(taoNhan(field(r, "ktvLap"), Font.PLAIN, 12, F_TITLE), 138), gc);
 
-            // Cột 3: linh kiện + mã (co giãn)
             gc.gridx = 2;
             gc.weightx = 1;
             gc.fill = GridBagConstraints.HORIZONTAL;
             JPanel lk = new JPanel();
             lk.setLayout(new BoxLayout(lk, BoxLayout.Y_AXIS));
             lk.setOpaque(false);
-            JLabel lblTenLk = taoNhan(r.linhKien, Font.BOLD, 12, F_TITLE);
+            JLabel lblTenLk = taoNhan(field(r, "linhKien"), Font.BOLD, 12, F_TITLE);
             lblTenLk.setAlignmentX(Component.LEFT_ALIGNMENT);
-            JLabel lblMaLk = taoNhan(r.maLinhKien, Font.PLAIN, 10, F_DESC);
+            JLabel lblMaLk = taoNhan(field(r, "maLinhKien"), Font.PLAIN, 10, F_DESC);
             lblMaLk.setAlignmentX(Component.LEFT_ALIGNMENT);
             lk.add(lblTenLk);
             lk.add(Box.createVerticalStrut(3));
             lk.add(lblMaLk);
             row.add(lk, gc);
 
-            // Cột 4: số lượng yêu cầu
             gc.gridx = 3;
             gc.weightx = 0;
             gc.fill = GridBagConstraints.NONE;
-            row.add(oCoRong(taoNhan(r.soLuongYeuCau, Font.BOLD, 12, F_TITLE), 72), gc);
+            row.add(oCoRong(taoNhan(field(r, "soLuongYeuCau"), Font.BOLD, 12, F_TITLE), 72), gc);
 
-            // Cột 5: tồn kho (đỏ nếu hết)
             gc.gridx = 4;
-            row.add(oCoRong(taoNhan(r.tonKho, Font.BOLD, 12, r.tonKhoHet ? F_DANGER : F_LABEL), 84), gc);
+            row.add(oCoRong(taoNhan(field(r, "tonKho"), Font.BOLD, 12, Boolean.TRUE.equals(field(r, "tonKhoHet")) ? F_DANGER : F_LABEL), 84), gc);
 
             return row;
         }
 
-        /** Card "Cảnh báo hết hàng" – chiều rộng 310px cố định, cao theo nội dung. */
         private JPanel taoCardCanhBaoHetHang() {
             RoundedPanel card = new RoundedPanel(C_WHITE, 14, F_LINE, new Insets(14, 14, 14, 14));
             card.setLayout(new BoxLayout(card, BoxLayout.Y_AXIS));
             card.setMinimumSize(new Dimension(310, 0));
             card.setMaximumSize(new Dimension(310, Integer.MAX_VALUE));
 
-            // Heading: hàng trên – icon cảnh báo ⚠ + tiêu đề (trái); badge số mã (phải)
             JPanel headRow = new JPanel(new BorderLayout(8, 0));
             headRow.setOpaque(false);
             headRow.setAlignmentX(Component.LEFT_ALIGNMENT);
@@ -1154,7 +1014,6 @@ public class MainFrame extends JFrame {
             card.add(headRow);
             card.add(Box.createVerticalStrut(8));
 
-            // Danh sách mã hết hàng (cập nhật lại khi có dữ liệu thật)
             pnlDanhSachHetHang.setLayout(new BoxLayout(pnlDanhSachHetHang, BoxLayout.Y_AXIS));
             pnlDanhSachHetHang.setOpaque(false);
             pnlDanhSachHetHang.setAlignmentX(Component.LEFT_ALIGNMENT);
@@ -1169,7 +1028,7 @@ public class MainFrame extends JFrame {
             return card;
         }
 
-        private JPanel taoHangHetHang(LinhKienHetHangRow r) {
+        private JPanel taoHangHetHang(Map<String, Object> r) {
             JPanel item = new JPanel();
             item.setLayout(new BoxLayout(item, BoxLayout.Y_AXIS));
             item.setOpaque(false);
@@ -1181,22 +1040,17 @@ public class MainFrame extends JFrame {
             JPanel top = new JPanel(new BorderLayout(0, 0));
             top.setOpaque(false);
             top.setMaximumSize(new Dimension(Integer.MAX_VALUE, 18));
-            top.add(taoNhan(r.tenLinhKien, Font.BOLD, 13, F_TITLE), BorderLayout.WEST);
-            top.add(taoNhan("0 " + r.donVi, Font.BOLD, 13, F_DANGER), BorderLayout.EAST);
+            top.add(taoNhan(field(r, "tenLinhKien"), Font.BOLD, 13, F_TITLE), BorderLayout.WEST);
+            top.add(taoNhan(field(r, "soLuongTon") + " " + field(r, "donVi"), Font.BOLD, 13, F_DANGER), BorderLayout.EAST);
             item.add(top);
             item.setMaximumSize(new Dimension(Integer.MAX_VALUE, item.getPreferredSize().height));
             return item;
         }
 
-        /**
-         * Card "Kinh doanh trong ngày": doanh thu sau hoàn + biểu đồ khung giờ + cơ cấu
-         * thanh toán.
-         */
         private JPanel taoCardKinhDoanhTrongNgay() {
             RoundedPanel card = new RoundedPanel(C_WHITE, 14, F_LINE, new Insets(16, 16, 16, 16));
             card.setLayout(new BorderLayout(0, 14));
 
-            // Heading ở NORTH
             JPanel head = new JPanel(new BorderLayout(0, 0));
             head.setOpaque(false);
             JPanel left = new JPanel(new FlowLayout(FlowLayout.LEFT, 12, 0));
@@ -1206,7 +1060,6 @@ public class MainFrame extends JFrame {
             head.add(taoLink("Thống kê báo cáo", 12, C_PRIMARY, C_PRIMARY, "NAV_THONG_KE"), BorderLayout.EAST);
             card.add(head, BorderLayout.NORTH);
 
-            // Thân card: 3 cột co giãn đều nhau – GridLayout tự fill width
             JPanel body = new JPanel(new GridLayout(1, 3, 18, 0));
             body.setOpaque(false);
             body.add(taoKhoiDoanhThu());
@@ -1220,7 +1073,6 @@ public class MainFrame extends JFrame {
         private JPanel taoKhoiDoanhThu() {
             RoundedPanel box = new RoundedPanel(F_ACCENT_BG, 10, null, new Insets(12, 14, 12, 14));
             box.setLayout(new BoxLayout(box, BoxLayout.Y_AXIS));
-            // Không set kích thước cứng – co giãn theo GridLayout cha
 
             JLabel lbl = taoNhan("DOANH THU SAU HOÀN", Font.PLAIN, 11, C_PRIMARY);
             lbl.setAlignmentX(Component.LEFT_ALIGNMENT);
@@ -1258,7 +1110,6 @@ public class MainFrame extends JFrame {
             JPanel box = new JPanel();
             box.setLayout(new BoxLayout(box, BoxLayout.Y_AXIS));
             box.setOpaque(false);
-            // Không set kích thước cứng – co giãn theo GridLayout cha
 
             JPanel title = new JPanel(new BorderLayout(0, 0));
             title.setOpaque(false);
@@ -1374,26 +1225,25 @@ public class MainFrame extends JFrame {
             }
         }
 
-        /** Đổ dữ liệu thật (luồng EDT – gọi từ SwingWorker.done()). */
-        public void capNhatDuLieu(ChuCuaHangDashboardData data) {
+        public void capNhatDuLieu(Map<String, Object> data) {
             dangTaiDuLieu = false;
             btnLamMoiDashboard.setEnabled(true);
             btnLamMoiDashboard.setText("Làm mới");
             btnLamMoiDashboard.setToolTipText("Cập nhật số liệu từ CSDL.");
-            lblNgay.setText(data.ngayBaoCao == null || data.ngayBaoCao.isEmpty()
+            String ngayBaoCao = field(data, "ngayBaoCao");
+            lblNgay.setText(ngayBaoCao == null || ngayBaoCao.isEmpty()
                     ? LocalDate.now().format(LOCAL_DATE_FMT)
-                    : data.ngayBaoCao);
+                    : ngayBaoCao);
 
-            // 4 thẻ KPI
-            kpiSo[0].setText(String.format("%02d", data.yeuCauChoDuyet));
-            kpiSo[1].setText(String.format("%02d", data.choXacNhanNhapKho));
-            kpiSo[2].setText(String.format("%02d", data.linhKienHetHang));
-            kpiSo[3].setText(String.format("%02d", data.hoSoChuaCoTaiKhoan));
+            kpiSo[0].setText(String.format("%02d", number(data, "yeuCauChoDuyet")));
+            kpiSo[1].setText(String.format("%02d", number(data, "choXacNhanNhapKho")));
+            kpiSo[2].setText(String.format("%02d", number(data, "linhKienHetHang")));
+            kpiSo[3].setText(String.format("%02d", number(data, "hoSoChuaCoTaiKhoan")));
 
-            // Bảng yêu cầu chờ duyệt
-            lblBadgeYeuCau.setText(data.yeuCauChoDuyet + " yêu cầu");
+            lblBadgeYeuCau.setText(number(data, "yeuCauChoDuyet") + " yêu cầu");
+            List<Map<String, Object>> yeuCauRows = mapRows(data, "danhSachYeuCau");
             pnlBangYeuCau.removeAll();
-            if (data.danhSachYeuCau.isEmpty()) {
+            if (yeuCauRows.isEmpty()) {
                 JPanel rowRong = new JPanel(new BorderLayout(0, 0));
                 rowRong.setOpaque(false);
                 rowRong.setAlignmentX(Component.LEFT_ALIGNMENT);
@@ -1402,9 +1252,9 @@ public class MainFrame extends JFrame {
                 rowRong.add(taoNhan("Chưa có yêu cầu nào chờ duyệt", Font.PLAIN, 11, F_DESC), BorderLayout.WEST);
                 pnlBangYeuCau.add(rowRong);
             } else {
-                int n = data.danhSachYeuCau.size();
+                int n = yeuCauRows.size();
                 for (int i = 0; i < n; i++) {
-                    JPanel row = taoHangYeuCau(data.danhSachYeuCau.get(i), i < n - 1);
+                    JPanel row = taoHangYeuCau(yeuCauRows.get(i), i < n - 1);
                     row.setAlignmentX(Component.LEFT_ALIGNMENT);
                     pnlBangYeuCau.add(row);
                 }
@@ -1412,20 +1262,20 @@ public class MainFrame extends JFrame {
             pnlBangYeuCau.revalidate();
             pnlBangYeuCau.repaint();
 
-            // Cảnh báo hết hàng
-            lblBadgeHetHang.setText(data.linhKienHetHang + " mã");
+            List<Map<String, Object>> hetHangRows = mapRows(data, "danhSachHetHang");
+            lblBadgeHetHang.setText(number(data, "linhKienHetHang") + " mã");
             pnlDanhSachHetHang.removeAll();
-            if (data.danhSachHetHang.isEmpty()) {
+            if (hetHangRows.isEmpty()) {
                 JLabel empty = taoNhan("Hiện không có linh kiện nào bị hết hàng.", Font.PLAIN, 11, F_DESC);
                 empty.setAlignmentX(Component.LEFT_ALIGNMENT);
                 pnlDanhSachHetHang.add(empty);
             } else {
-                for (LinhKienHetHangRow r : data.danhSachHetHang) {
+                for (Map<String, Object> r : hetHangRows) {
                     JPanel item = taoHangHetHang(r);
                     item.setAlignmentX(Component.LEFT_ALIGNMENT);
                     pnlDanhSachHetHang.add(item);
                 }
-                int conLai = data.linhKienHetHang - data.danhSachHetHang.size();
+                int conLai = number(data, "linhKienHetHang") - hetHangRows.size();
                 if (conLai > 0) {
                     JLabel more = taoNhan("Còn " + conLai + " mã hết hàng khác", Font.PLAIN, 11, F_DESC);
                     more.setAlignmentX(Component.LEFT_ALIGNMENT);
@@ -1436,22 +1286,21 @@ public class MainFrame extends JFrame {
             pnlDanhSachHetHang.revalidate();
             pnlDanhSachHetHang.repaint();
 
-            // Kinh doanh trong ngày
-            lblThuThuan.setText(MONEY_FMT.format(data.doanhThuSauHoan));
-            lblTongThu.setText(MONEY_FMT.format(data.tongThu) + " VNĐ");
-            lblHoanTien.setText(MONEY_FMT.format(data.hoanTien) + " VNĐ");
+            lblThuThuan.setText(MONEY_FMT.format(amount(data, "doanhThuSauHoan")));
+            lblTongThu.setText(MONEY_FMT.format(amount(data, "tongThu")) + " VNĐ");
+            lblHoanTien.setText(MONEY_FMT.format(amount(data, "hoanTien")) + " VNĐ");
 
-            // Biểu đồ 4 khung giờ
+            double[] doanhThuKhungGio = field(data, "doanhThuKhungGio");
             double maxGio = 0;
-            for (double v : data.doanhThuKhungGio)
+            for (double v : doanhThuKhungGio)
                 maxGio = Math.max(maxGio, v);
             int chiSoCaoNhat = 0;
             for (int i = 1; i < 4; i++) {
-                if (data.doanhThuKhungGio[i] > data.doanhThuKhungGio[chiSoCaoNhat])
+                if (doanhThuKhungGio[i] > doanhThuKhungGio[chiSoCaoNhat])
                     chiSoCaoNhat = i;
             }
             for (int i = 0; i < 4; i++) {
-                double trieu = data.doanhThuKhungGio[i] / 1_000_000.0;
+                double trieu = doanhThuKhungGio[i] / 1_000_000.0;
                 giaTriCot[i].setText(SO_NHO_FMT.format(trieu));
                 int h = maxGio > 0
                         ? Math.max(8, (int) Math.round(trieu / (maxGio / 1_000_000.0) * 70))
@@ -1460,23 +1309,21 @@ public class MainFrame extends JFrame {
                 cotGio[i].datMau(i == chiSoCaoNhat && maxGio > 0 ? C_PRIMARY : F_BAR_SOFT);
             }
 
-            // Cơ cấu thanh toán
-            double tong = data.doanhThuChuyenKhoan + data.doanhThuTienMat;
-            double tiLeCK = tong > 0 ? data.doanhThuChuyenKhoan / tong : 0;
+            double chuyenKhoan = amount(data, "doanhThuChuyenKhoan");
+            double tienMat = amount(data, "doanhThuTienMat");
+            double tong = chuyenKhoan + tienMat;
+            double tiLeCK = tong > 0 ? chuyenKhoan / tong : 0;
             thanhCoCau.datTiLe(tiLeCK);
             lblTyLeCK.setText(SO_NHO_FMT.format(tiLeCK * 100) + "%");
             lblTyLeTM.setText(SO_NHO_FMT.format((1 - tiLeCK) * 100) + "%");
-            lblTienCK.setText(MONEY_FMT.format(data.doanhThuChuyenKhoan) + " VNĐ");
-            lblTienTM.setText(MONEY_FMT.format(data.doanhThuTienMat) + " VNĐ");
+            lblTienCK.setText(MONEY_FMT.format(chuyenKhoan) + " VNĐ");
+            lblTienTM.setText(MONEY_FMT.format(tienMat) + " VNĐ");
 
             revalidate();
             repaint();
         }
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // DASHBOARD TIẾP NHẬN VIÊN (Action-Driven & Visual Charts)
-    // ─────────────────────────────────────────────────────────────────────────
     private JComponent buildTiepNhanVienDashboardView() {
         TiepNhanVienDashboardPanel panel = new TiepNhanVienDashboardPanel();
         panel.setOnRefresh(() -> taiDuLieuDashboardTiepNhanVien(panel));
@@ -1486,16 +1333,16 @@ public class MainFrame extends JFrame {
 
     private void taiDuLieuDashboardTiepNhanVien(TiepNhanVienDashboardPanel panel) {
         if (!panel.batDauTaiDuLieu()) return;
-        new SwingWorker<TiepNhanVienDashboardData, Void>() {
+        new SwingWorker<Map<String, Object>, Void>() {
             @Override
-            protected TiepNhanVienDashboardData doInBackground() {
+            protected Map<String, Object> doInBackground() {
                 return dashboardController.layDataTiepNhanVien();
             }
 
             @Override
             protected void done() {
                 try {
-                    TiepNhanVienDashboardData data = get();
+                    Map<String, Object> data = get();
                     if (data != null) {
                         panel.capNhatDuLieu(data);
                     }
@@ -1548,7 +1395,6 @@ public class MainFrame extends JFrame {
         public TiepNhanVienDashboardPanel() {
             setBorder(new EmptyBorder(16, 20, 24, 20));
 
-            // ── 1. Tiêu đề trang & Thanh Quick Actions ─────────────────────────
             JPanel pnlTitle = new JPanel(new BorderLayout(12, 0));
             pnlTitle.setOpaque(false);
             pnlTitle.setMaximumSize(new Dimension(Integer.MAX_VALUE, 44));
@@ -1569,7 +1415,6 @@ public class MainFrame extends JFrame {
             titleBlock.add(lblSubTitle);
             pnlTitle.add(titleBlock, BorderLayout.WEST);
 
-            // Nút Quick Actions
             JPanel pnlQuickActions = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
             pnlQuickActions.setOpaque(false);
 
@@ -1614,7 +1459,6 @@ public class MainFrame extends JFrame {
             add(pnlTitle);
             add(Box.createVerticalStrut(16));
 
-            // Phím tắt bàn phím F2, F3, F4, F5
             getInputMap(JComponent.WHEN_IN_FOCUSED_WINDOW).put(KeyStroke.getKeyStroke("F2"), "actTiepNhan");
             getActionMap().put("actTiepNhan", new AbstractAction() {
                 @Override public void actionPerformed(java.awt.event.ActionEvent e) {
@@ -1643,7 +1487,6 @@ public class MainFrame extends JFrame {
                 }
             });
 
-            // ── 2. Hàng 4 Thẻ KPI Tức thời trong ngày ───────────────────────────
             JPanel pnlStats = new JPanel(new GridLayout(1, 4, 14, 0));
             pnlStats.setOpaque(false);
             pnlStats.setPreferredSize(new Dimension(800, 130));
@@ -1668,13 +1511,11 @@ public class MainFrame extends JFrame {
             add(pnlStats);
             add(Box.createVerticalStrut(18));
 
-            // ── 3. Hàng 2 Biểu đồ Trực quan số liệu (Charts) ───────────────────
             JPanel pnlChartsRow = new JPanel(new GridLayout(1, 2, 14, 0));
             pnlChartsRow.setOpaque(false);
             pnlChartsRow.setPreferredSize(new Dimension(800, 220));
             pnlChartsRow.setMaximumSize(new Dimension(Integer.MAX_VALUE, 230));
 
-            // Chart 1: Trực quan trạng thái xe xưởng
             RoundedPanel cardProgress = new RoundedPanel(C_WHITE, 14, C_BORDER, new Insets(14, 16, 14, 16));
             cardProgress.setLayout(new BorderLayout(0, 10));
 
@@ -1712,7 +1553,6 @@ public class MainFrame extends JFrame {
             cardProgress.add(pnlProgressBody, BorderLayout.CENTER);
             pnlChartsRow.add(cardProgress);
 
-            // Chart 2: Tải công việc Kỹ thuật viên
             RoundedPanel cardWorkload = new RoundedPanel(C_WHITE, 14, C_BORDER, new Insets(14, 16, 14, 16));
             cardWorkload.setLayout(new BorderLayout(0, 10));
 
@@ -1738,7 +1578,6 @@ public class MainFrame extends JFrame {
             add(pnlChartsRow);
             add(Box.createVerticalStrut(18));
 
-            // ── 4. Action Center: Hàng đợi công việc cần xử lý ngay ────────────
             JPanel pnlActionRow = new JPanel(new GridBagLayout());
             pnlActionRow.setOpaque(false);
             pnlActionRow.setPreferredSize(new Dimension(800, 240));
@@ -1748,7 +1587,6 @@ public class MainFrame extends JFrame {
             gbc.fill = GridBagConstraints.BOTH;
             gbc.weighty = 1.0;
 
-            // Card Trái: Xe chờ giao & thanh toán (60%)
             gbc.gridx = 0;
             gbc.weightx = 0.60;
             gbc.insets = new Insets(0, 0, 0, 14);
@@ -1817,7 +1655,6 @@ public class MainFrame extends JFrame {
             cardChoGiao.add(scrollChoGiao, BorderLayout.CENTER);
             pnlActionRow.add(cardChoGiao, gbc);
 
-            // Card Phải: Cảnh báo & hàng đợi cần can thiệp (40%)
             gbc.gridx = 1;
             gbc.weightx = 0.40;
             gbc.insets = new Insets(0, 0, 0, 0);
@@ -1854,7 +1691,6 @@ public class MainFrame extends JFrame {
             add(pnlActionRow);
             add(Box.createVerticalStrut(18));
 
-            // ── 5. Bảng tổng hợp xe tại Gara hôm nay (Live Xe Table) ───────────
             RoundedPanel cardLiveTable = new RoundedPanel(C_WHITE, 14, C_BORDER, new Insets(14, 16, 14, 16));
             cardLiveTable.setLayout(new BorderLayout(0, 10));
             cardLiveTable.setMaximumSize(new Dimension(Integer.MAX_VALUE, 460));
@@ -1892,7 +1728,6 @@ public class MainFrame extends JFrame {
             sorterLiveXe = new TableRowSorter<>(modelLiveXe);
             tableLiveXe.setRowSorter(sorterLiveXe);
 
-            // Bộ lọc nhanh
             JPanel pnlFilters = new JPanel(new FlowLayout(FlowLayout.RIGHT, 6, 0));
             pnlFilters.setOpaque(false);
 
@@ -1951,17 +1786,14 @@ public class MainFrame extends JFrame {
             this.onRefresh = r;
         }
 
-        /** Đổ dữ liệu thật từ Controller vào toàn bộ giao diện Dashboard Tiếp nhận viên */
-        public void capNhatDuLieu(TiepNhanVienDashboardData data) {
+        public void capNhatDuLieu(Map<String, Object> data) {
             String ngayHienTai = LocalDate.now().format(DateTimeFormatter.ofPattern("dd/MM/yyyy"));
             lblSubTitle.setText("Ca trực hôm nay: " + ngayHienTai + " · Giám sát xe xưởng, điều phối KTV và hàng đợi xử lý");
 
-            // 1. Thẻ 1: Tiếp nhận hôm nay
-            kpiSo[0].setText(String.format("%02d", data.tiepNhanHomNay));
+            kpiSo[0].setText(String.format("%02d", number(data, "tiepNhanHomNay")));
 
-            // 2. Thẻ 2: Cần phân công KTV (Cảnh báo đỏ nếu > 0)
-            boolean coChuaPhanCong = data.chuaPhanCongKTV > 0;
-            kpiSo[1].setText(String.format("%02d", data.chuaPhanCongKTV));
+            boolean coChuaPhanCong = number(data, "chuaPhanCongKTV") > 0;
+            kpiSo[1].setText(String.format("%02d", number(data, "chuaPhanCongKTV")));
             if (coChuaPhanCong) {
                 kpiSub[1].setText("Phiếu chờ chỉ định thợ!");
                 kpiLink[1].setText("Phân công KTV ngay ↗");
@@ -1980,12 +1812,10 @@ public class MainFrame extends JFrame {
                 kpiLink[1].setForeground(C_PRIMARY);
             }
 
-            // 3. Thẻ 3: Xe đang sửa chữa
-            kpiSo[2].setText(String.format("%02d", data.phieuDangSua));
+            kpiSo[2].setText(String.format("%02d", number(data, "phieuDangSua")));
 
-            // 4. Thẻ 4: Chờ thanh toán & giao xe (Xanh lá nếu > 0)
-            boolean coChoThu = data.phieuChoThuTien > 0;
-            kpiSo[3].setText(String.format("%02d", data.phieuChoThuTien));
+            boolean coChoThu = number(data, "phieuChoThuTien") > 0;
+            kpiSo[3].setText(String.format("%02d", number(data, "phieuChoThuTien")));
             if (coChoThu) {
                 kpiSub[3].setText("Sẵn sàng lập hóa đơn thu tiền");
                 kpiLink[3].setText("Lập hóa đơn thanh toán ↗");
@@ -2004,11 +1834,11 @@ public class MainFrame extends JFrame {
                 kpiLink[3].setForeground(C_PRIMARY);
             }
 
-            // 5. Cập nhật Chart 1: Tình trạng xe xưởng
-            int choSua = data.phanBoTrangThai.getOrDefault("Chờ sửa chữa", data.phieuChoSua);
-            int dangSua = data.phanBoTrangThai.getOrDefault("Đang sửa chữa", data.phieuDangSua);
-            int choLK = data.phanBoTrangThai.getOrDefault("Chờ linh kiện", data.phieuChoLinhKien);
-            int choThu = data.phanBoTrangThai.getOrDefault("Chờ thanh toán", data.phieuChoThuTien);
+            Map<String, Integer> phanBoTrangThai = intMap(data, "phanBoTrangThai");
+            int choSua = phanBoTrangThai.getOrDefault("Chờ sửa chữa", number(data, "phieuChoSua"));
+            int dangSua = phanBoTrangThai.getOrDefault("Đang sửa chữa", number(data, "phieuDangSua"));
+            int choLK = phanBoTrangThai.getOrDefault("Chờ linh kiện", number(data, "phieuChoLinhKien"));
+            int choThu = phanBoTrangThai.getOrDefault("Chờ thanh toán", number(data, "phieuChoThuTien"));
             int tongXe = choSua + dangSua + choLK + choThu;
 
             lblXeCoMatBadge.setText(tongXe + " xe có mặt");
@@ -2024,16 +1854,16 @@ public class MainFrame extends JFrame {
             lblMiniValChoLK.setText(choLK + " (" + pctChoLK + "%)");
             lblMiniValChoThu.setText(choThu + " (" + pctChoThu + "%)");
 
-            // 6. Cập nhật Chart 2: Tải công việc KTV
             pnlKtvList.removeAll();
-            if (data.taiCongViecKTV == null || data.taiCongViecKTV.isEmpty()) {
+            Map<String, Integer> taiCongViecKTV = intMap(data, "taiCongViecKTV");
+            if (taiCongViecKTV == null || taiCongViecKTV.isEmpty()) {
                 JLabel lblEmpty = taoNhan("Chưa có thông tin kỹ thuật viên", Font.ITALIC, 12, C_TEXT_MUTED);
                 pnlKtvList.add(lblEmpty);
             } else {
                 int maxJobs = 1;
-                for (int v : data.taiCongViecKTV.values()) if (v > maxJobs) maxJobs = v;
+                for (int v : taiCongViecKTV.values()) if (v > maxJobs) maxJobs = v;
 
-                for (Map.Entry<String, Integer> e : data.taiCongViecKTV.entrySet()) {
+                for (Map.Entry<String, Integer> e : taiCongViecKTV.entrySet()) {
                     pnlKtvList.add(taoHangKtvWorkload(e.getKey(), e.getValue(), maxJobs));
                     pnlKtvList.add(Box.createVerticalStrut(4));
                 }
@@ -2041,22 +1871,22 @@ public class MainFrame extends JFrame {
             pnlKtvList.revalidate();
             pnlKtvList.repaint();
 
-            // 7. Cập nhật Action Center: Xe chờ giao & thanh toán
-            lblBadgeChoGiao.setText(data.danhSachChoGiao.size() + " xe");
+            List<Map<String, Object>> danhSachChoGiao = mapRows(data, "danhSachChoGiao");
+            lblBadgeChoGiao.setText(danhSachChoGiao.size() + " xe");
             modelChoGiao.setRowCount(0);
-            for (XeChoGiaoRow r : data.danhSachChoGiao) {
+            for (Map<String, Object> r : danhSachChoGiao) {
                 modelChoGiao.addRow(new Object[]{
-                        r.maPhieu,
-                        r.bienSo,
-                        r.khachHang,
-                        r.ktvChinh,
-                        MONEY_FMT.format(r.tienTamTinh) + " đ",
+                        field(r, "maPhieu"),
+                        field(r, "bienSo"),
+                        field(r, "khachHang"),
+                        field(r, "ktvChinh"),
+                        MONEY_FMT.format(amount(r, "tienTamTinh")) + " đ",
                         "Thu tiền ↗"
                 });
             }
 
-            // 8. Cập nhật Action Center: Cảnh báo
-            int countCb = data.danhSachCanhBao != null ? data.danhSachCanhBao.size() : 0;
+            List<Map<String, Object>> danhSachCanhBao = mapRows(data, "danhSachCanhBao");
+            int countCb = danhSachCanhBao != null ? danhSachCanhBao.size() : 0;
             lblBadgeCanhBao.setText(countCb + " mục");
             if (countCb > 0) {
                 lblBadgeCanhBao.setForeground(C_DANGER);
@@ -2067,14 +1897,14 @@ public class MainFrame extends JFrame {
             }
 
             pnlCanhBaoList.removeAll();
-            if (data.danhSachCanhBao == null || data.danhSachCanhBao.isEmpty()) {
+            if (danhSachCanhBao == null || danhSachCanhBao.isEmpty()) {
                 JPanel pnlOk = new JPanel(new FlowLayout(FlowLayout.CENTER, 0, 40));
                 pnlOk.setOpaque(false);
                 JLabel lblOk = taoNhan("✓ Không có cảnh báo tồn đọng. Mọi việc đang trôi chảy!", Font.PLAIN, 12, new Color(0x059669));
                 pnlOk.add(lblOk);
                 pnlCanhBaoList.add(pnlOk);
             } else {
-                for (CanhBaoTNVRow cb : data.danhSachCanhBao) {
+                for (Map<String, Object> cb : danhSachCanhBao) {
                     pnlCanhBaoList.add(taoHangCanhBao(cb));
                     pnlCanhBaoList.add(Box.createVerticalStrut(6));
                 }
@@ -2082,17 +1912,16 @@ public class MainFrame extends JFrame {
             pnlCanhBaoList.revalidate();
             pnlCanhBaoList.repaint();
 
-            // 9. Cập nhật Live Xe Table
             modelLiveXe.setRowCount(0);
-            for (PhieuTiepNhanRow r : data.danhSachPhieu) {
+            for (Map<String, Object> r : mapRows(data, "danhSachPhieu")) {
                 modelLiveXe.addRow(new Object[]{
-                        r.maPhieu,
-                        r.bienSo,
-                        r.khachHang,
-                        r.soDienThoai,
-                        r.ktvChinh,
-                        r.thoiDiem,
-                        r.trangThai
+                        field(r, "maPhieu"),
+                        field(r, "bienSo"),
+                        field(r, "khachHang"),
+                        field(r, "soDienThoai"),
+                        field(r, "ktvChinh"),
+                        field(r, "thoiDiem"),
+                        field(r, "trangThai")
                 });
             }
 
@@ -2236,8 +2065,8 @@ public class MainFrame extends JFrame {
             return row;
         }
 
-        private JPanel taoHangCanhBao(CanhBaoTNVRow cb) {
-            boolean isDanger = "DANGER".equals(cb.mucDo);
+        private JPanel taoHangCanhBao(Map<String, Object> cb) {
+            boolean isDanger = "DANGER".equals(field(cb, "mucDo"));
             JPanel item = new JPanel(new BorderLayout(8, 0));
             item.setBackground(isDanger ? new Color(0xFEF2F2) : new Color(0xFFFBEB));
             item.setBorder(BorderFactory.createCompoundBorder(
@@ -2254,10 +2083,10 @@ public class MainFrame extends JFrame {
                 left.add(new JLabel(new DotIcon(new Color(0xD97706), 10)));
             }
 
-            JLabel bs = taoNhan(cb.bienSo, Font.BOLD, 12, isDanger ? C_DANGER : new Color(0xB45309));
+            JLabel bs = taoNhan(field(cb, "bienSo"), Font.BOLD, 12, isDanger ? C_DANGER : new Color(0xB45309));
             left.add(bs);
 
-            JLabel note = taoNhan("– " + cb.thongTin, Font.PLAIN, 11, C_TEXT_MAIN);
+            JLabel note = taoNhan("– " + field(cb, "thongTin"), Font.PLAIN, 11, C_TEXT_MAIN);
             left.add(note);
             item.add(left, BorderLayout.CENTER);
 
@@ -2266,7 +2095,7 @@ public class MainFrame extends JFrame {
             btnAction.addMouseListener(new java.awt.event.MouseAdapter() {
                 @Override
                 public void mouseClicked(java.awt.event.MouseEvent e) {
-                    moLapPhieuTiepNhanVoiLoc(null, cb.bienSo);
+                    moLapPhieuTiepNhanVoiLoc(null, field(cb, "bienSo"));
                 }
             });
             item.add(btnAction, BorderLayout.EAST);
@@ -2275,7 +2104,6 @@ public class MainFrame extends JFrame {
         }
     }
 
-    /** Thanh tiến trình tình trạng xe xưởng 4 màu bo góc mềm mại. */
     public static class ThanhTienDoXePanel extends JPanel {
         private int choSua = 0;
         private int dangSua = 0;
@@ -2359,21 +2187,16 @@ public class MainFrame extends JFrame {
         table.getTableHeader().setReorderingAllowed(false);
     }
 
-
     private void addFull(JComponent parent, JComponent comp) {
         comp.setAlignmentX(Component.CENTER_ALIGNMENT);
         comp.setMaximumSize(new Dimension(Integer.MAX_VALUE, comp.getPreferredSize().height));
         parent.add(comp);
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // DASHBOARD KỸ THUẬT VIÊN (Figma node 50:589)
-    // ─────────────────────────────────────────────────────────────────────────
     private JPanel buildKyThuatVienDashboardView() {
         ScrollableContentPanel main = new ScrollableContentPanel();
         main.setBorder(new EmptyBorder(20, 26, 20, 26));
 
-        // 1. Heading
         JPanel pnlHead = new JPanel(new BorderLayout());
         pnlHead.setOpaque(false);
         pnlHead.setAlignmentX(Component.CENTER_ALIGNMENT);
@@ -2401,7 +2224,6 @@ public class MainFrame extends JFrame {
         main.add(pnlHead);
         main.add(Box.createVerticalStrut(18));
 
-        // 2. Section: Công việc ưu tiên
         JPanel sec1Head = new JPanel(new BorderLayout());
         sec1Head.setOpaque(false);
         sec1Head.setAlignmentX(Component.CENTER_ALIGNMENT);
@@ -2410,13 +2232,11 @@ public class MainFrame extends JFrame {
         main.add(sec1Head);
         main.add(Box.createVerticalStrut(12));
 
-        // 4 Thẻ KPI ưu tiên - dữ liệu thực từ DB
         JPanel pnlKpis = new JPanel(new GridLayout(1, 4, 13, 0));
         pnlKpis.setOpaque(false);
         pnlKpis.setAlignmentX(Component.CENTER_ALIGNMENT);
         pnlKpis.setMaximumSize(new Dimension(Integer.MAX_VALUE, Integer.MAX_VALUE));
 
-        // Khởi tạo label động để cập nhật sau khi load DB
         JLabel lblKpi1Num = taoNhan("...", Font.BOLD, 28, F_TITLE);
         JLabel lblKpi1Sub = taoNhan("Đang tải dữ liệu...", Font.PLAIN, 11, F_ON_BLUE);
 
@@ -2433,15 +2253,14 @@ public class MainFrame extends JFrame {
                 "Phiếu cần hoàn thành", lblKpi1Sub, "Mở phiếu cần hoàn thành ↗", "NAV_PHIEU_PHAN_CONG"));
         pnlKpis.add(taoKpiKtvCardDynamic("Đang sửa", "phiếu", new Color(0xFFFBEB), C_WARN, lblKpi2Num, "🔧",
                 "Phiếu đang xử lý", lblKpi2Sub, "Xem phiếu ↗", "NAV_PHIEU_PHAN_CONG"));
-        pnlKpis.add(taoKpiKtvCardDynamic("Chờ phản hồi", "yêu cầu", new Color(0xEFF6FF), C_PRIMARY, lblKpi3Num, "📦",
-                "Yêu cầu linh kiện chờ duyệt", lblKpi3Sub, "Xem yêu cầu linh kiện ↗", "NAV_YC_LINH_KIEN"));
+        pnlKpis.add(taoKpiKtvCardDynamic("Chờ linh kiện", "phiếu", new Color(0xEFF6FF), C_PRIMARY, lblKpi3Num, "📦",
+                "Phiếu đang chờ linh kiện", lblKpi3Sub, "Mở danh sách phiếu ↗", "NAV_PHIEU_PHAN_CONG"));
         pnlKpis.add(taoKpiKtvCardDynamic("Hoàn tất", "phiếu", new Color(0xF1F5F9), C_TEXT_SUBTLE, lblKpi4Num, "✅",
                 "Phiếu đã hoàn thành", lblKpi4Sub, "Xem thống kê ↗", "NAV_THONG_KE"));
 
         main.add(pnlKpis);
         main.add(Box.createVerticalStrut(20));
 
-        // 3. Section: Công việc gần đây
         JPanel sec2Head = new JPanel(new BorderLayout());
         sec2Head.setOpaque(false);
         sec2Head.setAlignmentX(Component.CENTER_ALIGNMENT);
@@ -2452,7 +2271,6 @@ public class MainFrame extends JFrame {
         main.add(sec2Head);
         main.add(Box.createVerticalStrut(10));
 
-        // Card bảng công việc gần đây
         RoundedPanel cardTable = new RoundedPanel(C_WHITE, 12, F_LINE, new Insets(16, 18, 14, 18));
         cardTable.setLayout(new BoxLayout(cardTable, BoxLayout.Y_AXIS));
         cardTable.setAlignmentX(Component.CENTER_ALIGNMENT);
@@ -2490,10 +2308,10 @@ public class MainFrame extends JFrame {
         tblRecent.setSelectionForeground(C_PRIMARY);
         tblRecent.getTableHeader().setFont(f(Font.BOLD, 12));
         tblRecent.getTableHeader().setForeground(F_LABEL);
-        final java.util.List<dto.PhieuSuaChuaItem> recentPhieuList = new java.util.ArrayList<>();
+        final java.util.List<Map<String, Object>> recentPhieuList = new java.util.ArrayList<>();
         tblRecent.getTableHeader().setBackground(new Color(0xF8FAFC));
         tblRecent.getTableHeader().setPreferredSize(new Dimension(0, 36));
-        // Renderer trạng thái badge
+
         tblRecent.getColumnModel().getColumn(4).setCellRenderer(new ThongKeSuaChuaUI.StatusBadgeRenderer());
 
         JScrollPane sp = new JScrollPane(tblRecent);
@@ -2521,7 +2339,7 @@ public class MainFrame extends JFrame {
                         "Thông báo", JOptionPane.WARNING_MESSAGE);
                 return;
             }
-            dto.PhieuSuaChuaItem p = recentPhieuList.get(row);
+            Map<String, Object> p = recentPhieuList.get(row);
             hienThiDialogChiTietPhieu(p);
         });
 
@@ -2539,89 +2357,69 @@ public class MainFrame extends JFrame {
         main.add(cardTable);
         main.add(Box.createVerticalStrut(18));
 
-        // Load dữ liệu thực từ DB bằng SwingWorker
-        business.PhieuTiepNhanSuaChuaBusiness ktvController = new business.PhieuTiepNhanSuaChuaBusiness();
-        business.PhieuYeuCauNhapLinhKienBusiness ycCtrl = new business.PhieuYeuCauNhapLinhKienBusiness();
-
-        new SwingWorker<dto.ThongKeKTVData, Void>() {
+        business.PhieuTiepNhanSuaChua_Business ktvController = new business.PhieuTiepNhanSuaChua_Business();
+        new SwingWorker<Map<String, Object>, Void>() {
             @Override
-            protected dto.ThongKeKTVData doInBackground() {
+            protected Map<String, Object> doInBackground() {
                 return ktvController.layThongKeKTV(null, null);
             }
 
             @Override
             protected void done() {
                 try {
-                    dto.ThongKeKTVData d = get();
-                    int tong = d.tongPhieu(), hoanTat = d.phieuHoanTat(), dangSua = d.phieuDangSua(),
-                            choLK = d.phieuChoLinhKien();
+                    Map<String, Object> d = get();
+                    int tong = field(d, "tongPhieu"), hoanTat = field(d, "phieuHoanTat"), dangSua = field(d, "phieuDangSua"),
+                            choLK = field(d, "phieuChoLinhKien");
                     int choSua = Math.max(0, tong - hoanTat - dangSua - choLK);
                     int canHoanThanh = Math.max(0, tong - hoanTat);
                     lblKpi1Num.setText(String.valueOf(canHoanThanh));
                     lblKpi1Sub.setText(choSua + " chờ sửa · " + dangSua + " đang sửa · " + choLK + " chờ linh kiện");
                     lblKpi2Num.setText(String.valueOf(dangSua));
                     lblKpi2Sub.setText(dangSua + " phiếu đang được xử lý");
+                    lblKpi3Num.setText(String.valueOf(choLK));
+                    lblKpi3Sub.setText(choLK + " phiếu đang chờ linh kiện");
                     lblKpi4Num.setText(String.valueOf(hoanTat));
                     lblKpi4Sub.setText(hoanTat + " phiếu đã hoàn tất");
                 } catch (Exception ignored) {
                     lblKpi1Num.setText("?");
                     lblKpi2Num.setText("?");
+                    lblKpi3Num.setText("?");
                     lblKpi4Num.setText("?");
                 }
             }
         }.execute();
 
-        new SwingWorker<Integer, Void>() {
+        new SwingWorker<java.util.List<Map<String, Object>>, Void>() {
             @Override
-            protected Integer doInBackground() {
-                try {
-                    return ycCtrl.demYeuCauKTV(enums.TrangThaiYeuCau.CHO_DUYET, null, null);
-                } catch (Exception e) {
-                    return 0;
-                }
-            }
-
-            @Override
-            protected void done() {
-                try {
-                    int count = get();
-                    lblKpi3Num.setText(String.valueOf(count));
-                    lblKpi3Sub.setText(count + " yêu cầu đang chờ chủ cửa hàng duyệt");
-                } catch (Exception ignored) {
-                    lblKpi3Num.setText("?");
-                }
-            }
-        }.execute();
-
-        new SwingWorker<java.util.List<dto.PhieuSuaChuaItem>, Void>() {
-            @Override
-            protected java.util.List<dto.PhieuSuaChuaItem> doInBackground() {
+            protected java.util.List<Map<String, Object>> doInBackground() {
                 return ktvController.timPhieuKTV(null, null, null, null);
             }
 
             @Override
             protected void done() {
                 try {
-                    java.util.List<dto.PhieuSuaChuaItem> list = get();
+                    java.util.List<Map<String, Object>> list = get();
                     recentPhieuList.clear();
                     recentPhieuList.addAll(list);
                     modelRecent.setRowCount(0);
                     int limit = Math.min(list.size(), 5);
                     for (int i = 0; i < limit; i++) {
-                        dto.PhieuSuaChuaItem p = list.get(i);
-                        String trangThai = switch (p.trangThai() == null ? "" : p.trangThai()) {
+                        Map<String, Object> p = list.get(i);
+                        String trangThaiGoc = field(p, "trangThai");
+                        String yeuCau = field(p, "yeuCauBanDau");
+                        String trangThai = switch (trangThaiGoc == null ? "" : trangThaiGoc) {
                             case "CHO_SUA" -> "Chờ sửa";
                             case "DANG_SUA" -> "Đang sửa";
                             case "CHO_LINH_KIEN" -> "Chờ linh kiện";
                             case "HOAN_TAT" -> "Hoàn tất";
-                            default -> p.trangThai();
+                            default -> trangThaiGoc;
                         };
                         modelRecent.addRow(new Object[] {
-                                p.maPhieu(), p.bienSoXe(),
-                                p.yeuCauBanDau() != null && p.yeuCauBanDau().length() > 50
-                                        ? p.yeuCauBanDau().substring(0, 50) + "..."
-                                        : p.yeuCauBanDau(),
-                                DATE_FMT.format(p.ngayTiepNhan()),
+                                field(p, "maPhieu"), field(p, "bienSoXe"),
+                                yeuCau != null && yeuCau.length() > 50
+                                        ? yeuCau.substring(0, 50) + "..."
+                                        : yeuCau,
+                                DATE_FMT.format(field(p, "ngayTiepNhan")),
                                 trangThai
                         });
                     }
@@ -2633,7 +2431,6 @@ public class MainFrame extends JFrame {
             }
         }.execute();
 
-        // 4. Section: Hai biểu đồ hàng ngang
         JProgressBar pbChoSua = new JProgressBar(0, 10);
         JLabel lblChoSuaVal = taoNhan("0", Font.BOLD, 12, F_TITLE);
         JProgressBar pbDangSua = new JProgressBar(0, 10);
@@ -2660,10 +2457,9 @@ public class MainFrame extends JFrame {
         pnlCharts.add(taoChartTyLeHoanThanhDynamic(lblDonutCenter, lblLegendHT, lblLegendChoDS, lblLegendCLK,
                 donutAngles, donutRef));
 
-        // Load số liệu 7 ngày gần nhất cho 2 biểu đồ
-        new SwingWorker<dto.ThongKeKTVData, Void>() {
+        new SwingWorker<Map<String, Object>, Void>() {
             @Override
-            protected dto.ThongKeKTVData doInBackground() {
+            protected Map<String, Object> doInBackground() {
                 java.util.Calendar cal = java.util.Calendar.getInstance();
                 java.util.Date den = cal.getTime();
                 cal.add(java.util.Calendar.DAY_OF_MONTH, -7);
@@ -2674,9 +2470,9 @@ public class MainFrame extends JFrame {
             @Override
             protected void done() {
                 try {
-                    dto.ThongKeKTVData d = get();
-                    int tong = d.tongPhieu(), hoanTat = d.phieuHoanTat(), dangSua = d.phieuDangSua(),
-                            choLK = d.phieuChoLinhKien();
+                    Map<String, Object> d = get();
+                    int tong = field(d, "tongPhieu"), hoanTat = field(d, "phieuHoanTat"), dangSua = field(d, "phieuDangSua"),
+                            choLK = field(d, "phieuChoLinhKien");
                     int choSua = Math.max(0, tong - hoanTat - dangSua - choLK);
                     int max = Math.max(1, Math.max(Math.max(choSua, dangSua), Math.max(choLK, hoanTat)));
 
@@ -2716,7 +2512,6 @@ public class MainFrame extends JFrame {
         main.add(pnlCharts);
         main.add(Box.createVerticalStrut(18));
 
-        // 5. Section: Truy cập nhanh
         JPanel sec4Head = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
         sec4Head.setOpaque(false);
         sec4Head.setAlignmentX(Component.CENTER_ALIGNMENT);
@@ -2725,7 +2520,7 @@ public class MainFrame extends JFrame {
         main.add(sec4Head);
         main.add(Box.createVerticalStrut(10));
 
-        JPanel pnlQuick = new JPanel(new GridLayout(1, 4, 12, 0));
+        JPanel pnlQuick = new JPanel(new GridLayout(1, 2, 12, 0));
         pnlQuick.setOpaque(false);
         pnlQuick.setAlignmentX(Component.CENTER_ALIGNMENT);
         pnlQuick.setMaximumSize(new Dimension(Integer.MAX_VALUE, Integer.MAX_VALUE));
@@ -2734,17 +2529,15 @@ public class MainFrame extends JFrame {
                 taoQuickCard("📋", "Phiếu được phân công", "Xem chi tiết công việc của tôi", "NAV_PHIEU_PHAN_CONG"));
         pnlQuick.add(
                 taoQuickCard("🛠️", "Cập nhật phiếu sửa chữa", "Ghi nhận tiến độ và kết quả", "NAV_CAP_NHAT_SUA_CHUA"));
-        pnlQuick.add(taoQuickCard("📦", "Yêu cầu cập nhật linh kiện", "Tạo và theo dõi yêu cầu", "NAV_YC_LINH_KIEN"));
-        pnlQuick.add(taoQuickCard("💬", "Phản hồi yêu cầu", "Theo dõi phản hồi từ cửa hàng", "NAV_YC_LINH_KIEN"));
 
         main.add(pnlQuick);
         return main;
     }
 
-    private void hienThiDialogChiTietPhieu(dto.PhieuSuaChuaItem p) {
+    private void hienThiDialogChiTietPhieu(Map<String, Object> p) {
         if (p == null)
             return;
-        JDialog dlg = new JDialog(this, "Chi tiết phiếu sửa chữa — " + p.maPhieu(), true);
+        JDialog dlg = new JDialog(this, "Chi tiết phiếu sửa chữa — " + field(p, "maPhieu"), true);
         dlg.setSize(580, 420);
         dlg.setLocationRelativeTo(this);
         dlg.setLayout(new BorderLayout());
@@ -2754,7 +2547,7 @@ public class MainFrame extends JFrame {
         pnl.setLayout(new BoxLayout(pnl, BoxLayout.Y_AXIS));
         pnl.setBorder(new EmptyBorder(20, 24, 20, 24));
 
-        JLabel lblTitle = new JLabel("Thông tin chi tiết phiếu " + p.maPhieu());
+        JLabel lblTitle = new JLabel("Thông tin chi tiết phiếu " + field(p, "maPhieu"));
         lblTitle.setFont(f(Font.BOLD, 16));
         lblTitle.setForeground(F_TITLE);
         lblTitle.setAlignmentX(Component.LEFT_ALIGNMENT);
@@ -2765,23 +2558,24 @@ public class MainFrame extends JFrame {
         grid.setOpaque(false);
         grid.setAlignmentX(Component.LEFT_ALIGNMENT);
 
-        String stTen = switch (p.trangThai() == null ? "" : p.trangThai()) {
+        String trangThaiGoc = field(p, "trangThai");
+        String stTen = switch (trangThaiGoc == null ? "" : trangThaiGoc) {
             case "CHO_SUA" -> "Chờ sửa";
             case "DANG_SUA" -> "Đang sửa";
             case "CHO_LINH_KIEN" -> "Chờ linh kiện";
             case "HOAN_TAT" -> "Hoàn tất";
-            default -> p.trangThai();
+            default -> trangThaiGoc;
         };
 
-        grid.add(TraCuuUI.infoCell("Mã phiếu", p.maPhieu()));
+        grid.add(TraCuuUI.infoCell("Mã phiếu", field(p, "maPhieu")));
         grid.add(TraCuuUI.infoCell("Trạng thái", stTen));
-        grid.add(TraCuuUI.infoCell("Biển số xe", p.bienSoXe() + (p.hangModel() != null ? " · " + p.hangModel() : "")));
+        grid.add(TraCuuUI.infoCell("Biển số xe", field(p, "bienSoXe") + (field(p, "hangModel") != null ? " · " + field(p, "hangModel") : "")));
         grid.add(TraCuuUI.infoCell("Ngày tiếp nhận",
-                p.ngayTiepNhan() != null ? DATE_FMT.format(p.ngayTiepNhan()) : "—"));
-        grid.add(TraCuuUI.infoCell("Khách hàng", p.tenKhachHang() != null ? p.tenKhachHang() : "—"));
-        grid.add(TraCuuUI.infoCell("Số điện thoại", p.soDienThoai() != null ? p.soDienThoai() : "—"));
-        grid.add(TraCuuUI.infoCell("Kỹ thuật viên", p.tenKyThuatVien() != null ? p.tenKyThuatVien() : "—"));
-        grid.add(TraCuuUI.infoCell("Nội dung yêu cầu", p.yeuCauBanDau() != null ? p.yeuCauBanDau() : "—"));
+                field(p, "ngayTiepNhan") != null ? DATE_FMT.format(field(p, "ngayTiepNhan")) : "—"));
+        grid.add(TraCuuUI.infoCell("Khách hàng", field(p, "tenKhachHang") != null ? field(p, "tenKhachHang") : "—"));
+        grid.add(TraCuuUI.infoCell("Số điện thoại", field(p, "soDienThoai") != null ? field(p, "soDienThoai") : "—"));
+        grid.add(TraCuuUI.infoCell("Kỹ thuật viên", field(p, "tenKyThuatVien") != null ? field(p, "tenKyThuatVien") : "—"));
+        grid.add(TraCuuUI.infoCell("Nội dung yêu cầu", field(p, "yeuCauBanDau") != null ? field(p, "yeuCauBanDau") : "—"));
 
         pnl.add(grid);
         pnl.add(Box.createVerticalStrut(18));
@@ -2796,7 +2590,7 @@ public class MainFrame extends JFrame {
         btnDong.addActionListener(e -> dlg.dispose());
         pnlBtns.add(btnDong);
 
-        boolean isHoanTat = "HOAN_TAT".equalsIgnoreCase(p.trangThai());
+        boolean isHoanTat = "HOAN_TAT".equalsIgnoreCase(field(p, "trangThai"));
         if (!isHoanTat) {
             JButton btnSua = new RoundedButton("Cập nhật phiếu này ↗", 10, C_PRIMARY, new Color(0x1D4ED8), C_PRIMARY);
             btnSua.setFont(f(Font.BOLD, 12));
@@ -2806,7 +2600,7 @@ public class MainFrame extends JFrame {
                 dlg.dispose();
                 moPageTheoNavigation("NAV_CAP_NHAT_SUA_CHUA");
                 if (capNhatPhieuUI != null) {
-                    capNhatPhieuUI.datMaPhieuCanSua(p.maPhieu());
+                    capNhatPhieuUI.datMaPhieuCanSua(field(p, "maPhieu"));
                 }
             });
             pnlBtns.add(btnSua);
@@ -2834,7 +2628,6 @@ public class MainFrame extends JFrame {
         RoundedPanel card = new RoundedPanel(C_WHITE, 12, F_LINE, new Insets(16, 16, 14, 16));
         card.setLayout(new BoxLayout(card, BoxLayout.Y_AXIS));
 
-        // Top row: Badge + Count
         JPanel topRow = new JPanel(new BorderLayout());
         topRow.setOpaque(false);
 
@@ -2848,7 +2641,6 @@ public class MainFrame extends JFrame {
         addFull(card, topRow);
         card.add(Box.createVerticalStrut(10));
 
-        // Number row: Large number + Icon
         JPanel numRow = new JPanel(new BorderLayout());
         numRow.setOpaque(false);
         numRow.add(taoNhan(number, Font.BOLD, 28, F_TITLE), BorderLayout.WEST);
@@ -2874,17 +2666,12 @@ public class MainFrame extends JFrame {
         return card;
     }
 
-    /**
-     * Phiên bản động – nhận JLabel từ bên ngoài để SwingWorker cập nhật số liệu
-     * thực.
-     */
     private JPanel taoKpiKtvCardDynamic(String badgeText, String unit, Color badgeBg, Color badgeFg,
             JLabel lblNumber, String icon, String title, JLabel lblSub,
             String linkText, String navId) {
         RoundedPanel card = new RoundedPanel(C_WHITE, 12, F_LINE, new Insets(16, 16, 14, 16));
         card.setLayout(new BoxLayout(card, BoxLayout.Y_AXIS));
 
-        // Top row: Badge + unit label
         JPanel topRow = new JPanel(new BorderLayout());
         topRow.setOpaque(false);
         JLabel lblBadge = new JLabel(" " + badgeText + " ");
@@ -2897,7 +2684,6 @@ public class MainFrame extends JFrame {
         addFull(card, topRow);
         card.add(Box.createVerticalStrut(10));
 
-        // Number row: Dynamic number + Icon
         JPanel numRow = new JPanel(new BorderLayout());
         numRow.setOpaque(false);
         lblNumber.setFont(f(Font.BOLD, 28));
@@ -2997,7 +2783,6 @@ public class MainFrame extends JFrame {
         JPanel chartContent = new JPanel(new BorderLayout(14, 0));
         chartContent.setOpaque(false);
 
-        // Donut vẽ tỷ lệ động từ DB
         JPanel donut = new JPanel() {
             @Override
             protected void paintComponent(Graphics g) {
@@ -3113,9 +2898,6 @@ public class MainFrame extends JFrame {
         return card;
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // 3B. TRANG THÔNG TIN CÁ NHÂN (Hồ sơ trích xuất từ UserSession)
-    // ─────────────────────────────────────────────────────────────────────────
     private JComponent buildProfilePage(NavigationItem item) {
         ScrollableContentPanel pnl = new ScrollableContentPanel();
         pnl.setBorder(new EmptyBorder(20, 24, 20, 24));
@@ -3133,7 +2915,6 @@ public class MainFrame extends JFrame {
         pnl.add(heading);
         pnl.add(Box.createVerticalStrut(18));
 
-        // Hồ sơ cá nhân nằm trước thông tin quyền theo vai trò.
         JTabbedPane tabs = new JTabbedPane();
         tabs.setFont(f(Font.PLAIN, 13));
         tabs.setFocusable(false);
@@ -3220,7 +3001,7 @@ public class MainFrame extends JFrame {
         JPanel content = new JPanel(new BorderLayout(0, 14));
         content.setOpaque(false);
         content.setBorder(new EmptyBorder(18, 0, 0, 0));
-        JLabel intro = new JLabel("Vai trò hiện tại: " + AuthBusiness.layTenVaiTro(nhanVien.getVaiTro()));
+        JLabel intro = new JLabel("Vai trò hiện tại: " + Auth_Business.layTenVaiTro(nhanVien.getVaiTro()));
         intro.setFont(f(Font.BOLD, 15));
         intro.setForeground(F_TITLE);
         content.add(intro, BorderLayout.NORTH);
@@ -3264,9 +3045,7 @@ public class MainFrame extends JFrame {
             case "NAV_THONG_KE" -> "Xem thống kê và xuất báo cáo hoạt động cửa hàng.";
             case "NAV_QUAN_LY_DICH_VU" -> "Quản lý danh mục, đơn giá và trạng thái cung cấp dịch vụ.";
             case "NAV_LINH_KIEN_KHO" -> "Quản lý linh kiện, theo dõi tồn kho và xác nhận nhập kho.";
-            case "NAV_YC_LINH_KIEN" -> nhanVien.getVaiTro() == VaiTro.CHU_CUA_HANG
-                    ? "Xem, duyệt hoặc từ chối yêu cầu cập nhật linh kiện."
-                    : "Xem và cập nhật yêu cầu linh kiện gắn với công việc được giao.";
+            case "NAV_YC_LINH_KIEN" -> "Xem, duyệt hoặc từ chối yêu cầu cập nhật linh kiện.";
             case "NAV_KHUYEN_MAI" -> "Quản lý các chương trình khuyến mãi của cửa hàng.";
             case "NAV_NHAN_VIEN" -> "Tìm kiếm và quản lý hồ sơ nhân viên.";
             case "NAV_TAI_KHOAN" -> "Tạo tài khoản, đổi mật khẩu và quản lý tài khoản nhân viên.";
@@ -3308,14 +3087,10 @@ public class MainFrame extends JFrame {
         return f;
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // 3C. TRANG PHÂN HỆ NGHIỆP VỤ (Mở đúng trang và truy vấn dữ liệu từ DB)
-    // ─────────────────────────────────────────────────────────────────────────
     private JComponent buildModulePage(NavigationItem item) {
         ScrollableContentPanel pnl = new ScrollableContentPanel();
         pnl.setBorder(new EmptyBorder(20, 24, 20, 24));
 
-        // Header phân hệ
         JPanel pnlHeader = new JPanel(new BorderLayout(0, 0));
         pnlHeader.setOpaque(false);
         pnlHeader.setMaximumSize(new Dimension(Integer.MAX_VALUE, 46));
@@ -3328,7 +3103,6 @@ public class MainFrame extends JFrame {
         pnlTitles.add(lblTitle, BorderLayout.CENTER);
         pnlHeader.add(pnlTitles, BorderLayout.WEST);
 
-        // Badge ngày và vai trò
         JPanel pnlRightBadge = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 0));
         pnlRightBadge.setOpaque(false);
 
@@ -3337,7 +3111,7 @@ public class MainFrame extends JFrame {
         lblDate.setForeground(C_TEXT_SUBTLE);
         pnlRightBadge.add(lblDate);
 
-        JLabel lblBadge = new JLabel(AuthBusiness.layTenVaiTro(nhanVien.getVaiTro()), SwingConstants.CENTER);
+        JLabel lblBadge = new JLabel(Auth_Business.layTenVaiTro(nhanVien.getVaiTro()), SwingConstants.CENTER);
         lblBadge.setFont(f(Font.BOLD, 11));
         lblBadge.setForeground(C_PRIMARY);
         lblBadge.setBackground(C_PRIMARY_BG);
@@ -3351,7 +3125,6 @@ public class MainFrame extends JFrame {
         pnl.add(pnlHeader);
         pnl.add(Box.createVerticalStrut(16));
 
-        // Toolbar tra cứu & làm mới dữ liệu
         JPanel pnlToolbar = new JPanel(new BorderLayout(12, 0));
         pnlToolbar.setOpaque(false);
         pnlToolbar.setMaximumSize(new Dimension(Integer.MAX_VALUE, 38));
@@ -3381,7 +3154,6 @@ public class MainFrame extends JFrame {
 
         pnl.add(Box.createVerticalStrut(14));
 
-        // Bảng dữ liệu thật từ cơ sở dữ liệu theo từng phân hệ
         JPanel cardTable = new JPanel(new BorderLayout(0, 0));
         cardTable.setBackground(C_WHITE);
         cardTable.setBorder(BorderFactory.createLineBorder(C_BORDER, 1));
@@ -3414,13 +3186,14 @@ public class MainFrame extends JFrame {
             }
         };
 
-        PhanHeBangData data = dashboardController.layDuLieuBangTheoPhanHe(navId, nhanVien);
-        model.setColumnIdentifiers(data.columns());
-        for (Object[] row : data.rows()) {
+        Map<String, Object> data = dashboardController.layDuLieuBangTheoPhanHe(navId, nhanVien);
+        model.setColumnIdentifiers((Object[]) field(data, "columns"));
+        for (Object[] row : (List<Object[]>) field(data, "rows")) {
             model.addRow(row);
         }
-        if (model.getRowCount() == 0 && data.emptyMessage() != null) {
-            model.addRow(new Object[] { data.emptyMessage() });
+        String emptyMessage = field(data, "emptyMessage");
+        if (model.getRowCount() == 0 && emptyMessage != null) {
+            model.addRow(new Object[] { emptyMessage });
         }
 
         return model;
@@ -3449,9 +3222,6 @@ public class MainFrame extends JFrame {
         table.getColumnModel().getColumn(0).setCellRenderer(centerRenderer);
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // XỬ LÝ ĐĂNG XUẤT (AuthBusiness & UserSession)
-    // ─────────────────────────────────────────────────────────────────────────
     private void xuLyDangXuat() {
         int opt = JOptionPane.showConfirmDialog(this,
                 "Bạn có chắc chắn muốn đăng xuất khỏi hệ thống CarZone?",
@@ -3469,14 +3239,6 @@ public class MainFrame extends JFrame {
             });
         }
     }
-
-    // ─────────────────────────────────────────────────────────────────────────
-    // LOGO LOADING & FALLBACK
-    // ───────────────────────────────────────────────────────────────────────── //
-    // ─────────────────────────────────────────────────────────────────────────
-    // LOGO COMPONENT (Vẽ ảnh gốc độ nét cao với Bicubic Antialiasing & giữ đúng tỷ
-    // lệ)
-    // ─────────────────────────────────────────────────────────────────────────
 
     private JComponent createLogoComponent(int targetW, int targetH) {
         Image rawImg = loadRawLogoImage();
@@ -3586,11 +3348,7 @@ public class MainFrame extends JFrame {
         }
         return null;
     }
-    // ─────────────────────────────────────────────────────────────────────────
-    // CUSTOM COMPONENTS PHỤ TRỢ (Bo góc & responsive)
-    // ─────────────────────────────────────────────────────────────────────────
 
-    /** Panel bo góc tùy chỉnh: nền + viền vẽ bằng Graphics2D, padding tùy ý. */
     public static class RoundedPanel extends JPanel {
         private final int arc;
         private final Color bgFill;
@@ -3624,7 +3382,6 @@ public class MainFrame extends JFrame {
         }
     }
 
-    /** Cột biểu đồ doanh thu: bề rộng 40px, bo góc trên 6px, cao đặt lại được. */
     public static class CotBieuDo extends JPanel {
         private int chieuCao;
         private Color mau;
@@ -3667,10 +3424,6 @@ public class MainFrame extends JFrame {
         }
     }
 
-    /**
-     * Thanh cơ cấu thanh toán 9px bo tròn 5px: chia theo tỉ lệ chuyển khoản / tiền
-     * mặt.
-     */
     public static class ThanhCoCauPanel extends JPanel {
         private double tiLeChuyenKhoan = 0.5;
 
@@ -3704,9 +3457,6 @@ public class MainFrame extends JFrame {
         }
     }
 
-    // ── Icon vector vẽ tay (thay cho SVG của Figma) ──────────────────────────
-
-    /** Mũi tên chéo lên phải (arrow-up-right) – dùng trong các liên kết ↗. */
     public static class ArrowUpRightIcon implements Icon {
         private final Color color;
         private final int size;
@@ -3741,7 +3491,6 @@ public class MainFrame extends JFrame {
         }
     }
 
-    /** Mũi tên phải (chevron-right) – mũi tên cuối dòng bảng. */
     public static class ChevronRightIcon implements Icon {
         private final Color color;
         private final int size;
@@ -3774,7 +3523,6 @@ public class MainFrame extends JFrame {
         }
     }
 
-    /** Tròn hỏi Help – vòng tròn + dấu chấm hỏi. */
     public static class HelpIcon implements Icon {
         private final Color color;
         private final int size;
@@ -3813,7 +3561,6 @@ public class MainFrame extends JFrame {
         }
     }
 
-    /** Icon info – vòng tròn + chữ i. */
     public static class InfoIcon implements Icon {
         private final Color color;
         private final int size;
@@ -3848,7 +3595,6 @@ public class MainFrame extends JFrame {
         }
     }
 
-    /** Icon đăng xuất: cửa ra + mũi tên hướng ra ngoài. */
     public static class LogoutIcon implements Icon {
         private final Color color;
         private final int size;
@@ -3865,10 +3611,10 @@ public class MainFrame extends JFrame {
             g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
             g2.setColor(color);
             g2.setStroke(new BasicStroke(1.5f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
-            // Khung cửa (nửa trái)
+
             g2.drawArc(1, 2, size - 4, size - 4, 90, 180);
             g2.drawLine(size / 2 - 1, 2, size / 2 - 1, size - 2);
-            // Mũi tên ra ngoài phải
+
             g2.drawLine(size / 2, size / 2, size - 1, size / 2);
             g2.drawLine(size - size / 3, size / 2 - size / 5, size - 1, size / 2);
             g2.drawLine(size - size / 3, size / 2 + size / 5, size - 1, size / 2);
@@ -3886,7 +3632,6 @@ public class MainFrame extends JFrame {
         }
     }
 
-    /** Icon CSDL (3 đĩa xếp chồng sắc nét theo phong cách CarZone). */
     public static class DatabaseIcon implements Icon {
         private final Color color;
         private final int size;
@@ -3915,24 +3660,18 @@ public class MainFrame extends JFrame {
             int eh = Math.max(5, h / 3);
             int gap = Math.max(4, (h - eh) / 2);
 
-            // Nền đĩa trên cùng: xanh nhạt dịu mắt
             g2.setColor(new Color(0xDB, 0xEA, 0xFE));
             g2.fillOval(px, py, w, eh);
 
-            // Nét vẽ chính
             g2.setColor(color);
             g2.setStroke(new BasicStroke(1.6f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
 
-            // Đĩa trên cùng (hình oval trọn vẹn)
             g2.drawOval(px, py, w, eh);
 
-            // Đĩa giữa (vòm cong dưới)
             g2.drawArc(px, py + gap, w, eh, 180, 180);
 
-            // Đĩa đáy (vòm cong dưới)
             g2.drawArc(px, py + gap * 2, w, eh, 180, 180);
 
-            // Hai sống lưng nối thẳng đứng
             int midTopY = py + eh / 2;
             int midBotY = py + gap * 2 + eh / 2;
             g2.drawLine(px, midTopY, px, midBotY);
@@ -3952,7 +3691,6 @@ public class MainFrame extends JFrame {
         }
     }
 
-    /** Icon lịch (calendar-days). */
     public static class CalendarIcon implements Icon {
         private final Color color;
         private final int size;
@@ -3987,7 +3725,6 @@ public class MainFrame extends JFrame {
         }
     }
 
-    /** Chấm tròn nhỏ làm marker trong legend. */
     public static class DotIcon implements Icon {
         private final Color color;
         private final int size;
@@ -4017,7 +3754,6 @@ public class MainFrame extends JFrame {
         }
     }
 
-    /** Icon Sao lưu CSDL (Đĩa CSDL + mũi tên tải xuống). */
     public static class BackupIcon implements Icon {
         private final Color color;
         private final int size;
@@ -4061,7 +3797,6 @@ public class MainFrame extends JFrame {
         public int getIconHeight() { return size; }
     }
 
-    /** Icon Phục hồi CSDL (Đĩa CSDL + mũi tên khôi phục lên). */
     public static class RestoreIcon implements Icon {
         private final Color color;
         private final int size;
@@ -4105,7 +3840,6 @@ public class MainFrame extends JFrame {
         public int getIconHeight() { return size; }
     }
 
-    /** Icon Làm mới (Vòng cung mũi tên xoay tròn mượt mà). */
     public static class RefreshIcon implements Icon {
         private final Color color;
         private final int size;
@@ -4141,7 +3875,6 @@ public class MainFrame extends JFrame {
         public int getIconHeight() { return size; }
     }
 
-    /** Icon Cảnh báo tam giác (dùng trong Dialog xác nhận nguy hiểm). */
     public static class AlertTriangleIcon implements Icon {
         private final Color color;
         private final int size;
@@ -4182,7 +3915,6 @@ public class MainFrame extends JFrame {
         public int getIconHeight() { return size; }
     }
 
-    /** Icon Vector Xe ô tô (dùng trong Dashboard Tiếp nhận viên). */
     public static class CarVectorIcon implements Icon {
         private final Color color;
         private final int size;
@@ -4214,7 +3946,6 @@ public class MainFrame extends JFrame {
         @Override public int getIconHeight() { return size; }
     }
 
-    /** Icon Vector Dấu tích V (dùng trong Dashboard). */
     public static class CheckVectorIcon implements Icon {
         private final Color color;
         private final int size;
@@ -4240,7 +3971,6 @@ public class MainFrame extends JFrame {
         @Override public int getIconHeight() { return size; }
     }
 
-    /** Icon Vector Cờ lê / Sửa chữa (dùng trong Dashboard). */
     public static class WrenchVectorIcon implements Icon {
         private final Color color;
         private final int size;
@@ -4267,7 +3997,6 @@ public class MainFrame extends JFrame {
         @Override public int getIconHeight() { return size; }
     }
 
-    /** Icon Vector Tiền mặt / Hóa đơn (dùng trong Dashboard). */
     public static class MoneyVectorIcon implements Icon {
         private final Color color;
         private final int size;
@@ -4293,7 +4022,6 @@ public class MainFrame extends JFrame {
         @Override public int getIconHeight() { return size; }
     }
 
-    /** Renderer Huy hiệu trạng thái phiếu bo góc mềm mại theo chuẩn Figma. */
     public static class StatusBadgeRenderer extends DefaultTableCellRenderer {
         @Override
         public Component getTableCellRendererComponent(JTable table, Object value, boolean isSelected, boolean hasFocus, int row, int col) {
@@ -4362,7 +4090,7 @@ public class MainFrame extends JFrame {
             FontMetrics fm = getFontMetrics(f);
             int textW = getText() != null ? fm.stringWidth(getText()) : 0;
             int iconW = getIcon() != null ? getIcon().getIconWidth() + getIconTextGap() : 0;
-            int neededW = textW + iconW + 34; // 17px padding mỗi bên để không bao giờ bị cắt chữ
+            int neededW = textW + iconW + 34;
             int neededH = Math.max(pref != null ? pref.height : 38, 38);
             int finalW = pref != null ? Math.max(pref.width, neededW) : neededW;
             return new Dimension(finalW, neededH);
@@ -4583,7 +4311,7 @@ public class MainFrame extends JFrame {
         protected void paintComponent(Graphics g) {
             Graphics2D g2 = (Graphics2D) g.create();
             g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-            // Nền #F4F7FB bo góc 10px, không viền (Figma 83:7725)
+
             g2.setColor(F_BG);
             g2.fillRoundRect(0, 0, getWidth() - 1, getHeight() - 1, 10, 10);
             g2.dispose();
@@ -4591,7 +4319,6 @@ public class MainFrame extends JFrame {
         }
     }
 
-    /** Kính lúp 16px; JLabel căn giữa Icon theo chiều dọc trong header. */
     public static class SearchIcon implements Icon {
         private final Color color;
         private final int size;

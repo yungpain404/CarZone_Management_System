@@ -4,9 +4,6 @@ import enums.LoaiHanhViBatThuong;
 
 import java.util.Date;
 
-/**
- * Ghi nhận thông tin chi tiết một hành vi phi lý phát hiện được.
- */
 public record ThongTinViPham(
         LoaiHanhViBatThuong loai,
         String chiTiet,

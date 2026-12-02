@@ -3,9 +3,6 @@ package entity;
 import java.time.Year;
 import java.util.Objects;
 
-/**
- * Xe của khách hàng. Bảng Xe (V1). Khóa chính là biển số xe.
- */
 public class Xe {
     private String bienSoXe;
     private String hangXe;
@@ -36,19 +33,39 @@ public class Xe {
         return bienSoXe;
     }
 
+    public String getHangXe() {
+        return hangXe;
+    }
+
+    public String getModel() {
+        return model;
+    }
+
+    public String getMauSac() {
+        return mauSac;
+    }
+
+    public int getNamSanXuat() {
+        return namSanXuat;
+    }
+
+    public int getSoKmHienTai() {
+        return soKmHienTai;
+    }
+
+    public KhachHang getChuXe() {
+        return chuXe;
+    }
+
     public void setBienSoXe(String bienSoXe) {
         if (bienSoXe == null || bienSoXe.isBlank()) {
             throw new IllegalArgumentException("Biển số xe không được để trống.");
         }
-        // DB: CK_Xe_BienSo = độ dài 6..15
+
         if (bienSoXe.length() < 6 || bienSoXe.length() > 15) {
             throw new IllegalArgumentException("Biển số xe phải từ 6 đến 15 ký tự.");
         }
         this.bienSoXe = bienSoXe;
-    }
-
-    public String getHangXe() {
-        return hangXe;
     }
 
     public void setHangXe(String hangXe) {
@@ -58,19 +75,11 @@ public class Xe {
         this.hangXe = hangXe;
     }
 
-    public String getModel() {
-        return model;
-    }
-
     public void setModel(String model) {
         if (model != null && model.length() > 50) {
             throw new IllegalArgumentException("Model xe tối đa 50 ký tự.");
         }
         this.model = (model == null || model.isBlank()) ? null : model;
-    }
-
-    public String getMauSac() {
-        return mauSac;
     }
 
     public void setMauSac(String mauSac) {
@@ -80,20 +89,12 @@ public class Xe {
         this.mauSac = (mauSac == null || mauSac.isBlank()) ? null : mauSac;
     }
 
-    public int getNamSanXuat() {
-        return namSanXuat;
-    }
-
     public void setNamSanXuat(int namSanXuat) {
-        // DB: CK_Xe_NamSX = 1900..2100 (0 biểu thị chưa nhập / NULL)
+
         if (namSanXuat != 0 && (namSanXuat < 1900 || namSanXuat > Year.now().getValue())) {
             throw new IllegalArgumentException("Năm sản xuất không hợp lệ.");
         }
         this.namSanXuat = namSanXuat;
-    }
-
-    public int getSoKmHienTai() {
-        return soKmHienTai;
     }
 
     public void setSoKmHienTai(int soKmHienTai) {
@@ -101,10 +102,6 @@ public class Xe {
             throw new IllegalArgumentException("Số km không được âm hoặc nhỏ hơn số km đã ghi nhận.");
         }
         this.soKmHienTai = soKmHienTai;
-    }
-
-    public KhachHang getChuXe() {
-        return chuXe;
     }
 
     public void setChuXe(KhachHang chuXe) {

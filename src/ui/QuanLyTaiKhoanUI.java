@@ -1,8 +1,7 @@
 package ui;
 
-import business.QuanLyTaiKhoanBusiness;
-import business.PhanQuyenBusiness;
-import dto.CauHinhQuyen;
+import business.QuanLyTaiKhoan_Business;
+import business.PhanQuyen_Business;
 import entity.NhanVien;
 import entity.TaiKhoan;
 import enums.CheDoTruyCap;
@@ -15,18 +14,18 @@ import java.awt.*;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
+import java.util.Map;
 import java.util.concurrent.ExecutionException;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 
-/** Quản lý tài khoản Chủ cửa hàng; không truy vấn danh sách cho đến khi có tìm kiếm. */
 public class QuanLyTaiKhoanUI extends JPanel {
     private static final Color BG = new Color(0xF4F7FB), WHITE = Color.WHITE;
     private static final Color BORDER = new Color(0xE3E9F2), PRIMARY = new Color(0x2563EB);
     private static final Color TEXT = new Color(0x14233D), BODY = new Color(0x40516A), SUBTLE = new Color(0x7A889C);
 
-    private final QuanLyTaiKhoanBusiness controller = new QuanLyTaiKhoanBusiness();
-    private final PhanQuyenBusiness phanQuyenController = new PhanQuyenBusiness();
+    private final QuanLyTaiKhoan_Business controller = new QuanLyTaiKhoan_Business();
+    private final PhanQuyen_Business phanQuyenController = new PhanQuyen_Business();
     private final JTextField txtTimKiem = new JTextField();
     private final JButton btnTim = button("Tìm kiếm", true, 98), btnLamMoi = button("Làm mới", false, 92),
             btnThem = button("Thêm tài khoản", true, 136),
@@ -44,6 +43,12 @@ public class QuanLyTaiKhoanUI extends JPanel {
     public QuanLyTaiKhoanUI() {
         setLayout(new BorderLayout()); setBackground(BG); setBorder(new EmptyBorder(24, 24, 22, 24));
         add(buildContent(), BorderLayout.CENTER);
+        btnTim.setEnabled(false);
+        txtTimKiem.getDocument().addDocumentListener(new javax.swing.event.DocumentListener() {
+            public void insertUpdate(javax.swing.event.DocumentEvent e) { capNhatNut(); }
+            public void removeUpdate(javax.swing.event.DocumentEvent e) { capNhatNut(); }
+            public void changedUpdate(javax.swing.event.DocumentEvent e) { capNhatNut(); }
+        });
         btnTim.addActionListener(e -> timKiem()); txtTimKiem.addActionListener(e -> timKiem());
         btnLamMoi.addActionListener(e -> lamMoi());
         btnThem.addActionListener(e -> moFormThem()); btnSua.addActionListener(e -> moFormSua()); btnXoa.addActionListener(e -> xoa());
@@ -120,7 +125,6 @@ public class QuanLyTaiKhoanUI extends JPanel {
         });
     }
 
-    /** Tải trực tiếp hồ sơ chưa có tài khoản khi điều hướng từ KPI Dashboard. */
     public void locHoSoChuaCoTaiKhoanTuDashboard() {
         txtTimKiem.setText("");
         dangXuLy = true; capNhatNut(); lblStatus.setText("Đang tải hồ sơ chưa có tài khoản…");
@@ -180,7 +184,7 @@ public class QuanLyTaiKhoanUI extends JPanel {
 
     private void capNhatNut() {
         NhanVien nv = selected(); boolean selected = nv != null;
-        btnTim.setEnabled(!dangXuLy); btnLamMoi.setEnabled(!dangXuLy);
+        btnTim.setEnabled(!dangXuLy && !txtTimKiem.getText().trim().isEmpty()); btnLamMoi.setEnabled(!dangXuLy);
         btnThem.setEnabled(!dangXuLy); btnSua.setEnabled(!dangXuLy && selected && nv.getTaiKhoan() != null);
         btnXoa.setEnabled(!dangXuLy && selected && nv.getTaiKhoan() != null);
         btnPhanQuyen.setEnabled(!dangXuLy && selected && nv.getTaiKhoan() != null && nv.getVaiTro() != VaiTro.CHU_CUA_HANG);
@@ -253,17 +257,17 @@ public class QuanLyTaiKhoanUI extends JPanel {
             pnlPermissions.setLayout(new BoxLayout(pnlPermissions, BoxLayout.Y_AXIS));
             pnlPermissions.setBackground(WHITE); pnlPermissions.setBorder(new EmptyBorder(10, 14, 10, 14));
             pnlPermissions.add(label("TIẾP NHẬN VIÊN", 12, PRIMARY, Font.BOLD));
-            for (PhanQuyenBusiness.ChucNang item : phanQuyenController.danhSachChucNang()) {
+            for (PhanQuyen_Business.ChucNang item : phanQuyenController.danhSachChucNang()) {
                 if (item.nhomVaiTro() == VaiTro.TIEP_NHAN_VIEN) themCheck(item);
             }
             pnlPermissions.add(gap(8));
             pnlPermissions.add(label("KỸ THUẬT VIÊN", 12, PRIMARY, Font.BOLD));
-            for (PhanQuyenBusiness.ChucNang item : phanQuyenController.danhSachChucNang()) {
+            for (PhanQuyen_Business.ChucNang item : phanQuyenController.danhSachChucNang()) {
                 if (item.nhomVaiTro() == VaiTro.KY_THUAT_VIEN) themCheck(item);
             }
             pnlPermissions.add(gap(8));
             pnlPermissions.add(label("DÙNG CHUNG", 12, PRIMARY, Font.BOLD));
-            for (PhanQuyenBusiness.ChucNang item : phanQuyenController.danhSachChucNang()) {
+            for (PhanQuyen_Business.ChucNang item : phanQuyenController.danhSachChucNang()) {
                 if (item.nhomVaiTro() == null) themCheck(item);
             }
             JScrollPane scroll = new JScrollPane(pnlPermissions); scroll.setBorder(BorderFactory.createLineBorder(BORDER));
@@ -280,7 +284,7 @@ public class QuanLyTaiKhoanUI extends JPanel {
             taiCauHinh();
         }
 
-        private void themCheck(PhanQuyenBusiness.ChucNang item) {
+        private void themCheck(PhanQuyen_Business.ChucNang item) {
             JCheckBox check = new JCheckBox(item.ten());
             check.setFont(new Font("SansSerif", Font.PLAIN, 13)); check.setForeground(BODY);
             check.setBackground(WHITE); check.setBorder(new EmptyBorder(5, 4, 5, 4));
@@ -290,19 +294,19 @@ public class QuanLyTaiKhoanUI extends JPanel {
 
         private void taiCauHinh() {
             busy = true; setControlsEnabled(false); lblStatus.setText("Đang tải cấu hình tài khoản…");
-            new SwingWorker<CauHinhQuyen, Void>() {
-                @Override protected CauHinhQuyen doInBackground() {
+            new SwingWorker<Map<String, Object>, Void>() {
+                @Override protected Map<String, Object> doInBackground() {
                     return phanQuyenController.layCauHinh(employee.getMaNV());
                 }
                 @Override protected void done() {
                     try {
-                        CauHinhQuyen config = get();
-                        CheDoTruyCap mode = config == null ? CheDoTruyCap.THEO_VAI_TRO : config.cheDo();
+                        Map<String, Object> config = get();
+                        CheDoTruyCap mode = config == null ? CheDoTruyCap.THEO_VAI_TRO : (CheDoTruyCap) config.get("cheDo");
                         cboMode.setSelectedItem(mode);
                         Set<String> functions = config == null
-                                ? PhanQuyenBusiness.chucNangTheoVaiTro(employee.getVaiTro()) : config.maChucNang();
+                                ? PhanQuyen_Business.chucNangTheoVaiTro(employee.getVaiTro()) : (Set<String>) config.get("maChucNang");
                         if (config != null && mode != CheDoTruyCap.TUY_CHINH)
-                            functions = PhanQuyenBusiness.chucNangTheoProfil(mode, employee.getVaiTro(), Set.of());
+                            functions = PhanQuyen_Business.chucNangTheoProfil(mode, employee.getVaiTro(), Set.of());
                         for (var entry : checks.entrySet()) entry.getValue().setSelected(functions.contains(entry.getKey()));
                         apDungCheDoDangChon();
                         lblStatus.setText("Tập quyền chỉ quyết định màn hình được mở; vai trò hồ sơ vẫn là " + tenVaiTro(employee.getVaiTro()) + ".");
@@ -323,8 +327,8 @@ public class QuanLyTaiKhoanUI extends JPanel {
             btnSavePermissions.setEnabled(!busy);
             if (mode != null && mode != CheDoTruyCap.TUY_CHINH) {
                 Set<String> preset = mode == CheDoTruyCap.THEO_VAI_TRO
-                        ? PhanQuyenBusiness.chucNangTheoVaiTro(employee.getVaiTro())
-                        : PhanQuyenBusiness.chucNangTheoProfil(mode, employee.getVaiTro(), Set.of());
+                        ? PhanQuyen_Business.chucNangTheoVaiTro(employee.getVaiTro())
+                        : PhanQuyen_Business.chucNangTheoProfil(mode, employee.getVaiTro(), Set.of());
                 checks.forEach((key, check) -> check.setSelected(preset.contains(key)));
             }
         }

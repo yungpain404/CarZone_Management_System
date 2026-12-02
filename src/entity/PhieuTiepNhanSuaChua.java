@@ -6,15 +6,10 @@ import java.util.Objects;
 import enums.TrangThaiPhieu;
 import enums.VaiTro;
 
-/**
- * Phiếu tiếp nhận - sửa chữa. Bảng PhieuTiepNhanSuaChua (V1). maPhieu do sp_LapPhieuTiepNhan sinh
- * (PSC + ddMMyyyy + A/P + 3 số). Phiếu HOAN_TAT bị khóa ở DB (trigger).
- */
 public class PhieuTiepNhanSuaChua {
     private String maPhieu;
     private Xe xe;
     private NhanVien nhanVienLap;
-    /** Kỹ thuật viên chính. DB cho phép NULL khi phiếu còn CHO_SUA, bắt buộc có khi sang DANG_SUA. */
     private NhanVien nhanVienSuaChua;
     private Date ngayGioTiepNhan;
     private String yeuCauBanDau;
@@ -41,22 +36,32 @@ public class PhieuTiepNhanSuaChua {
         return maPhieu;
     }
 
-    public void setMaPhieu(String maPhieu) {
-        if (maPhieu == null || !maPhieu.matches("^PSC\\d{8}[AP]\\d{3}$")) throw new IllegalArgumentException("Mã phiếu sửa chữa không đúng định dạng.");
-        this.maPhieu = maPhieu;
-    }
-
     public Xe getXe() {
         return xe;
     }
 
-    public void setXe(Xe xe) {
-        if (xe == null) throw new IllegalArgumentException("Phiếu sửa chữa phải gắn với một xe.");
-        this.xe = xe;
+    public KhachHang getKhachHang() {
+        return xe == null ? null : xe.getChuXe();
     }
 
     public NhanVien getNhanVienLap() {
         return nhanVienLap;
+    }
+
+    public NhanVien getNhanVienSuaChua() {
+        return nhanVienSuaChua;
+    }
+
+    public Date getNgayGioTiepNhan() {
+        return ngayGioTiepNhan;
+    }
+
+    public String getYeuCauBanDau() {
+        return yeuCauBanDau;
+    }
+
+    public TrangThaiPhieu getTrangThai() {
+        return trangThai;
     }
 
     public void setNhanVienLap(NhanVien nhanVienLap) {
@@ -64,26 +69,9 @@ public class PhieuTiepNhanSuaChua {
         this.nhanVienLap = nhanVienLap;
     }
 
-    public NhanVien getNhanVienSuaChua() {
-        return nhanVienSuaChua;
-    }
-
     public void setNhanVienSuaChua(NhanVien nhanVienSuaChua) {
         if (nhanVienSuaChua != null && nhanVienSuaChua.getVaiTro() != VaiTro.KY_THUAT_VIEN) throw new IllegalArgumentException("Nhân viên sửa chữa phải là kỹ thuật viên.");
         this.nhanVienSuaChua = nhanVienSuaChua;
-    }
-
-    public Date getNgayGioTiepNhan() {
-        return ngayGioTiepNhan;
-    }
-
-    public void setNgayGioTiepNhan(Date ngayGioTiepNhan) {
-        if (ngayGioTiepNhan == null || ngayGioTiepNhan.after(new Date(System.currentTimeMillis() + 60000))) throw new IllegalArgumentException("Ngày giờ tiếp nhận không hợp lệ.");
-        this.ngayGioTiepNhan = ngayGioTiepNhan;
-    }
-
-    public String getYeuCauBanDau() {
-        return yeuCauBanDau;
     }
 
     public void setYeuCauBanDau(String yeuCauBanDau) {
@@ -92,8 +80,19 @@ public class PhieuTiepNhanSuaChua {
         this.yeuCauBanDau = yeuCauBanDau;
     }
 
-    public TrangThaiPhieu getTrangThai() {
-        return trangThai;
+    public void setMaPhieu(String maPhieu) {
+        if (maPhieu == null || !maPhieu.matches("^PSC\\d{8}[AP]\\d{3}$")) throw new IllegalArgumentException("Mã phiếu sửa chữa không đúng định dạng.");
+        this.maPhieu = maPhieu;
+    }
+
+    public void setXe(Xe xe) {
+        if (xe == null) throw new IllegalArgumentException("Phiếu sửa chữa phải gắn với một xe.");
+        this.xe = xe;
+    }
+
+    public void setNgayGioTiepNhan(Date ngayGioTiepNhan) {
+        if (ngayGioTiepNhan == null || ngayGioTiepNhan.after(new Date(System.currentTimeMillis() + 60000))) throw new IllegalArgumentException("Ngày giờ tiếp nhận không hợp lệ.");
+        this.ngayGioTiepNhan = ngayGioTiepNhan;
     }
 
     public void setTrangThai(TrangThaiPhieu trangThai) {

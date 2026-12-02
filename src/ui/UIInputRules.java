@@ -1,8 +1,11 @@
 package ui;
 
 import com.toedter.calendar.JDateChooser;
+import javax.swing.JButton;
+import javax.swing.JComboBox;
 import javax.swing.JFormattedTextField;
 import javax.swing.JSpinner;
+import javax.swing.JTextField;
 import javax.swing.text.DefaultFormatterFactory;
 import java.time.LocalDate;
 import java.time.ZoneId;
@@ -15,7 +18,6 @@ import java.text.DecimalFormatSymbols;
 import java.util.Locale;
 import java.util.regex.Pattern;
 
-/** Các mẫu định dạng dùng chung cho validate sớm tại giao diện. */
 public final class UIInputRules {
     private static final Pattern SEARCH = Pattern.compile("^[\\p{L}\\p{M}\\p{N}\\p{P}\\p{Zs}]{0,150}$");
     private static final Pattern CATALOG_NAME = Pattern.compile("^[\\p{L}\\p{M}\\p{N}][\\p{L}\\p{M}\\p{N}\\s.,'’()&/+\\-]{0,99}$");
@@ -45,6 +47,34 @@ public final class UIInputRules {
     public static boolean isDateText(String value) { return value != null && DATE_TEXT.matcher(value.trim()).matches(); }
     public static boolean isMultilineText(String value) { return value != null && MULTILINE_TEXT.matcher(value).matches(); }
 
+    public static void bindSearchButton(JButton button, JTextField[] fields, JComboBox<?>... filters) {
+        Runnable update = () -> {
+            boolean hasText = fields != null && java.util.Arrays.stream(fields)
+                    .filter(java.util.Objects::nonNull)
+                    .anyMatch(field -> !field.getText().trim().isEmpty());
+            boolean hasFilter = filters != null && java.util.Arrays.stream(filters)
+                    .filter(java.util.Objects::nonNull)
+                    .anyMatch(filter -> filter.getSelectedIndex() > 0);
+            button.setEnabled(hasText || hasFilter);
+        };
+        if (fields != null) {
+            for (JTextField field : fields) {
+                if (field == null) continue;
+                field.getDocument().addDocumentListener(new javax.swing.event.DocumentListener() {
+                    @Override public void insertUpdate(javax.swing.event.DocumentEvent e) { update.run(); }
+                    @Override public void removeUpdate(javax.swing.event.DocumentEvent e) { update.run(); }
+                    @Override public void changedUpdate(javax.swing.event.DocumentEvent e) { update.run(); }
+                });
+            }
+        }
+        if (filters != null) {
+            for (JComboBox<?> filter : filters) {
+                if (filter != null) filter.addItemListener(e -> update.run());
+            }
+        }
+        update.run();
+    }
+
     public static LocalDate parseDate(String value) {
         if (!isDateText(value)) throw new DateTimeParseException("Ngày phải theo định dạng dd/MM/yyyy.", String.valueOf(value), 0);
         return LocalDate.parse(value.trim(), DATE);
@@ -63,14 +93,13 @@ public final class UIInputRules {
         }
         return chooser.getDate().toInstant().atZone(ZoneId.systemDefault()).toLocalDate();
     }
-    /** Chặn ký tự ngoài chữ số ngay khi nhập vào NumberEditor của spinner nguyên. */
+
     public static void restrictIntegerSpinner(JSpinner spinner) {
         if (!(spinner.getEditor() instanceof JSpinner.NumberEditor editor)) return;
         editor.getFormat().setGroupingUsed(false);
         installNumericFormatter(spinner, editor, false, 0);
     }
 
-    /** Chặn chữ/khoảng trắng; cho phép tối đa một dấu thập phân cho spinner phần trăm/tiền lẻ. */
     public static void restrictDecimalSpinner(JSpinner spinner, int fractionDigits) {
         if (!(spinner.getEditor() instanceof JSpinner.NumberEditor editor)) return;
         DecimalFormat format = editor.getFormat();

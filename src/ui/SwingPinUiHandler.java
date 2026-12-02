@@ -9,9 +9,6 @@ import javax.swing.*;
 import java.awt.*;
 import java.util.concurrent.atomic.AtomicReference;
 
-/**
- * Triển khai giao diện Swing trên EDT cho quy trình xác thực mã PIN cấp 2.
- */
 public final class SwingPinUiHandler implements PinUiHandler {
 
     private static final Logger log = LoggerFactory.getLogger(SwingPinUiHandler.class);

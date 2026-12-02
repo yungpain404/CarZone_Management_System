@@ -4,7 +4,7 @@ import backup.BackupResult;
 import backup.BackupType;
 import backup.BanSaoLuuItem;
 import backup.RestoreResult;
-import business.SaoLuuPhucHoiBusiness;
+import business.SaoLuuPhucHoi_Business;
 import session.UserSession;
 import ui.MainFrame.AlertTriangleIcon;
 import ui.MainFrame.BackupIcon;
@@ -27,18 +27,8 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Giao diện Quản lý Sao lưu & Phục hồi cơ sở dữ liệu (Dành riêng cho Chủ cửa
- * hàng).
- * Thiết kế chuẩn FlatLaf sáng (Light Theme) theo phong cách CarZone:
- * - Hệ thống vector icon thống nhất từ MainFrame (chống lỗi ô vuông emoji).
- * - Layout chống tràn ngang, chống lệch dòng và co giãn linh hoạt.
- * - Hỗ trợ chuỗi phục hồi tự động thông minh cho cả Full Backup, Differential
- * và Transaction Log.
- */
 public class SaoLuuPhucHoiUI extends JPanel {
 
-    // Bảng màu chuẩn giao diện sáng CarZone
     private static final Color C_BG = new Color(0xF4F7FB);
     private static final Color C_WHITE = Color.WHITE;
     private static final Color C_LINE = new Color(0xE3E9F2);
@@ -54,7 +44,7 @@ public class SaoLuuPhucHoiUI extends JPanel {
 
     private static final SimpleDateFormat DATE_FMT = new SimpleDateFormat("dd/MM/yyyy HH:mm:ss");
 
-    private final SaoLuuPhucHoiBusiness controller = new SaoLuuPhucHoiBusiness();
+    private final SaoLuuPhucHoi_Business controller = new SaoLuuPhucHoi_Business();
     private final DefaultTableModel modelHistory;
     private final JTable tblHistory;
     private final JComboBox<BackupType> cboType;
@@ -63,7 +53,6 @@ public class SaoLuuPhucHoiUI extends JPanel {
     private final JButton btnLamMoi;
     private final JButton btnPhucHoi;
 
-    // Các thành phần trạng thái tự động Quartz
     private final JPanel pnlStatusQuartzBox;
     private final JLabel lblStatusQuartz;
     private final JLabel lblStatusDot;
@@ -77,15 +66,11 @@ public class SaoLuuPhucHoiUI extends JPanel {
         setLayout(new BorderLayout());
         setBackground(C_BG);
 
-        // Khung cuộn toàn trang (chống tràn ngang tuyệt đối)
         JPanel mainContent = new JPanel();
         mainContent.setLayout(new BoxLayout(mainContent, BoxLayout.Y_AXIS));
         mainContent.setBackground(C_BG);
         mainContent.setBorder(new EmptyBorder(20, 24, 24, 24));
 
-        // ─────────────────────────────────────────────────────────────────────
-        // 1. TIÊU ĐỀ TRANG + CHIP NGÀY (Chuẩn mẫu MainFrame Dashboard)
-        // ─────────────────────────────────────────────────────────────────────
         JPanel pnlHeader = new JPanel(new BorderLayout());
         pnlHeader.setOpaque(false);
         pnlHeader.setAlignmentX(Component.CENTER_ALIGNMENT);
@@ -111,7 +96,6 @@ public class SaoLuuPhucHoiUI extends JPanel {
         pnlTitleBox.add(titleRow);
         pnlHeader.add(pnlTitleBox, BorderLayout.WEST);
 
-        // Chip ngày chuẩn mẫu MainFrame Dashboard (CalendarIcon + dd/MM/yyyy)
         RoundedPanel chipNgay = new RoundedPanel(C_WHITE, 10, C_LINE, new Insets(8, 14, 8, 14));
         chipNgay.setLayout(new BorderLayout(8, 0));
         chipNgay.add(new JLabel(new CalendarIcon(C_DESC, 16)), BorderLayout.WEST);
@@ -124,15 +108,11 @@ public class SaoLuuPhucHoiUI extends JPanel {
         mainContent.add(pnlHeader);
         mainContent.add(Box.createVerticalStrut(18));
 
-        // ─────────────────────────────────────────────────────────────────────
-        // 2. KHỐI TRÊN: 2 CARD HÀNG NGANG (Sao lưu thủ công + Giám sát tự động)
-        // ─────────────────────────────────────────────────────────────────────
         JPanel pnlTopCards = new JPanel(new GridLayout(1, 2, 16, 0));
         pnlTopCards.setOpaque(false);
         pnlTopCards.setAlignmentX(Component.CENTER_ALIGNMENT);
         pnlTopCards.setMaximumSize(new Dimension(Integer.MAX_VALUE, 275));
 
-        // CARD A: Sao lưu thủ công
         RoundedPanel cardManual = new RoundedPanel(C_WHITE, 12, C_LINE, new Insets(16, 18, 16, 18));
         cardManual.setLayout(new BoxLayout(cardManual, BoxLayout.Y_AXIS));
 
@@ -150,13 +130,11 @@ public class SaoLuuPhucHoiUI extends JPanel {
         cardManual.add(lblCard1Desc);
         cardManual.add(Box.createVerticalStrut(12));
 
-        // Form nhập liệu linh hoạt (co giãn tự nhiên theo chiều rộng thẻ)
         JPanel formBox = new JPanel();
         formBox.setLayout(new BoxLayout(formBox, BoxLayout.Y_AXIS));
         formBox.setOpaque(false);
         formBox.setAlignmentX(Component.LEFT_ALIGNMENT);
 
-        // Hàng 1: Loại sao lưu
         JLabel lblTypePrompt = new JLabel("Loại sao lưu:");
         lblTypePrompt.setFont(new Font("SansSerif", Font.BOLD, 12));
         lblTypePrompt.setForeground(C_TITLE);
@@ -178,7 +156,6 @@ public class SaoLuuPhucHoiUI extends JPanel {
         cboType.setPreferredSize(new Dimension(280, 36));
         cboType.setAlignmentX(Component.LEFT_ALIGNMENT);
 
-        // Hàng 2: Ghi chú
         JLabel lblNotePrompt = new JLabel("Ghi chú / Tên đợt sao lưu:");
         lblNotePrompt.setFont(new Font("SansSerif", Font.BOLD, 12));
         lblNotePrompt.setForeground(C_TITLE);
@@ -200,7 +177,6 @@ public class SaoLuuPhucHoiUI extends JPanel {
         cardManual.add(formBox);
         cardManual.add(Box.createVerticalStrut(12));
 
-        // Hàng 3: Nút bấm bắt đầu sao lưu
         JPanel pnlBtnSaoLuu = new JPanel(new FlowLayout(FlowLayout.RIGHT, 0, 0));
         pnlBtnSaoLuu.setOpaque(false);
         pnlBtnSaoLuu.setAlignmentX(Component.LEFT_ALIGNMENT);
@@ -217,7 +193,6 @@ public class SaoLuuPhucHoiUI extends JPanel {
         pnlBtnSaoLuu.add(btnSaoLuu);
         cardManual.add(pnlBtnSaoLuu);
 
-        // CARD B: Giám sát lịch tự động (Quartz)
         RoundedPanel cardAuto = new RoundedPanel(C_WHITE, 12, C_LINE, new Insets(16, 18, 16, 18));
         cardAuto.setLayout(new BoxLayout(cardAuto, BoxLayout.Y_AXIS));
 
@@ -250,7 +225,6 @@ public class SaoLuuPhucHoiUI extends JPanel {
         cardAuto.add(pnlAutoHead);
         cardAuto.add(Box.createVerticalStrut(10));
 
-        // 3 dòng hiển thị lịch trình full-width chống tràn và chống cắt chữ
         JPanel pnlScheduleRows = new JPanel();
         pnlScheduleRows.setLayout(new BoxLayout(pnlScheduleRows, BoxLayout.Y_AXIS));
         pnlScheduleRows.setOpaque(false);
@@ -283,9 +257,6 @@ public class SaoLuuPhucHoiUI extends JPanel {
         mainContent.add(pnlTopCards);
         mainContent.add(Box.createVerticalStrut(18));
 
-        // ─────────────────────────────────────────────────────────────────────
-        // 3. KHỐI DƯỚI: DANH SÁCH LỊCH SỬ BẢN SAO LƯU & THAO TÁC PHỤC HỒI
-        // ─────────────────────────────────────────────────────────────────────
         RoundedPanel cardTable = new RoundedPanel(C_WHITE, 12, C_LINE, new Insets(16, 18, 18, 18));
         cardTable.setLayout(new BoxLayout(cardTable, BoxLayout.Y_AXIS));
         cardTable.setAlignmentX(Component.CENTER_ALIGNMENT);
@@ -308,7 +279,7 @@ public class SaoLuuPhucHoiUI extends JPanel {
         btnLamMoi.setFont(new Font("SansSerif", Font.PLAIN, 12));
         btnLamMoi.setPreferredSize(new Dimension(105, 34));
         btnLamMoi.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-        btnLamMoi.addActionListener(e -> taiDanhSachLichSu());
+        btnLamMoi.addActionListener(e -> xoaDanhSachLichSu());
 
         btnPhucHoi = new JButton("Phục hồi từ bản sao lưu...", new RestoreIcon(C_DANGER, 15));
         btnPhucHoi.setIconTextGap(6);
@@ -327,7 +298,6 @@ public class SaoLuuPhucHoiUI extends JPanel {
         cardTable.add(pnlTableToolbar);
         cardTable.add(Box.createVerticalStrut(12));
 
-        // Bảng dữ liệu tinh gọn 6 cột (chống tràn ngang, tự co giãn theo card)
         String[] columns = { "STT", "Loại", "Tên tệp sao lưu", "Thời điểm tạo", "Dung lượng", "Người / Máy thực hiện" };
         modelHistory = new DefaultTableModel(columns, 0) {
             @Override
@@ -361,7 +331,6 @@ public class SaoLuuPhucHoiUI extends JPanel {
         th.setForeground(C_TITLE);
         th.setPreferredSize(new Dimension(0, 38));
 
-        // Phân bổ tỷ lệ cột tối ưu
         tblHistory.getColumnModel().getColumn(0).setPreferredWidth(45);
         tblHistory.getColumnModel().getColumn(0).setMaxWidth(55);
         tblHistory.getColumnModel().getColumn(1).setPreferredWidth(85);
@@ -379,7 +348,6 @@ public class SaoLuuPhucHoiUI extends JPanel {
         rightRenderer.setHorizontalAlignment(SwingConstants.RIGHT);
         tblHistory.getColumnModel().getColumn(4).setCellRenderer(rightRenderer);
 
-        // Renderer cho badge loại backup (Pill mềm mại)
         tblHistory.getColumnModel().getColumn(1).setCellRenderer(new DefaultTableCellRenderer() {
             @Override
             public Component getTableCellRendererComponent(JTable table, Object value, boolean isSelected,
@@ -414,22 +382,14 @@ public class SaoLuuPhucHoiUI extends JPanel {
         cardTable.add(scrollTable);
         mainContent.add(cardTable);
 
-        // Khung cuộn trang ngoài cùng: KHÔNG cuộn ngang
         JScrollPane pageScroll = new JScrollPane(mainContent);
         pageScroll.setBorder(null);
         pageScroll.setHorizontalScrollBarPolicy(ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
         pageScroll.getVerticalScrollBar().setUnitIncrement(18);
         add(pageScroll, BorderLayout.CENTER);
 
-        // Tải dữ liệu ban đầu
-        taiDanhSachLichSu();
     }
 
-    /**
-     * Tạo một dòng lịch trình tự động dạng full-width, 2 dòng:
-     * Dòng 1: Badge + Lịch định kỳ
-     * Dòng 2: Icon lịch CalendarIcon + Thời điểm chạy gần nhất
-     */
     private JPanel taoScheduleRow(String badgeText, Color badgeBg, Color badgeFg, String scheduleText,
             JLabel lblLastRun) {
         JPanel row = new JPanel();
@@ -475,9 +435,6 @@ public class SaoLuuPhucHoiUI extends JPanel {
         return row;
     }
 
-    /**
-     * Tải danh sách lịch sử sao lưu bất đồng bộ qua SwingWorker.
-     */
     private void taiDanhSachLichSu() {
         btnLamMoi.setEnabled(false);
         btnLamMoi.setText("Đang tải...");
@@ -518,7 +475,6 @@ public class SaoLuuPhucHoiUI extends JPanel {
                         });
                     }
 
-                    // Cập nhật trạng thái gần nhất
                     lblLastFull.setText("<html><font color='#64748B'>Gần nhất:</font> <font color='#1D4ED8'><b>"
                             + (lastFull != null ? DATE_FMT.format(lastFull.thoiDiemTao()) : "Chưa có")
                             + "</b></font></html>");
@@ -557,9 +513,11 @@ public class SaoLuuPhucHoiUI extends JPanel {
         }.execute();
     }
 
-    /**
-     * Xử lý khi nhấn nút Thực hiện sao lưu thủ công.
-     */
+    private void xoaDanhSachLichSu() {
+        danhSachHienTai = new ArrayList<>();
+        modelHistory.setRowCount(0);
+    }
+
     private void xuLySaoLuuThuCong() {
         BackupType type = (BackupType) cboType.getSelectedItem();
         if (type == null)
@@ -598,7 +556,7 @@ public class SaoLuuPhucHoiUI extends JPanel {
                                         + "</b><br>"
                                         + "• Thời gian thực thi: <b>" + result.durationMs() + " ms</b></html>",
                                 "Thông báo thành công", JOptionPane.INFORMATION_MESSAGE);
-                        taiDanhSachLichSu();
+                        xoaDanhSachLichSu();
                     } else {
                         JOptionPane.showMessageDialog(SaoLuuPhucHoiUI.this,
                                 "Sao lưu thất bại: " + result.thongBaoLoi(),
@@ -613,10 +571,6 @@ public class SaoLuuPhucHoiUI extends JPanel {
         }.execute();
     }
 
-    /**
-     * Xử lý quy trình phục hồi cơ sở dữ liệu (RESTORE DATABASE / LOG) an toàn.
-     * Căn lề chuẩn mực chống lệch (Left-alignment) và hiển thị chi tiết chuỗi phục hồi tự động.
-     */
     private void xuLyPhucHoiDatabase() {
         int selectedRow = tblHistory.getSelectedRow();
         String duongDanMacDinh = "";
@@ -627,7 +581,6 @@ public class SaoLuuPhucHoiUI extends JPanel {
             duongDanMacDinh = selectedItem.duongDanTep() != null ? selectedItem.duongDanTep() : "";
         }
 
-        // Tạo Dialog xác nhận chuẩn giao diện CarZone (rộng rãi 600x520, chống lệch, chữ đều đặn)
         JDialog dlg = new JDialog((Frame) SwingUtilities.getWindowAncestor(this), "Xác nhận phục hồi cơ sở dữ liệu", true);
         dlg.setSize(600, 520);
         dlg.setResizable(false);
@@ -639,7 +592,6 @@ public class SaoLuuPhucHoiUI extends JPanel {
         pnl.setBackground(Color.WHITE);
         pnl.setBorder(new EmptyBorder(20, 24, 20, 24));
 
-        // 1. Tiêu đề cảnh báo có icon tam giác đỏ
         JPanel pnlTitle = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 0));
         pnlTitle.setOpaque(false);
         pnlTitle.setAlignmentX(Component.LEFT_ALIGNMENT);
@@ -654,7 +606,6 @@ public class SaoLuuPhucHoiUI extends JPanel {
         pnl.add(pnlTitle);
         pnl.add(Box.createVerticalStrut(12));
 
-        // 2. Khung ghi chú cảnh báo viền đỏ nhạt (dùng RoundedPanel căn lề chuẩn 100%)
         RoundedPanel cardWarn = new RoundedPanel(new Color(0xFE, 0xF2, 0xF2), 10, new Color(0xFE, 0xCA, 0xCA), new Insets(10, 16, 10, 16));
         cardWarn.setLayout(new BoxLayout(cardWarn, BoxLayout.Y_AXIS));
         cardWarn.setAlignmentX(Component.LEFT_ALIGNMENT);
@@ -684,7 +635,6 @@ public class SaoLuuPhucHoiUI extends JPanel {
         pnl.add(cardWarn);
         pnl.add(Box.createVerticalStrut(10));
 
-        // 3. Thông tin chuỗi phục hồi thông minh nếu có bản được chọn
         if (selectedItem != null) {
             RoundedPanel pnlInfoBox = new RoundedPanel(new Color(0xEF, 0xF6, 0xFF), 10, new Color(0xBF, 0xDB, 0xFE), new Insets(10, 16, 10, 16));
             pnlInfoBox.setLayout(new BoxLayout(pnlInfoBox, BoxLayout.Y_AXIS));
@@ -718,7 +668,6 @@ public class SaoLuuPhucHoiUI extends JPanel {
             pnl.add(Box.createVerticalStrut(12));
         }
 
-        // 4. Ô nhập đường dẫn tệp sao lưu
         JLabel lblPath = new JLabel("Đường dẫn tệp sao lưu trên máy chủ (.bak / .trn):");
         lblPath.setFont(new Font("SansSerif", Font.BOLD, 12));
         lblPath.setForeground(C_TITLE);
@@ -737,7 +686,6 @@ public class SaoLuuPhucHoiUI extends JPanel {
         pnl.add(txtPath);
         pnl.add(Box.createVerticalStrut(12));
 
-        // 5. Ô nhập xác nhận bảo mật
         JLabel lblConfirmPrompt = new JLabel("<html>Để xác nhận, vui lòng nhập chính xác chữ: <font color='#DC2626'><b>PHUCHOI</b></font></html>");
         lblConfirmPrompt.setFont(new Font("SansSerif", Font.PLAIN, 12));
         lblConfirmPrompt.setAlignmentX(Component.LEFT_ALIGNMENT);
@@ -755,7 +703,6 @@ public class SaoLuuPhucHoiUI extends JPanel {
         pnl.add(txtConfirm);
         pnl.add(Box.createVerticalStrut(18));
 
-        // 6. Nút bấm thao tác (Căn phải mượt mà)
         JPanel pnlBtns = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 0));
         pnlBtns.setOpaque(false);
         pnlBtns.setAlignmentX(Component.LEFT_ALIGNMENT);
@@ -799,9 +746,6 @@ public class SaoLuuPhucHoiUI extends JPanel {
         dlg.setVisible(true);
     }
 
-    /**
-     * Thực thi lệnh Restore cơ sở dữ liệu trên luồng nền và hiển thị tiến trình.
-     */
     private void tienHanhRestoreThucSu(String duongDanBak) {
         JDialog dlgLoading = new JDialog((Frame) SwingUtilities.getWindowAncestor(this), "Đang phục hồi hệ thống",
                 true);
@@ -855,7 +799,7 @@ public class SaoLuuPhucHoiUI extends JPanel {
                                         + "<font color='#16A34A'>Cơ sở dữ liệu đã sẵn sàng hoạt động trở lại.</font><br>"
                                         + "Khuyến nghị: Bạn có thể khởi động lại ứng dụng để làm mới toàn bộ bộ nhớ tạm.</html>",
                                 "Phục hồi thành công", JOptionPane.INFORMATION_MESSAGE);
-                        taiDanhSachLichSu();
+                        xoaDanhSachLichSu();
                     } else {
                         JOptionPane.showMessageDialog(SaoLuuPhucHoiUI.this,
                                 "Phục hồi thất bại: " + r.errorMessage(),

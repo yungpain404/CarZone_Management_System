@@ -8,15 +8,10 @@ import session.UserSession;
 
 import java.util.concurrent.atomic.AtomicInteger;
 
-/**
- * Điều phối quy trình xác thực mã PIN bảo mật cấp 2.
- * Tách khỏi Swing thông qua {@link PinUiHandler} (được tầng Presentation đăng ký khi khởi động).
- */
 public final class PinVerificationManager {
 
     private static final Logger log = LoggerFactory.getLogger(PinVerificationManager.class);
 
-    /** Bộ đếm số lần nhập sai PIN liên tiếp */
     private static final AtomicInteger SO_LAN_SAI = new AtomicInteger(0);
 
     private static volatile PinUiHandler uiHandler;
@@ -27,12 +22,6 @@ public final class PinVerificationManager {
         uiHandler = handler;
     }
 
-    /**
-     * Yêu cầu xác thực mã PIN khi phát hiện hành vi bất thường.
-     *
-     * @param viPham Thông tin hành vi phi lý được ghi nhận
-     * @return true nếu người dùng nhập đúng mã PIN; false nếu hủy bỏ hoặc vượt quá số lần thử
-     */
     public static boolean yeuCauXacThuc(ThongTinViPham viPham) {
         log.info("Kích hoạt quy trình yêu cầu mã PIN bảo mật cho hành vi: [{}]", viPham.loai().name());
 
@@ -70,12 +59,6 @@ public final class PinVerificationManager {
         return false;
     }
 
-    /**
-     * Kích hoạt xử lý khẩn cấp khi nhập sai PIN quá ngưỡng cho phép:
-     * 1. Gửi cảnh báo khẩn cấp tới ntfy.sh và Audit Log.
-     * 2. Kích hoạt sao lưu khẩn cấp (Emergency Log Backup / Auto-Restore).
-     * 3. Hủy phiên làm việc và yêu cầu UI đưa về màn hình Đăng nhập.
-     */
     public static void kichHoatKhoaPhienVaCanhBao(ThongTinViPham viPham) {
         log.error("CẢNH BÁO KHẨN CẤP: Nhập sai mã PIN quá ngưỡng! Tiến hành khóa phiên và sao lưu khẩn cấp...");
 

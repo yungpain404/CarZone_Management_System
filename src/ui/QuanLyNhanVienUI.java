@@ -1,6 +1,6 @@
 package ui;
 
-import business.NhanVienBusiness;
+import business.NhanVien_Business;
 import entity.NhanVien;
 import entity.TaiKhoan;
 import enums.VaiTro;
@@ -29,7 +29,6 @@ import java.util.Date;
 import java.util.List;
 import java.util.concurrent.ExecutionException;
 
-/** Màn hình quản lý hồ sơ nhân viên của Chủ cửa hàng; dữ liệu chỉ tải sau khi tìm kiếm. */
 public class QuanLyNhanVienUI extends JPanel {
     private static final Color BG = new Color(0xF4F7FB);
     private static final Color WHITE = Color.WHITE;
@@ -42,7 +41,7 @@ public class QuanLyNhanVienUI extends JPanel {
     private static final Color RED = new Color(0xCA4850);
     private static final DateTimeFormatter DATE_FORMAT = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
-    private final NhanVienBusiness controller = new NhanVienBusiness();
+    private final NhanVien_Business controller = new NhanVien_Business();
     private final JTextField txtTimKiem = new JTextField();
     private final JComboBox<String> cboVaiTro = new JComboBox<>(new String[]{
             "Tất cả", "Chủ cửa hàng", "Tiếp nhận viên", "Kỹ thuật viên"});
@@ -167,6 +166,7 @@ public class QuanLyNhanVienUI extends JPanel {
         btnLamMoi.addActionListener(e -> lamMoi());
         btnThem.addActionListener(e -> moForm(null));
         btnSua.addActionListener(e -> moFormSua());
+        UIInputRules.bindSearchButton(btnTim, new JTextField[] { txtTimKiem }, cboVaiTro);
         table.getSelectionModel().addListSelectionListener(e -> {
             if (!e.getValueIsAdjusting()) capNhatChiTiet();
         });
@@ -195,6 +195,11 @@ public class QuanLyNhanVienUI extends JPanel {
         String keyword = txtTimKiem.getText().trim();
         if (!UIInputRules.isSearch(keyword)) { showError("Từ khóa tìm kiếm tối đa 150 ký tự; chỉ nhập chữ, số và dấu câu."); txtTimKiem.requestFocusInWindow(); return; }
         VaiTro role = vaiTroDaChon();
+        if (keyword.isBlank() && role == null) {
+            ketQua.clear(); daTimKiem = false; hienTrangThaiBanDau();
+            lblStatus.setText("Nhập từ khóa hoặc chọn vai trò để tìm kiếm.");
+            return;
+        }
         setBusy(true); clearError();
         new SwingWorker<List<NhanVien>, Void>() {
             @Override protected List<NhanVien> doInBackground() { return controller.timKiem(keyword, role); }
@@ -370,7 +375,8 @@ public class QuanLyNhanVienUI extends JPanel {
 
     private void setBusy(boolean busy) {
         dangXuLy = busy;
-        txtTimKiem.setEnabled(!busy); cboVaiTro.setEnabled(!busy); btnTim.setEnabled(!busy); btnLamMoi.setEnabled(!busy);
+        txtTimKiem.setEnabled(!busy); cboVaiTro.setEnabled(!busy); btnTim.setEnabled(!busy &&
+                (!txtTimKiem.getText().trim().isEmpty() || cboVaiTro.getSelectedIndex() > 0)); btnLamMoi.setEnabled(!busy);
         btnThem.setEnabled(!busy); capNhatNut();
         lblStatus.setText(busy ? "Đang xử lý…" : (daTimKiem ? ketQua.size() + " hồ sơ" : ""));
     }
@@ -435,7 +441,7 @@ public class QuanLyNhanVienUI extends JPanel {
     private class NhanVienFormDialog extends JDialog {
         private final boolean adding;
         private final NhanVien existing;
-        private final NhanVienBusiness formController;
+        private final NhanVien_Business formController;
         private final JTextField txtMa = new JTextField();
         private final JComboBox<VaiTro> cboRole = new JComboBox<>(VaiTro.values());
         private final JTextField txtTen = new JTextField();
@@ -452,7 +458,7 @@ public class QuanLyNhanVienUI extends JPanel {
         private NhanVien savedEmployee;
         private boolean saving;
 
-        NhanVienFormDialog(Window owner, NhanVienBusiness controller, NhanVien existing) {
+        NhanVienFormDialog(Window owner, NhanVien_Business controller, NhanVien existing) {
             super(owner, existing == null ? "CarZone — Thêm hồ sơ nhân viên" : "CarZone — Sửa hồ sơ nhân viên", ModalityType.APPLICATION_MODAL);
             this.adding = existing == null; this.existing = existing; this.formController = controller;
             setDefaultCloseOperation(DISPOSE_ON_CLOSE); setContentPane(buildForm());

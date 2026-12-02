@@ -1,6 +1,6 @@
 package ui;
 
-import business.PhieuYeuCauNhapLinhKienBusiness;
+import business.PhieuYeuCauNhapLinhKien_Business;
 import entity.PhieuYeuCauNhapLinhKien;
 
 import javax.swing.*;
@@ -12,7 +12,6 @@ import java.awt.*;
 import java.text.NumberFormat;
 import java.util.concurrent.ExecutionException;
 
-/** Form xác nhận số lượng thực nhận; phần tăng tồn kho do trigger CSDL thực hiện. */
 public class XacNhanNhapKhoDialog extends JDialog {
     private static final Color BG = new Color(0xF8FAFC);
     private static final Color WHITE = Color.WHITE;
@@ -23,7 +22,7 @@ public class XacNhanNhapKhoDialog extends JDialog {
     private static final Color SUBTLE = new Color(0x6B7D98);
     private static final Color RED = new Color(0xDC2626);
 
-    private final PhieuYeuCauNhapLinhKienBusiness controller;
+    private final PhieuYeuCauNhapLinhKien_Business controller;
     private final PhieuYeuCauNhapLinhKien request;
     private final JSpinner spnReceived;
     private final JTextField txtAfter = readOnlyField();
@@ -36,7 +35,7 @@ public class XacNhanNhapKhoDialog extends JDialog {
     private boolean saving;
 
     public XacNhanNhapKhoDialog(Window owner, PhieuYeuCauNhapLinhKien request,
-                                PhieuYeuCauNhapLinhKienBusiness controller) {
+                                PhieuYeuCauNhapLinhKien_Business controller) {
         super(owner, "CarZone — Xác nhận nhập kho", ModalityType.APPLICATION_MODAL);
         this.request = request;
         this.controller = controller;

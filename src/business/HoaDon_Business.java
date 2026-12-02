@@ -1,0 +1,235 @@
+package business;
+
+import dao.HoaDon_DAO;
+import dao.KhuyenMai_DAO;
+import dao.PhieuTiepNhanSuaChua_DAO;
+import dao.ChiTietDichVu_DAO;
+import dao.ChiTietLinhKien_DAO;
+import entity.ChiTietDichVu;
+import entity.ChiTietLinhKien;
+import entity.DichVu;
+import entity.HoaDon;
+import entity.KhuyenMai;
+import entity.LinhKien;
+import entity.PhieuTiepNhanSuaChua;
+import enums.PhuongThucThanhToan;
+import enums.TrangThaiThanhToan;
+import enums.VaiTro;
+import session.UserSession;
+
+import java.util.List;
+
+public class HoaDon_Business {
+
+    private final HoaDon_DAO hoaDonDao;
+    private final KhuyenMai_DAO khuyenMaiDao;
+    private final PhieuTiepNhanSuaChua_DAO phieuDao;
+    private final ChiTietDichVu_DAO chiTietDichVu_DAO;
+    private final ChiTietLinhKien_DAO chiTietLinhKien_DAO;
+
+    public HoaDon_Business() {
+        this.hoaDonDao = new HoaDon_DAO();
+        this.khuyenMaiDao = new KhuyenMai_DAO();
+        this.phieuDao = new PhieuTiepNhanSuaChua_DAO();
+        this.chiTietDichVu_DAO = new ChiTietDichVu_DAO();
+        this.chiTietLinhKien_DAO = new ChiTietLinhKien_DAO();
+    }
+
+    private void kiemTraQuyen() {
+        VaiTro role = UserSession.getInstance().getVaiTro();
+        if (role != VaiTro.TIEP_NHAN_VIEN && role != VaiTro.CHU_CUA_HANG) {
+            throw new SecurityException("Bạn không có quyền lập hóa đơn và thanh toán.");
+        }
+    }
+
+    public PhieuTiepNhanSuaChua layPhieuTheoMa(String maPhieu) {
+        if (maPhieu == null || maPhieu.isBlank()) return null;
+        return phieuDao.timTheoMa(maPhieu.trim());
+    }
+
+    public List<PhieuTiepNhanSuaChua> timPhieuDuDieuKienLapHoaDon(String tuKhoa) {
+        kiemTraQuyen();
+        if (tuKhoa == null || tuKhoa.isBlank()) return List.of();
+        if (tuKhoa.trim().length() > 150) throw new IllegalArgumentException("Từ khóa tìm kiếm tối đa 150 ký tự.");
+        return phieuDao.timDuDieuKienLapHoaDon(tuKhoa.trim());
+    }
+
+    public List<KhuyenMai> layKhuyenMaiHieuLuc() {
+        return khuyenMaiDao.layKhuyenMaiHieuLuc();
+    }
+
+    public List<KhuyenMai> layTatCaKhuyenMai() {
+        return khuyenMaiDao.layTatCa();
+    }
+
+    public HoaDon timHoaDonTheoMa(String maHoaDon) {
+        if (maHoaDon == null || maHoaDon.isBlank()) return null;
+        return hoaDonDao.timTheoMa(maHoaDon.trim());
+    }
+
+    public HoaDon timHoaDonTheoPhieu(String maPhieu) {
+        if (maPhieu == null || maPhieu.isBlank()) return null;
+        return hoaDonDao.timTheoPhieu(maPhieu.trim());
+    }
+
+    public List<ChiTietDichVu> layChiTietDichVu(String maPhieu) {
+        if (maPhieu == null || maPhieu.isBlank()) return List.of();
+        return chiTietDichVu_DAO.layTheoPhieu(maPhieu.trim());
+    }
+
+    public List<ChiTietLinhKien> layChiTietLinhKien(String maPhieu) {
+        if (maPhieu == null || maPhieu.isBlank()) return List.of();
+        return chiTietLinhKien_DAO.layTheoPhieu(maPhieu.trim());
+    }
+
+    public HoaDon tinhTamTinhHoaDon(List<ChiTietDichVu> dsDV, List<ChiTietLinhKien> dsLK, KhuyenMai km) {
+        double tongTienDV = 0;
+        if (dsDV != null) {
+            for (ChiTietDichVu ctdv : dsDV) {
+                tongTienDV += ctdv.getDonGia() * ctdv.getSoLuong();
+            }
+        }
+
+        double tongTienLK = 0;
+        if (dsLK != null) {
+            for (ChiTietLinhKien ctlk : dsLK) {
+                tongTienLK += ctlk.getDonGia() * ctlk.getSoLuong();
+            }
+        }
+
+        double tienThue;
+        if (tongTienDV > 0 && tongTienLK > 0) {
+            tienThue = Math.round((tongTienDV + tongTienLK) * 0.045);
+        } else if (tongTienDV > 0) {
+            tienThue = Math.round(tongTienDV * 0.07);
+        } else if (tongTienLK > 0) {
+            tienThue = Math.round(tongTienLK * 0.015);
+        } else {
+            tienThue = 0;
+        }
+
+        double tienGiam = 0;
+        if (km != null) {
+            double tongTienApDung = 0;
+            if (km.apDungTatCa()) {
+                tongTienApDung = tongTienDV + tongTienLK;
+            } else {
+                if (dsDV != null) {
+                    for (ChiTietDichVu ctdv : dsDV) {
+                        DichVu dv = ctdv.getDichVu();
+                        if (dv != null && km.getDichVuApDung().stream()
+                                .anyMatch(dvApDung -> dv.getMaDV().equals(dvApDung.getMaDV()))) {
+                            tongTienApDung += ctdv.getDonGia() * ctdv.getSoLuong();
+                        }
+                    }
+                }
+                if (dsLK != null) {
+                    for (ChiTietLinhKien ctlk : dsLK) {
+                        LinhKien lk = ctlk.getLinhKien();
+                        if (lk != null && km.getLinhKienApDung().stream()
+                                .anyMatch(lkApDung -> lk.getMaLK().equals(lkApDung.getMaLK()))) {
+                            tongTienApDung += ctlk.getDonGia() * ctlk.getSoLuong();
+                        }
+                    }
+                }
+            }
+            tienGiam = Math.round(tongTienApDung * (km.getMucGiamPhanTram() / 100.0));
+        }
+
+        double tongPhaiThu = Math.max(0, tongTienDV + tongTienLK - tienGiam + tienThue);
+        HoaDon hoaDon = new HoaDon();
+        hoaDon.setTongTienDichVu(tongTienDV);
+        hoaDon.setTongTienLinhKien(tongTienLK);
+        hoaDon.setTienGiam(tienGiam);
+        hoaDon.setThue(tienThue);
+        hoaDon.setTongThanhToan(tongPhaiThu);
+        return hoaDon;
+    }
+
+    public String lapHoaDon(String maPhieu, String maKM) {
+        kiemTraQuyen();
+        if (maPhieu == null || maPhieu.isBlank()) {
+            throw new IllegalArgumentException("Vui lòng chọn phiếu sửa chữa.");
+        }
+
+        String maNV = UserSession.getInstance().getNhanVien().getMaNV();
+        String maPhieuClean = maPhieu.trim();
+        String maKMFinal = (maKM == null || maKM.isBlank()) ? null : maKM.trim();
+
+        HoaDon tamTinh = tinhTamTinhChoPhieu(maPhieuClean, maKMFinal);
+        String maHD = hoaDonDao.lapHoaDon(maPhieuClean, maNV, maKMFinal, tamTinh);
+        if (maHD == null || maHD.isBlank()) {
+            throw new RuntimeException("Lập hóa đơn thất bại. Vui lòng kiểm tra lại phiếu sửa chữa và khuyến mãi.");
+        }
+        return maHD;
+    }
+
+    public boolean capNhatKhuyenMai(String maHoaDon, String maKM) {
+        kiemTraQuyen();
+        if (maHoaDon == null || maHoaDon.isBlank()) return false;
+        String maHoaDonClean = maHoaDon.trim();
+        HoaDon hd = hoaDonDao.timTheoMa(maHoaDonClean);
+        if (hd == null || hd.getPhieuSuaChua() == null || hd.getPhieuSuaChua().getMaPhieu() == null) {
+            return false;
+        }
+        String maKMFinal = (maKM != null && !maKM.isBlank()) ? maKM.trim() : null;
+        HoaDon tamTinh = tinhTamTinhChoPhieu(hd.getPhieuSuaChua().getMaPhieu(), maKMFinal);
+        return hoaDonDao.capNhatKhuyenMai(maHoaDonClean, maKMFinal, tamTinh);
+    }
+
+    private HoaDon tinhTamTinhChoPhieu(String maPhieu, String maKM) {
+        List<ChiTietDichVu> dsDV = chiTietDichVu_DAO.layTheoPhieu(maPhieu);
+        List<ChiTietLinhKien> dsLK = chiTietLinhKien_DAO.layTheoPhieu(maPhieu);
+        KhuyenMai km = null;
+        if (maKM != null) {
+            km = khuyenMaiDao.timTheoMa(maKM);
+            if (km == null) {
+                throw new IllegalArgumentException("Không tìm thấy chương trình khuyến mãi \"" + maKM + "\".");
+            }
+        }
+        return tinhTamTinhHoaDon(dsDV, dsLK, km);
+    }
+
+    public boolean thanhToanHoaDon(String maHoaDon, PhuongThucThanhToan phuongThucTT, String maGiaoDich) {
+        kiemTraQuyen();
+        if (maHoaDon == null || maHoaDon.isBlank()) {
+            throw new IllegalArgumentException("Mã hóa đơn không hợp lệ.");
+        }
+        if (phuongThucTT == null) {
+            throw new IllegalArgumentException("Vui lòng chọn phương thức thanh toán.");
+        }
+        if (phuongThucTT == PhuongThucThanhToan.CHUYEN_KHOAN) {
+            if (maGiaoDich == null || maGiaoDich.isBlank()) {
+                throw new IllegalArgumentException("Thanh toán chuyển khoản bắt buộc phải nhập mã giao dịch.");
+            }
+        }
+
+        HoaDon hd = hoaDonDao.timTheoMa(maHoaDon.trim());
+        if (hd == null) {
+            throw new IllegalArgumentException("Không tìm thấy hóa đơn \"" + maHoaDon + "\".");
+        }
+        if (hd.getTrangThaiThanhToan() == TrangThaiThanhToan.DA_THANH_TOAN) {
+            throw new IllegalStateException("Hóa đơn này đã được thanh toán trước đó.");
+        }
+
+        String mgd = (maGiaoDich == null || maGiaoDich.isBlank()) ? null : maGiaoDich.trim();
+        return hoaDonDao.thanhToanHoaDon(maHoaDon.trim(), phuongThucTT, mgd);
+    }
+
+    public List<HoaDon> timKiemHoaDon(String tuKhoa, TrangThaiThanhToan trangThai) {
+        return hoaDonDao.timKiem(tuKhoa, trangThai);
+    }
+
+    public List<HoaDon> timKiemHoaDon(String tuKhoa, TrangThaiThanhToan trangThai, PhuongThucThanhToan phuongThuc) {
+        kiemTraQuyen();
+        return hoaDonDao.timKiem(tuKhoa, trangThai, phuongThuc);
+    }
+
+    public List<HoaDon> layDanhSachChuaThanhToan() {
+        return hoaDonDao.timTheoTrangThai(TrangThaiThanhToan.CHUA_THANH_TOAN);
+    }
+
+    public List<HoaDon> layTatCaHoaDon() {
+        return hoaDonDao.layTatCa();
+    }
+}

@@ -9,11 +9,6 @@ import java.util.*;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/**
- * Tiện ích ghi nhật ký thao tác dữ liệu (Audit Log).
- * Ghi qua logger "AUDIT" độc lập vào file riêng (logs/audit.log).
- * Tất cả lời gọi được bọc try-catch tuyệt đối để không bao giờ làm hỏng hay gián đoạn câu truy vấn gốc.
- */
 public final class AuditLogger {
 
     private static final Logger AUDIT = LoggerFactory.getLogger("AUDIT");
@@ -45,15 +40,12 @@ public final class AuditLogger {
                 }
             }
         } catch (Throwable ignored) {
-            // Dùng mặc định nếu không nạp được cấu hình
+
         }
     }
 
     private AuditLogger() {}
 
-    /**
-     * Xác định thao tác SQL (INSERT, UPDATE, DELETE, MERGE, SELECT, DDL, EXEC, BACKUP).
-     */
     public static String xacDinhHanhDong(String sql) {
         if (sql == null || sql.isBlank()) return "UNKNOWN";
         String s = sql.stripLeading().toUpperCase();
@@ -70,9 +62,6 @@ public final class AuditLogger {
         return "SQL";
     }
 
-    /**
-     * Trích xuất tên bảng từ câu lệnh SQL đơn giản.
-     */
     public static String trichXuatTenBang(String sql) {
         if (sql == null || sql.isBlank()) return "—";
         try {
@@ -84,9 +73,6 @@ public final class AuditLogger {
         return "—";
     }
 
-    /**
-     * Lấy định danh người dùng hiện tại từ UserSession.
-     */
     private static String layNguoiDungHienTai() {
         try {
             UserSession s = UserSession.getInstance();
@@ -97,9 +83,6 @@ public final class AuditLogger {
         return "SYSTEM";
     }
 
-    /**
-     * Ghi audit log cho câu lệnh thực thi thành công.
-     */
     public static void logQuery(String sql, Map<Integer, Object> params, int affectedRows, long durationMs) {
         try {
             String action = xacDinhHanhDong(sql);
@@ -116,13 +99,10 @@ public final class AuditLogger {
                     layNguoiDungHienTai(), action, trichXuatTenBang(sql), affectedRows, durationMs,
                     rutGonSql(sql), maskParams(params));
         } catch (Throwable ignored) {
-            // Không bao giờ để lỗi logging ảnh hưởng nghiệp vụ
+
         }
     }
 
-    /**
-     * Ghi audit log khi câu lệnh thực thi thất bại.
-     */
     public static void logQueryFailure(String sql, Map<Integer, Object> params, long durationMs, Throwable error) {
         try {
             String action = xacDinhHanhDong(sql);
@@ -133,9 +113,6 @@ public final class AuditLogger {
         } catch (Throwable ignored) {}
     }
 
-    /**
-     * Ghi audit log cho thao tác giao dịch (COMMIT / ROLLBACK).
-     */
     public static void logTransaction(String action, boolean success, String error) {
         try {
             if (success) {
@@ -146,9 +123,6 @@ public final class AuditLogger {
         } catch (Throwable ignored) {}
     }
 
-    /**
-     * Ghi audit log cho thao tác sao lưu CSDL đặc thù.
-     */
     public static void logBackupOperation(String type, String dbName, String filePath, long sizeBytes, long durationMs, boolean success, String error) {
         try {
             String sizeStr = sizeBytes >= 0 ? formatDungLuong(sizeBytes) : "N/A";
@@ -162,9 +136,6 @@ public final class AuditLogger {
         } catch (Throwable ignored) {}
     }
 
-    /**
-     * Ghi audit log cho sự kiện cảnh báo an ninh và hành vi phi lý.
-     */
     public static void logSecurityAlert(String anomalyType, String detail, String user, boolean locked) {
         try {
             AUDIT.error("SECURITY_ALERT | USER: {} | TYPE: [{}] | DETAIL: {} | LOCK_STATUS: {}",
@@ -173,9 +144,6 @@ public final class AuditLogger {
         } catch (Throwable ignored) {}
     }
 
-    /**
-     * Che các giá trị nhạy cảm trong tham số PreparedStatement.
-     */
     public static String maskParams(Map<Integer, Object> params) {
         if (params == null || params.isEmpty()) return "[]";
         StringBuilder sb = new StringBuilder("[");
@@ -189,7 +157,7 @@ public final class AuditLogger {
                 sb.append("null");
             } else {
                 String strVal = String.valueOf(val);
-                // Che nếu chuỗi giống SHA-256 (64 ký tự hex) hoặc mật khẩu
+
                 if (strVal.length() == 64 && strVal.matches("^[0-9A-Fa-f]{64}$")) {
                     sb.append("***(SHA256)");
                 } else {

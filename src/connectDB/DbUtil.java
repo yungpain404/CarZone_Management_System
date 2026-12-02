@@ -6,18 +6,6 @@ import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.SQLException;
 
-/**
- * Tiện ích kết nối JDBC thuần (DriverManager).
- * Mỗi lần gọi {@link #getConnection()} mở một Connection mới; người gọi chịu
- * trách nhiệm đóng
- * (try-with-resources).
- *
- * <pre>
- * try (Connection con = DbUtil.getConnection()) {
- *     // dùng con...
- * }
- * </pre>
- */
 public final class DbUtil {
 
     private static Boolean online = null;
@@ -25,13 +13,6 @@ public final class DbUtil {
     private DbUtil() {
     }
 
-    // ── Kiểm tra DB online ────────────────────────────────────────────────────
-
-    /**
-     * Kiểm tra nhanh (300 ms) cổng DB có lắng nghe không, tránh treo 30 giây khi DB
-     * offline.
-     * Kết quả được cache trong phiên; reset bằng {@link #resetOnlineCache()}.
-     */
     public static boolean isDatabaseOnline() {
         if (online != null)
             return online;
@@ -45,27 +26,14 @@ public final class DbUtil {
         return online;
     }
 
-    /**
-     * Xóa cache trạng thái để lần sau kiểm tra lại (dùng sau khi kết nối thất bại).
-     */
     public static void resetOnlineCache() {
         online = null;
     }
 
-    // ── Mở Connection ─────────────────────────────────────────────────────────
-
-    /**
-     * Mở và trả về một Connection JDBC mới được bọc Audit Proxy tự động ghi nhật
-     * ký.
-     */
     public static Connection getConnection() {
         return audit.AuditConnectionProxy.wrap(getRawConnection());
     }
 
-    /**
-     * Mở và trả về Connection thuần không bọc proxy (dùng cho nội bộ backup/kiểm
-     * tra hệ thống).
-     */
     public static Connection getRawConnection() {
         if (!isDatabaseOnline()) {
             throw new RuntimeException("Cơ sở dữ liệu đang ngoại tuyến.");
@@ -80,10 +48,6 @@ public final class DbUtil {
         }
     }
 
-    /**
-     * Mở một kết nối raw trực tiếp tới database master (dành riêng cho các thao tác
-     * quản trị như RESTORE DATABASE).
-     */
     public static Connection getMasterConnection() {
         if (!isDatabaseOnline()) {
             throw new RuntimeException("Cơ sở dữ liệu đang ngoại tuyến.");
@@ -98,13 +62,7 @@ public final class DbUtil {
         }
     }
 
-    // ── Tương thích ngược với code gọi JpaUtil.close() ───────────────────────
-
-    /**
-     * Không còn cần thiết (không có pool cần đóng), giữ lại để code UI cũ không lỗi
-     * biên dịch.
-     */
     public static void close() {
-        // no-op: DriverManager không có factory cần đóng
+
     }
 }

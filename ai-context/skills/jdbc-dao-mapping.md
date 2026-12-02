@@ -12,13 +12,13 @@ description: Dùng khi viết hoặc sửa lớp DAO JDBC thuần (mỗi bảng 
 
 ## 1. Cấu trúc tầng DAO (BẮT BUỘC)
 
-- **Mỗi bảng / nhóm nghiệp vụ = MỘT class DAO duy nhất**, đặt trực tiếp trong package `dao` (`src/dao/`).
-- Tên file **viết hoa ký tự đầu**, định dạng `<TênEntity>DAO.java`, **không** tiền tố `I`, **không** hậu tố `Impl`
-  (ví dụ: `TaiKhoanDAO.java`, `NhanVienDAO.java`, `HoaDonDAO.java`, `ChiTietHoaDonDAO.java`, `PasswordResetDAO.java`, `ThongKeDoanhThuDAO.java`, `DashboardDAO.java`).
+- DAO đặt trực tiếp trong package `dao` (`src/dao/`); một DAO có thể phụ trách một bảng hoặc nhóm nghiệp vụ. Chỉ tạo DAO khi có nhu cầu truy cập dữ liệu, không bắt buộc mỗi entity phải có DAO riêng.
+- Tên file **viết hoa ký tự đầu**, định dạng `<TênEntity>_DAO.java`, **không** tiền tố `I`, **không** hậu tố `Impl`
+  (ví dụ: `TaiKhoan_DAO.java`, `NhanVien_DAO.java`, `HoaDon_DAO.java`, `ChiTietHoaDon_DAO.java`, `PasswordReset_DAO.java`, `ThongKeDoanhThu_DAO.java`, `Dashboard_DAO.java`).
 - **Không còn interface và không còn subpackage `dao.impl`** (bỏ từ 30/10/2026): class trong `dao` chính là lớp thực thi JDBC thuần.
-- **Không đặt inner DTO công khai trong DAO**: mọi DTO dùng chung với tầng `business` và `ui` đặt thành class/record độc lập trong `src/dto/` (ví dụ `dto.ChiTietHoaDonItem`, `dto.PhieuSuaChuaItem`).
-- Javadoc cấp class mô tả bảng/phạm vi; javadoc từng method giữ mô tả tham số và **các cột trả về** của aggregate (xem `ThongKeDoanhThuDAO`).
-- Nghiệp vụ read-only trả `List<Object[]>` hoặc DTO trong `src/dto/` cho màn hình thống kê/tra cứu; dữ liệu nghiệp vụ chuẩn trả về entity POJO.
+- Không tạo lớp DTO/model chuyên biệt. DAO trả entity cho dữ liệu nghiệp vụ; kết quả tổng hợp dùng cấu trúc Java chuẩn và Business chuyển tiếp hoặc chuẩn hóa trước khi trả UI.
+- Javadoc cấp class mô tả bảng/phạm vi; javadoc từng method giữ mô tả tham số và **các cột trả về** của aggregate (xem `ThongKeDoanhThu_DAO`).
+- Nghiệp vụ read-only trả entity hoặc cấu trúc Java chuẩn (`Map`, `List`, mảng); dữ liệu nghiệp vụ chuẩn trả về entity POJO.
 
 ---
 
@@ -68,8 +68,8 @@ description: Dùng khi viết hoặc sửa lớp DAO JDBC thuần (mỗi bảng 
      ```
 
 2. **Các cột tiền tính toán ở tầng Business (từ migration V8)**:
-   - Các trường tổng tiền hóa đơn (`tongTienDichVu`, `tongTienLinhKien`, `tienGiam`, `thue`, `tongThanhToan`) và `soTienHoanTra` của `PhieuDoiTra` do tầng `business` (`LapHoaDonThanhToanBusiness`, `TaoPhieuDoiTraBusiness`) tính toán rồi truyền xuống DAO để lưu trực tiếp vào bảng `HoaDon` và `PhieuDoiTra`.
-   - `HoaDonDAO` và `PhieuDoiTraDAO` đọc trực tiếp các cột này từ bảng tương ứng và gán bằng setter chuẩn (`setTongThanhToan(...)`, `setSoTienHoanTra(...)`). Không đặt công thức tính thuế/khuyến mãi trong SQL View hay DAO.
+   - Các trường tổng tiền hóa đơn (`tongTienDichVu`, `tongTienLinhKien`, `tienGiam`, `thue`, `tongThanhToan`) và `soTienHoanTra` của `PhieuDoiTra` do tầng `business` (`HoaDon_Business`, `PhieuDoiTra_Business`) tính toán rồi truyền xuống DAO để lưu trực tiếp vào bảng `HoaDon` và `PhieuDoiTra`.
+   - `HoaDon_DAO` và `PhieuDoiTra_DAO` đọc trực tiếp các cột này từ bảng tương ứng và gán bằng setter chuẩn (`setTongThanhToan(...)`, `setSoTienHoanTra(...)`). Không đặt công thức tính thuế/khuyến mãi trong SQL View hay DAO.
 
 ---
 
@@ -88,10 +88,10 @@ description: Dùng khi viết hoặc sửa lớp DAO JDBC thuần (mỗi bảng 
 
 ## 5. Danh sách các DAO tiêu biểu trong hệ thống
 
-- `TaiKhoanDAO`: Quản lý tài khoản, đổi mật khẩu SHA-256, khóa/mở tài khoản, kiểm tra kết nối DB.
-- `NhanVienDAO`: Quản lý danh sách, hồ sơ nhân viên.
-- `HoaDonDAO`: Quản lý hóa đơn và đọc số liệu từ view `vw_HoaDon_TongTien`.
-- `ChiTietHoaDonDAO`: Truy vấn chi tiết linh kiện & dịch vụ theo hóa đơn (trả về `dto.ChiTietHoaDonItem`).
-- `PasswordResetDAO`: Tra cứu email khôi phục (`dto.RecoveryTarget`) và đặt lại mật khẩu.
-- `ThongKeDoanhThuDAO`: Truy vấn thống kê doanh thu (chỉ đọc) phục vụ màn hình Báo cáo của Chủ cửa hàng.
-- `DashboardDAO`: Truy vấn số liệu Dashboard theo 3 vai trò và bảng dữ liệu phân hệ.
+- `TaiKhoan_DAO`: Quản lý tài khoản, đổi mật khẩu SHA-256, khóa/mở tài khoản, kiểm tra kết nối DB.
+- `NhanVien_DAO`: Quản lý danh sách, hồ sơ nhân viên.
+- `HoaDon_DAO`: Quản lý hóa đơn và đọc số liệu từ view `vw_HoaDon_TongTien`.
+- `ChiTietHoaDon_DAO`: Truy vấn chi tiết linh kiện & dịch vụ theo hóa đơn (dùng cấu trúc Java chuẩn cho các dòng hợp nhất).
+- `PasswordReset_DAO`: Tra cứu email khôi phục (trả chuỗi email) và đặt lại mật khẩu.
+- `ThongKeDoanhThu_DAO`: Truy vấn thống kê doanh thu (chỉ đọc) phục vụ màn hình Báo cáo của Chủ cửa hàng.
+- `Dashboard_DAO`: Truy vấn số liệu Dashboard theo 3 vai trò và bảng dữ liệu phân hệ.

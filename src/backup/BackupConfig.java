@@ -8,9 +8,6 @@ import java.io.InputStream;
 import java.nio.file.Path;
 import java.util.Properties;
 
-/**
- * Quản lý cấu hình sao lưu CSDL (thư mục, ngưỡng thời gian, timeout).
- */
 public final class BackupConfig {
 
     private static final Logger log = LoggerFactory.getLogger("app");
@@ -52,7 +49,6 @@ public final class BackupConfig {
             log.warn("Không thể nạp backup.properties, sử dụng cấu hình mặc định: {}", t.getMessage());
         }
 
-        // Ưu tiên biến môi trường nếu có
         String envDir = System.getenv("SQLSERVER_BACKUP_DIR");
         if (envDir != null && !envDir.isBlank()) {
             backupDirectory = envDir.trim();
@@ -71,9 +67,6 @@ public final class BackupConfig {
         return exitTimeoutSeconds;
     }
 
-    /**
-     * Tạo đường dẫn thư mục con cho từng loại (FULL, DIFF, LOG).
-     */
     public static String getSubdirectory(BackupType type) {
         String base = backupDirectory.replace('\\', '/');
         if (!base.endsWith("/")) {

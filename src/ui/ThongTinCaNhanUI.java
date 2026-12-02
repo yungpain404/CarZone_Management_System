@@ -1,7 +1,7 @@
 package ui;
 
-import business.AuthBusiness;
-import business.AuthBusiness.NavigationItem;
+import business.Auth_Business;
+import business.Auth_Business.NavigationItem;
 import entity.NhanVien;
 import enums.VaiTro;
 import session.UserSession;
@@ -13,13 +13,6 @@ import java.awt.*;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 
-/**
- * Màn hình Thông tin cá nhân dùng chung cho cả 3 vai trò (Figma frame 57:454).
- * - Hồ sơ nhân sự trích xuất trực tiếp từ UserSession.
- * - Tab 1: Hồ sơ cá nhân (thẻ bo góc, avatar tròn hoàn hảo, các ô thông tin mềm mại).
- * - Tab 2: Thông tin vai trò & phân quyền tác vụ trong hệ thống.
- * - Hỗ trợ Đổi mật khẩu tài khoản trực tiếp.
- */
 public class ThongTinCaNhanUI extends JPanel {
 
     private static final Color BG = new Color(0xF4F7FB);
@@ -34,7 +27,7 @@ public class ThongTinCaNhanUI extends JPanel {
 
     private static final DateTimeFormatter LOCAL_DATE_FMT = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
-    private final AuthBusiness authController = new AuthBusiness();
+    private final Auth_Business authController = new Auth_Business();
 
     public ThongTinCaNhanUI() {
         setLayout(new BorderLayout());
@@ -44,7 +37,6 @@ public class ThongTinCaNhanUI extends JPanel {
         JPanel root = new MainFrame.ScrollableContentPanel();
         root.setOpaque(false);
 
-        // Heading
         JPanel heading = new JPanel(new FlowLayout(FlowLayout.LEFT, 12, 0));
         heading.setOpaque(false);
         heading.setAlignmentX(Component.LEFT_ALIGNMENT);
@@ -53,7 +45,6 @@ public class ThongTinCaNhanUI extends JPanel {
         addFull(root, heading);
         root.add(Box.createVerticalStrut(18));
 
-        // Tabs
         JTabbedPane tabs = new JTabbedPane();
         tabs.setFont(new Font("SansSerif", Font.PLAIN, 13));
         tabs.setFocusable(false);
@@ -87,12 +78,10 @@ public class ThongTinCaNhanUI extends JPanel {
         content.setBorder(new EmptyBorder(16, 0, 0, 0));
         content.setAlignmentX(Component.LEFT_ALIGNMENT);
 
-        // Khung Profile lớn bo tròn 14px
         JPanel profileCard = new TraCuuUI.RoundedPanel(WHITE, 14, BORDER, new Insets(24, 26, 24, 26));
         profileCard.setLayout(new BorderLayout(24, 0));
         profileCard.setAlignmentX(Component.LEFT_ALIGNMENT);
 
-        // Cột bên trái: Avatar tròn và chức danh
         String fullName = nv.getHoTen() == null ? "Người dùng" : nv.getHoTen();
         String initial = fullName.isBlank() ? "U" : fullName.trim().substring(0, 1).toUpperCase();
 
@@ -126,7 +115,7 @@ public class ThongTinCaNhanUI extends JPanel {
         identity.add(lblName);
         identity.add(Box.createVerticalStrut(4));
 
-        String roleStr = AuthBusiness.layTenVaiTro(nv.getVaiTro()) + " · " + (nv.getMaNV() == null ? "" : nv.getMaNV());
+        String roleStr = Auth_Business.layTenVaiTro(nv.getVaiTro()) + " · " + (nv.getMaNV() == null ? "" : nv.getMaNV());
         JLabel lblRole = label(roleStr, 12, SUBTLE, Font.PLAIN);
         lblRole.setAlignmentX(Component.CENTER_ALIGNMENT);
         identity.add(lblRole);
@@ -139,7 +128,6 @@ public class ThongTinCaNhanUI extends JPanel {
 
         profileCard.add(identity, BorderLayout.WEST);
 
-        // Lưới thông tin bên phải (3 cột x 3 dòng)
         JPanel fields = new JPanel(new GridLayout(4, 3, 12, 12));
         fields.setOpaque(false);
 
@@ -149,7 +137,7 @@ public class ThongTinCaNhanUI extends JPanel {
         fields.add(createInfoField("Họ và tên", fullName));
         fields.add(createInfoField("Mã nhân viên", nv.getMaNV()));
         fields.add(createInfoField("Tên đăng nhập", username));
-        fields.add(createInfoField("Vai trò hệ thống", AuthBusiness.layTenVaiTro(nv.getVaiTro())));
+        fields.add(createInfoField("Vai trò hệ thống", Auth_Business.layTenVaiTro(nv.getVaiTro())));
         fields.add(createInfoField("Số điện thoại", nv.getSoDienThoai()));
         fields.add(createInfoField("Gmail khôi phục", nv.getEmail()));
         fields.add(createInfoField("CCCD", nv.getCCCD()));
@@ -174,7 +162,7 @@ public class ThongTinCaNhanUI extends JPanel {
 
         JPanel intro = new TraCuuUI.RoundedPanel(WHITE, 12, BORDER, new Insets(14, 18, 14, 18));
         intro.setLayout(new BorderLayout());
-        JLabel lblIntro = label("Vai trò hiện tại: " + AuthBusiness.layTenVaiTro(vt), 15, TEXT, Font.BOLD);
+        JLabel lblIntro = label("Vai trò hiện tại: " + Auth_Business.layTenVaiTro(vt), 15, TEXT, Font.BOLD);
         intro.add(lblIntro, BorderLayout.CENTER);
         content.add(intro, BorderLayout.NORTH);
 

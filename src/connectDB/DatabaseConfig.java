@@ -9,15 +9,8 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-/**
- * Đọc cấu hình kết nối từ infra/docker/.env (cùng file Docker Compose đang
- * dùng) để không ghi cứng
- * địa chỉ/mật khẩu trong mã nguồn. Thứ tự ưu tiên: biến môi trường của hệ điều
- * hành, rồi file .env.
- * Khóa: SQLSERVER_DATABASE, SQLSERVER_SA_PASSWORD, SQLSERVER_PORT.
- */
 public final class DatabaseConfig {
-    /** Tìm .env từ thư mục chạy hoặc vị trí class/JAR, kể cả khi IDE đổi working directory. */
+
     private static Path timFileEnv() {
         List<Path> diemBatDau = new ArrayList<>();
         diemBatDau.add(Path.of(System.getProperty("user.dir", ".")));
@@ -26,7 +19,7 @@ public final class DatabaseConfig {
                     .getCodeSource().getLocation().toURI());
             diemBatDau.add(Files.isDirectory(viTriCode) ? viTriCode : viTriCode.getParent());
         } catch (Exception ignored) {
-            // Vẫn thử từ working directory nếu không xác định được vị trí class/JAR.
+
         }
 
         for (Path diem : diemBatDau) {
@@ -63,7 +56,7 @@ public final class DatabaseConfig {
                 m.put(t.substring(0, i).strip(), v);
             }
         } catch (IOException e) {
-            // Không có file .env: dùng biến môi trường hệ điều hành (xem lay()).
+
         }
         return m;
     }
@@ -87,7 +80,6 @@ public final class DatabaseConfig {
         }
     }
 
-    /** JDBC URL đầy đủ để truyền vào DriverManager.getConnection(). */
     public static String layJdbcUrl() {
         Map<String, String> env = docEnv();
         return "jdbc:sqlserver://localhost:" + lay(env, "SQLSERVER_PORT")
@@ -95,10 +87,6 @@ public final class DatabaseConfig {
                 + ";encrypt=true;trustServerCertificate=true;loginTimeout=3;connectRetryCount=0";
     }
 
-    /**
-     * JDBC URL kết nối tới database master (dành cho các thao tác quản trị như
-     * RESTORE DATABASE).
-     */
     public static String layJdbcUrlMaster() {
         Map<String, String> env = docEnv();
         return "jdbc:sqlserver://localhost:" + lay(env, "SQLSERVER_PORT")
@@ -106,12 +94,10 @@ public final class DatabaseConfig {
                 + ";encrypt=true;trustServerCertificate=true;loginTimeout=5;connectRetryCount=0";
     }
 
-    /** Tên database SQL Server đọc từ cấu hình. */
     public static String layTenDatabase() {
         return lay(docEnv(), "SQLSERVER_DATABASE");
     }
 
-    /** Mật khẩu SA – đọc từ .env, không bao giờ hard-code. */
     public static String layMatKhau() {
         return lay(docEnv(), "SQLSERVER_SA_PASSWORD");
     }

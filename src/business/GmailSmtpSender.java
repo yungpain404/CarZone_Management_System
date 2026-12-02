@@ -16,7 +16,6 @@ import java.nio.charset.StandardCharsets;
 import java.util.Base64;
 import java.util.Properties;
 
-/** Sends recovery messages using Gmail SMTP with STARTTLS and an app password. */
 final class GmailSmtpSender {
     enum Failure { AUTHENTICATION, CONNECTION, DELIVERY }
     static final class EmailException extends RuntimeException {

@@ -2,13 +2,8 @@ package entity;
 
 import java.util.Objects;
 
-/**
- * Tài khoản đăng nhập. Bảng TaiKhoan (V1): khóa chính là maNV (cũng là khóa ngoại tới NhanVien).
- * tenDangNhap do sp_TaoTaiKhoan sinh theo vai trò (CCH/TNV/KTV + 3 số).
- */
 public class TaiKhoan {
     private String maNV;
-    /** Phía sở hữu của quan hệ 1-1, dùng chung khóa chính với NhanVien. */
     private NhanVien nhanVien;
     private String tenDangNhap;
     private String matKhau;
@@ -18,14 +13,19 @@ public class TaiKhoan {
     }
 
     public TaiKhoan(String tenDangNhap) {
-		super();
-		setTenDangNhap(tenDangNhap);
-	}
+        super();
+        setTenDangNhap(tenDangNhap);
+    }
 
-	public TaiKhoan(String tenDangNhap, String matKhau, boolean trangThaiHoatDong) {
+    public TaiKhoan(String tenDangNhap, String matKhau, boolean trangThaiHoatDong) {
         setTenDangNhap(tenDangNhap);
         setMatKhau(matKhau);
         this.trangThaiHoatDong = trangThaiHoatDong;
+    }
+
+    public TaiKhoan(String tenDangNhap, String matKhau, boolean trangThaiHoatDong, NhanVien nhanVien) {
+        this(tenDangNhap, matKhau, trangThaiHoatDong);
+        setNhanVien(nhanVien);
     }
 
     public String getMaNV() {
@@ -36,14 +36,21 @@ public class TaiKhoan {
         return nhanVien;
     }
 
-    /** Chỉ gán tham chiếu; phía NhanVien.setTaiKhoan đã đồng bộ hai chiều. */
+    public String getTenDangNhap() {
+        return tenDangNhap;
+    }
+
+    public String getMatKhau() {
+        return matKhau;
+    }
+
+    public boolean isTrangThaiHoatDong() {
+        return trangThaiHoatDong;
+    }
+
     public void setNhanVien(NhanVien nhanVien) {
         this.nhanVien = nhanVien;
         if (nhanVien != null) this.maNV = nhanVien.getMaNV();
-    }
-
-    public String getTenDangNhap() {
-        return tenDangNhap;
     }
 
     public void setTenDangNhap(String tenDangNhap) {
@@ -59,7 +66,6 @@ public class TaiKhoan {
             );
         }
 
-        // Định dạng: CCHXXX, TNVXXX hoặc KTVXXX
         if (!tenDangNhap.matches("^(CCH|TNV|KTV)\\d{3}$")) {
             throw new IllegalArgumentException(
                 "Tên đăng nhập phải có dạng CCHXXX, TNVXXX hoặc KTVXXX, "
@@ -70,15 +76,6 @@ public class TaiKhoan {
         this.tenDangNhap = tenDangNhap;
     }
 
-    public String getMatKhau() {
-        return matKhau;
-    }
-
-    /**
-     * Nhận mật khẩu GỐC (kiểm tra độ mạnh rồi băm SHA-256 hex in hoa), hoặc nhận trực tiếp
-     * chuỗi băm SHA-256 64 ký tự hex đọc từ DB (chuỗi hex không chứa chữ thường/ký tự đặc biệt nên
-     * không bao giờ trùng với mật khẩu gốc hợp lệ).
-     */
     public void setMatKhau(String matKhau) {
         if (matKhau != null && matKhau.matches("^[0-9A-Fa-f]{64}$")) {
             this.matKhau = matKhau.toUpperCase(java.util.Locale.ROOT);
@@ -106,7 +103,10 @@ public class TaiKhoan {
         this.matKhau = bamSha256(matKhau);
     }
 
-    /** Đăng nhập: so mật khẩu người dùng nhập với bản băm đã lưu. */
+    public void setTrangThaiHoatDong(boolean trangThaiHoatDong) {
+        this.trangThaiHoatDong = trangThaiHoatDong;
+    }
+
     public boolean khopMatKhau(String matKhauNhap) {
         return matKhau != null && matKhauNhap != null && matKhau.equalsIgnoreCase(bamSha256(matKhauNhap));
     }
@@ -123,36 +123,26 @@ public class TaiKhoan {
         }
     }
 
-    public boolean isTrangThaiHoatDong() {
-        return trangThaiHoatDong;
+    @Override
+    public int hashCode() {
+        return Objects.hash(tenDangNhap);
     }
 
-    public void setTrangThaiHoatDong(boolean trangThaiHoatDong) {
-        this.trangThaiHoatDong = trangThaiHoatDong;
+    @Override
+    public boolean equals(Object obj) {
+        if (this == obj)
+            return true;
+        if (obj == null)
+            return false;
+        if (getClass() != obj.getClass())
+            return false;
+        TaiKhoan other = (TaiKhoan) obj;
+        return Objects.equals(tenDangNhap, other.tenDangNhap);
     }
 
-	@Override
-	public int hashCode() {
-		return Objects.hash(tenDangNhap);
-	}
-
-	@Override
-	public boolean equals(Object obj) {
-		if (this == obj)
-			return true;
-		if (obj == null)
-			return false;
-		if (getClass() != obj.getClass())
-			return false;
-		TaiKhoan other = (TaiKhoan) obj;
-		return Objects.equals(tenDangNhap, other.tenDangNhap);
-	}
-
-	/** Không in mật khẩu và không in nhanVien (tránh lộ dữ liệu và lặp vô hạn). */
-	@Override
-	public String toString() {
-		return "TaiKhoan [tenDangNhap=" + tenDangNhap + ", trangThaiHoatDong=" + trangThaiHoatDong + "]";
-	}
-
+    @Override
+    public String toString() {
+        return "TaiKhoan [tenDangNhap=" + tenDangNhap + ", trangThaiHoatDong=" + trangThaiHoatDong + "]";
+    }
 }
 

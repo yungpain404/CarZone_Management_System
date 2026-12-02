@@ -1,7 +1,7 @@
 package ui;
 
 import backup.AppShutdownManager;
-import business.AuthBusiness;
+import business.Auth_Business;
 
 import javax.imageio.ImageIO;
 import javax.swing.*;
@@ -12,39 +12,18 @@ import java.awt.event.WindowEvent;
 import java.io.File;
 import java.net.URL;
 
-/**
- * Màn hình Khởi động CarZone (Splash Screen) – Chuẩn mực tuyệt đối theo frame "Carzone · Khởi động" (Node 95:681) trong Figma.
- *
- * Cấu trúc thiết kế Figma:
- * - Kích thước gọn 600×380px, nền #F8FAFC, căn giữa màn hình như splash Eclipse
- * - Khối Startup Identity căn giữa, giữ logo, tiến trình và trạng thái tải:
- *   + Brand Block:
- *     - Logo: 160×47px căn giữa
- *     - Brand Name: "CARZONE" (Arimo Bold 24px, #0F172A)
- *     - App Purpose: "Hệ thống quản lý gara ô tô" (Arimo Regular 13px, #64748B)
- *   + Loading State:
- *     - Progress Track: 220×4px, nền #E2E8F0, bo tròn pill (cornerRadius 999)
- *     - Progress Bar: 4px, màu #2563EB, bo tròn pill, tăng dần 0% - 100%
- *     - Loading Message: "Đang khởi động hệ thống…" (Arimo Regular 13px, #334155)
- *     - Loading Instruction: "Vui lòng chờ trong giây lát" (Arimo Regular 12px, #94A3B8)
- * - Footer gọn ở đáy (56px, căn giữa):
- *   + Version: "CarZone 1.0" (Arimo Bold 12px, #64748B)
- *   + Copyright: "© 2026 Carzone. Bảo lưu mọi quyền." (Arimo Regular 12px, #94A3B8)
- */
 public class KhoiDongUI extends JFrame {
 
-    // ── Bảng màu chuẩn tuyệt đối từ Figma ────────────────────────────────────
-    private static final Color C_BG           = new Color(0xF8FAFC); // Nền app #F8FAFC
-    private static final Color C_TEXT_NAME    = new Color(0x0F172A); // Chữ CARZONE #0F172A
-    private static final Color C_TEXT_PURPOSE = new Color(0x64748B); // Hệ thống quản lý #64748B
-    private static final Color C_TEXT_MSG     = new Color(0x334155); // Đang khởi động #334155
-    private static final Color C_TEXT_WAIT    = new Color(0x94A3B8); // Vui lòng chờ #94A3B8
-    private static final Color C_TRACK        = new Color(0xE2E8F0); // Track nền progress #E2E8F0
-    private static final Color C_PRIMARY      = new Color(0x2563EB); // Thanh tiến trình #2563EB
-    private static final Color C_FOOTER_VER   = new Color(0x64748B); // Version #64748B
-    private static final Color C_FOOTER_COPY  = new Color(0x94A3B8); // Copyright #94A3B8
+    private static final Color C_BG           = new Color(0xF8FAFC);
+    private static final Color C_TEXT_NAME    = new Color(0x0F172A);
+    private static final Color C_TEXT_PURPOSE = new Color(0x64748B);
+    private static final Color C_TEXT_MSG     = new Color(0x334155);
+    private static final Color C_TEXT_WAIT    = new Color(0x94A3B8);
+    private static final Color C_TRACK        = new Color(0xE2E8F0);
+    private static final Color C_PRIMARY      = new Color(0x2563EB);
+    private static final Color C_FOOTER_VER   = new Color(0x64748B);
+    private static final Color C_FOOTER_COPY  = new Color(0x94A3B8);
 
-    // ── Font chữ: Ưu tiên Arimo, fallback SansSerif ───────────────────────────
     private static final String FONT_FAMILY = detectFont();
 
     private static String detectFont() {
@@ -58,13 +37,11 @@ public class KhoiDongUI extends JFrame {
         return new Font(FONT_FAMILY, style, size);
     }
 
-    // ── Thành phần giao diện ──────────────────────────────────────────────────
     private RoundedProgressBar progressBar;
     private JLabel lblLoadingMsg;
     private JLabel lblLoadingInstruction;
     private Timer progressTimer;
 
-    // ── Callback khi tải xong ─────────────────────────────────────────────────
     public interface KhoiDongListener {
         void onHoanTat();
     }
@@ -79,7 +56,6 @@ public class KhoiDongUI extends JFrame {
         setLocationRelativeTo(null);
         getContentPane().setBackground(C_BG);
 
-        // Icon ứng dụng
         ImageIcon appIcon = loadLogoImage(32, 32);
         if (appIcon != null) {
             setIconImage(appIcon.getImage());
@@ -107,9 +83,6 @@ public class KhoiDongUI extends JFrame {
         this.listener = l;
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // KHUNG CHÍNH (BorderLayout: Center là Identity, South là Footer)
-    // ─────────────────────────────────────────────────────────────────────────
     private void initComponents() {
         setLayout(new BorderLayout(0, 0));
 
@@ -117,11 +90,8 @@ public class KhoiDongUI extends JFrame {
         add(buildFooterPanel(), BorderLayout.SOUTH);
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // 1. STARTUP IDENTITY (Trung tâm)
-    // ─────────────────────────────────────────────────────────────────────────
     private JPanel buildIdentityPanel() {
-        // Dùng GridBagLayout để căn giữa toàn bộ khối vào tâm cửa sổ
+
         JPanel wrapper = new JPanel(new GridBagLayout());
         wrapper.setOpaque(false);
 
@@ -129,20 +99,17 @@ public class KhoiDongUI extends JFrame {
         centerBox.setLayout(new BoxLayout(centerBox, BoxLayout.Y_AXIS));
         centerBox.setOpaque(false);
 
-        // ── Brand Block (Logo + "CARZONE" + "Hệ thống quản lý gara ô tô") ─────
         JPanel pnlBrand = new JPanel();
         pnlBrand.setLayout(new BoxLayout(pnlBrand, BoxLayout.Y_AXIS));
         pnlBrand.setOpaque(false);
         pnlBrand.setAlignmentX(Component.CENTER_ALIGNMENT);
 
-        // Logo vừa phải cho splash window nhỏ gọn
         JComponent logoComp = createLogoComponent(160, 47);
         logoComp.setAlignmentX(Component.CENTER_ALIGNMENT);
         pnlBrand.add(logoComp);
 
         pnlBrand.add(Box.createVerticalStrut(12));
 
-        // Brand name: "CARZONE" (Bold 32px)
         JLabel lblBrandName = new JLabel("CARZONE");
         lblBrandName.setFont(f(Font.BOLD, 24));
         lblBrandName.setForeground(C_TEXT_NAME);
@@ -151,7 +118,6 @@ public class KhoiDongUI extends JFrame {
 
         pnlBrand.add(Box.createVerticalStrut(5));
 
-        // App purpose: "Hệ thống quản lý gara ô tô" (Regular 16px)
         JLabel lblAppPurpose = new JLabel("Hệ thống quản lý gara ô tô");
         lblAppPurpose.setFont(f(Font.PLAIN, 13));
         lblAppPurpose.setForeground(C_TEXT_PURPOSE);
@@ -160,23 +126,19 @@ public class KhoiDongUI extends JFrame {
 
         centerBox.add(pnlBrand);
 
-        // Khoảng cách giữa thương hiệu và tiến trình
         centerBox.add(Box.createVerticalStrut(22));
 
-        // ── Loading State (Progress Track + Message + Instruction) ────────────
         JPanel pnlLoading = new JPanel();
         pnlLoading.setLayout(new BoxLayout(pnlLoading, BoxLayout.Y_AXIS));
         pnlLoading.setOpaque(false);
         pnlLoading.setAlignmentX(Component.CENTER_ALIGNMENT);
 
-        // Progress bar pill
         progressBar = new RoundedProgressBar();
         progressBar.setAlignmentX(Component.CENTER_ALIGNMENT);
         pnlLoading.add(progressBar);
 
         pnlLoading.add(Box.createVerticalStrut(10));
 
-        // Loading message: "Đang khởi động hệ thống…" (Regular 13px)
         lblLoadingMsg = new JLabel("Đang khởi động hệ thống…");
         lblLoadingMsg.setFont(f(Font.PLAIN, 13));
         lblLoadingMsg.setForeground(C_TEXT_MSG);
@@ -185,7 +147,6 @@ public class KhoiDongUI extends JFrame {
 
         pnlLoading.add(Box.createVerticalStrut(8));
 
-        // Loading instruction: "Vui lòng chờ trong giây lát" (Regular 12px)
         lblLoadingInstruction = new JLabel("Vui lòng chờ trong giây lát");
         lblLoadingInstruction.setFont(f(Font.PLAIN, 12));
         lblLoadingInstruction.setForeground(C_TEXT_WAIT);
@@ -198,9 +159,6 @@ public class KhoiDongUI extends JFrame {
         return wrapper;
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // 2. STARTUP FOOTER (72px đáy)
-    // ─────────────────────────────────────────────────────────────────────────
     private JPanel buildFooterPanel() {
         JPanel footer = new JPanel();
         footer.setLayout(new BoxLayout(footer, BoxLayout.Y_AXIS));
@@ -208,7 +166,6 @@ public class KhoiDongUI extends JFrame {
         footer.setPreferredSize(new Dimension(600, 56));
         footer.setBorder(new EmptyBorder(4, 0, 8, 0));
 
-        // Version: "CarZone 1.0" (Bold 12px)
         JLabel lblVersion = new JLabel("CarZone 1.0");
         lblVersion.setFont(f(Font.BOLD, 12));
         lblVersion.setForeground(C_FOOTER_VER);
@@ -217,7 +174,6 @@ public class KhoiDongUI extends JFrame {
 
         footer.add(Box.createVerticalStrut(6));
 
-        // Copyright: "© 2026 Carzone. Bảo lưu mọi quyền." (Regular 12px)
         JLabel lblCopyright = new JLabel("© 2026 Carzone. Bảo lưu mọi quyền.");
         lblCopyright.setFont(f(Font.PLAIN, 12));
         lblCopyright.setForeground(C_FOOTER_COPY);
@@ -227,11 +183,8 @@ public class KhoiDongUI extends JFrame {
         return footer;
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // CUSTOM COMPONENT: ROUNDED PROGRESS BAR
-    // ─────────────────────────────────────────────────────────────────────────
     private static class RoundedProgressBar extends JComponent {
-        private int progress = 0; // 0 -> 100
+        private int progress = 0;
 
         public RoundedProgressBar() {
             setPreferredSize(new Dimension(220, 4));
@@ -253,11 +206,9 @@ public class KhoiDongUI extends JFrame {
             int w = getWidth();
             int h = getHeight();
 
-            // Vẽ track nền #E2E8F0
             g2.setColor(C_TRACK);
             g2.fillRoundRect(0, 0, w, h, h, h);
 
-            // Vẽ inner bar #2563EB
             if (progress > 0) {
                 int fillW = Math.max(h, (int) Math.round((w * (double) progress) / 100.0));
                 g2.setColor(C_PRIMARY);
@@ -267,12 +218,6 @@ public class KhoiDongUI extends JFrame {
             g2.dispose();
         }
     }
-
-    // ─────────────────────────────────────────────────────────────────────────
-    // LOGO LOADING & FALLBACK
-    // ─────────────────────────────────────────────────────────────────────────    // ─────────────────────────────────────────────────────────────────────────
-    // LOGO COMPONENT (Vẽ ảnh gốc độ nét cao với Bicubic Antialiasing & giữ đúng tỷ lệ)
-    // ─────────────────────────────────────────────────────────────────────────
 
     private JComponent createLogoComponent(int targetW, int targetH) {
         Image rawImg = loadRawLogoImage();
@@ -355,20 +300,17 @@ public class KhoiDongUI extends JFrame {
         }
         return null;
     }
-    // ─────────────────────────────────────────────────────────────────────────
-    // TIẾN TRÌNH KHỞI ĐỘNG (Pre-warm DB + Animation mượt mà)
-    // ─────────────────────────────────────────────────────────────────────────
+
     private void batDauTienTrinh() {
-        // Khởi động kết nối ngầm (pre-warm kết nối CSDL)
+
         new Thread(() -> {
             try {
-                new AuthBusiness().kiemTraKetNoiCSDL();
+                new Auth_Business().kiemTraKetNoiCSDL();
             } catch (Exception ignored) {
-                // Tiếp tục khởi động bình thường ngay cả khi DB chưa sẵn sàng
+
             }
         }, "CarZone-PreWarmDB").start();
 
-        // Timer mô phỏng tiến trình nạp mượt mà (khoảng 1.8s)
         final int[] percent = {0};
         progressTimer = new Timer(25, e -> {
             percent[0] += 2;
@@ -376,7 +318,6 @@ public class KhoiDongUI extends JFrame {
 
             progressBar.setProgress(percent[0]);
 
-            // Cập nhật thông điệp theo từng giai đoạn
             if (percent[0] < 30) {
                 lblLoadingMsg.setText("Đang khởi động hệ thống…");
             } else if (percent[0] < 65) {
@@ -390,7 +331,6 @@ public class KhoiDongUI extends JFrame {
             if (percent[0] >= 100) {
                 progressTimer.stop();
 
-                // Dừng lại 250ms cho người dùng cảm nhận hoàn tất rồi chuyển màn hình
                 Timer delayTimer = new Timer(250, ev -> {
                     ((Timer) ev.getSource()).stop();
                     dispose();

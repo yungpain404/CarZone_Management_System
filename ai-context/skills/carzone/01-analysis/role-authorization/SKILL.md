@@ -13,7 +13,7 @@ Bảo đảm mỗi hành động chỉ được thực hiện bởi đúng vai t
 
 - `enums.VaiTro`
 - `session.UserSession`
-- `business.AuthBusiness.layDanhSachNavigationTheoRole`
+- `business.Auth_Business.layDanhSachNavigationTheoRole`
 - `ai-context/skills/carzone/ROLE_USECASE_MATRIX.md`
 - Trigger/procedure trong V1
 

@@ -16,11 +16,10 @@
 ```
 src/
 ├── app/          # Entry point chính (App.java)
-├── business/     # Tầng Business Logic (AuthBusiness, DangNhapBusiness, DashboardBusiness, LapHoaDonThanhToanBusiness, PhieuTiepNhanSuaChuaBusiness, TraCuuBusiness, ...)
+├── business/     # Tầng Business Logic (Auth_Business, DangNhap_Business, Dashboard_Business, HoaDon_Business, PhieuTiepNhanSuaChua_Business, TraCuu_Business, ...)
 ├── connectDB/    # Kết nối JDBC thuần (DatabaseConfig.java, DbUtil.java)
-├── dao/          # Lớp DAO JDBC thuần, mỗi bảng/nhóm 1 class (TaiKhoanDAO, NhanVienDAO, HoaDonDAO, DashboardDAO, ...)
-├── dto/          # Các DTO trung gian dùng giữa DAO, Business và UI (TamTinhHoaDonDTO, PhieuSuaChuaItem, ...)
-├── entity/       # Thực thể POJO thuần (chỉ có get/set, validate trong setter chuẩn, KHÔNG còn *Raw)
+├── dao/          # Lớp DAO JDBC thuần, mỗi bảng/nhóm 1 class (TaiKhoan_DAO, NhanVien_DAO, HoaDon_DAO, Dashboard_DAO, ...)
+├── entity/       # Thực thể POJO thuần (field, constructors, get/set, equals/hashCode/toString; KHÔNG còn *Raw)
 ├── enums/        # Các enum trạng thái và vai trò
 ├── session/      # Quản lý phiên làm việc người dùng (UserSession Singleton)
 └── ui/           # Giao diện Swing FlatLaf bám sát Figma (MainFrame, DashboardUI, DangNhapUI, KhoiDongUI, SwingPinUiHandler, ...)
@@ -34,14 +33,15 @@ ai-context/                                # ngữ cảnh + skill cho AI (xem b�
 Làm việc trên nhánh `develop`; chủ repo tự merge sau, agent KHÔNG merge. Nhánh `feature/infrastructure` có V2 + seed mà `develop` chưa có: entity `KhachHang` đã map cột của V2 (`thanhVienThanThiet`, `diemTichLuy`), nên muốn chạy DB khớp entity thì V2 phải có trong DB (hỏi chủ repo trước khi tự sao chép).
 
 ## Kiến trúc phân tầng (3-Layer: Presentation → Business Logic → Data)
-`ui` (Presentation) → `business` (Business Logic) → `dao` (Data Access) → `entity`/`dto`/`enums`. Kết nối DB ở `connectDB`, phiên ở `session`.
+`ui` (Presentation) → `business` (Business Logic) → `dao` (Data Access) → `entity`/`enums`. Không tạo lớp DTO/model trung gian; dùng entity cho dữ liệu nghiệp vụ, còn kết quả truy vấn tổng hợp dùng cấu trúc Java chuẩn (`Map`, `List`, mảng, `Map.Entry`). Kết nối DB ở `connectDB`, phiên ở `session`.
 - `ui`: Chỉ dựng giao diện, bắt sự kiện, gọi `business` qua `SwingWorker` ở luồng nền. Tuyệt đối không viết SQL, không gọi `DbUtil`/`dao`, không mockup dữ liệu, không xử lý hay tự tính toán nghiệp vụ tại UI.
 - `session`: `UserSession` (Singleton) lưu giữ thông tin nhân viên đăng nhập, vai trò, thời điểm phiên hiện tại.
 - `business`: Tiếp nhận yêu cầu từ `ui`, kiểm tra quyền từ `session`, thực hiện validate và tính toán nghiệp vụ (thuế, khuyến mãi, tạm tính, thống kê...), điều phối `dao`, dịch lỗi DB `50xxx`. Tuyệt đối không import Swing/AWT/UI hay SQL/`DbUtil`.
 - `dao`: **Mỗi bảng/nhóm nghiệp vụ là MỘT class duy nhất** đặt tại `src/dao/` (từ 30/10/2026 đã bỏ interface và subpackage `dao.impl`):
-  + Tên file viết hoa ký tự đầu, không tiền tố `I`, không hậu tố `Impl` (ví dụ `TaiKhoanDao.java`, `NhanVienDao.java`, `HoaDonDao.java`).
+  + Tên class/tệp theo phạm vi dữ liệu, định dạng `<TênEntity>_DAO.java` (ví dụ `TaiKhoan_DAO.java`, `NhanVien_DAO.java`, `HoaDon_DAO.java`); một DAO có thể phụ trách một bảng hoặc nhóm nghiệp vụ. Không bắt buộc mỗi entity phải có DAO.
+  + Tầng `business` đặt tên theo entity chính hoặc nghiệp vụ/nhóm entity, định dạng `<TênEntityHoặcNghiệpVụ>_Business.java` (ví dụ `HoaDon_Business.java`, `PhieuDoiTra_Business.java`, `ThongKeDoanhThu_Business.java`). Không bắt buộc mỗi entity phải có Business riêng.
   + Class đó chính là lớp thực thi JDBC thuần qua `DbUtil.getConnection()`, luôn đóng tài nguyên trong `try-with-resources`.
-- `entity`: POJO thuần Java chỉ có `get`/`set` chuẩn (không có `setXxxRaw(...)` hay `setMatKhauHash`), giữ nguyên validate nghiệp vụ trong từng setter thường; DAO khi đọc từ `ResultSet` cũng gán trực tiếp qua các setter chuẩn (nạp đủ thông tin liên quan hoặc đảm bảo thứ tự gọi setter đúng ràng buộc).
+- `entity`: POJO thuần Java theo thứ tự field → constructor không tham số → constructor định danh → constructor đầy đủ → getter/setter → `hashCode`/`equals` → `toString`; giữ validate trong setter chuẩn, không có `setXxxRaw(...)` hay `setMatKhauHash`. DAO khi đọc `ResultSet` gán qua setter chuẩn và nạp đủ quan hệ/thứ tự phụ thuộc.
 - **Luật nghiệp vụ kết hợp hai tầng (đã chốt):** DB có trigger/stored procedure/CHECK (V1) và Java cũng validate. DB sinh mã và trừ/cộng tồn kho, Java không làm hai việc này; Java validate sớm, kiểm quyền, dịch lỗi DB (50xxx) sang tiếng Việt. Đổi luật thì sửa `docs/business-rules.md` trước rồi cập nhật cả hai tầng.
 
 ## Luật nghiệp vụ (chi tiết: `docs/business-rules.md`)

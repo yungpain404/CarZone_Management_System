@@ -1,10 +1,8 @@
 package ui;
 
-import business.TraCuuBusiness;
-import dto.KhachHangResult;
-import dto.LichSuResult;
-import dto.LichSuTiepNhanResult;
+import business.TraCuu_Business;
 import entity.DichVu;
+import entity.Xe;
 import entity.LinhKien;
 import enums.VaiTro;
 import session.UserSession;
@@ -18,20 +16,11 @@ import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.concurrent.ExecutionException;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 
-/**
- * Màn hình tra cứu đa chức năng chuẩn mực Figma (frame 57:246).
- * Dùng chung cho cả 3 vai trò với phân quyền:
- * - Chủ cửa hàng: 5 tab (Dịch vụ, Linh kiện, Khách hàng, Lịch sử sửa chữa, Lịch
- * sử tiếp nhận).
- * - Tiếp nhận viên: 3 tab (Dịch vụ, Khách hàng, Lịch sử tiếp nhận).
- * - Kỹ thuật viên: 3 tab (Dịch vụ, Linh kiện, Lịch sử sửa chữa).
- *
- * Giao diện bo góc mềm mại, không vuông vức cứng nhắc.
- */
 public class TraCuuUI extends JPanel {
     private static final Color BG = new Color(0xF4F7FB);
     private static final Color WHITE = Color.WHITE;
@@ -44,7 +33,7 @@ public class TraCuuUI extends JPanel {
     private static final NumberFormat MONEY = NumberFormat.getIntegerInstance(Locale.forLanguageTag("vi-VN"));
     private static final SimpleDateFormat DATE_TIME = new SimpleDateFormat("dd/MM/yyyy HH:mm");
 
-    private final TraCuuBusiness controller = new TraCuuBusiness();
+    private final TraCuu_Business controller = new TraCuu_Business();
     private final JLabel lblStatus = label("Chọn loại tra cứu và nhập từ khóa để bắt đầu.", 12, SUBTLE, Font.PLAIN);
     private final JTabbedPane tabs = new JTabbedPane();
     private final JPanel root = new MainFrame.ScrollableContentPanel();
@@ -72,7 +61,6 @@ public class TraCuuUI extends JPanel {
 
         root.setOpaque(false);
 
-        // Header tiêu đề
         JPanel heading = new JPanel(new FlowLayout(FlowLayout.LEFT, 12, 0));
         heading.setOpaque(false);
         heading.setAlignmentX(Component.LEFT_ALIGNMENT);
@@ -81,38 +69,31 @@ public class TraCuuUI extends JPanel {
         addFull(root, heading);
         root.add(Box.createVerticalStrut(18));
 
-        // Cấu hình Tabs
         tabs.setFont(new Font("SansSerif", Font.PLAIN, 13));
         tabs.setBackground(BG);
         tabs.setFocusable(false);
         tabs.setAlignmentX(Component.LEFT_ALIGNMENT);
 
-        // Phân quyền Tab dựa trên vai trò
         listPanels.clear();
 
-        // 1. Tab Dịch vụ: Cả 3 vai trò đều xem được
         tabs.addTab("Dịch vụ", servicePanel.build());
         listPanels.add(servicePanel);
 
-        // 2. Tab Linh kiện: CCH và KTV xem được (TNV không xem được)
         if (vaiTro == VaiTro.CHU_CUA_HANG || vaiTro == VaiTro.KY_THUAT_VIEN) {
             tabs.addTab("Linh kiện", partPanel.build());
             listPanels.add(partPanel);
         }
 
-        // 3. Tab Khách hàng: CCH và TNV xem được (KTV không xem được)
         if (vaiTro == VaiTro.CHU_CUA_HANG || vaiTro == VaiTro.TIEP_NHAN_VIEN) {
             tabs.addTab("Khách hàng", customerPanel.build());
             listPanels.add(customerPanel);
         }
 
-        // 4. Tab Lịch sử sửa chữa: CCH và KTV xem được (TNV không xem được)
         if (vaiTro == VaiTro.CHU_CUA_HANG || vaiTro == VaiTro.KY_THUAT_VIEN) {
             tabs.addTab("Lịch sử sửa chữa", historyPanel.build());
             listPanels.add(historyPanel);
         }
 
-        // 5. Tab Lịch sử tiếp nhận: CCH và TNV xem được (KTV không xem được)
         if (vaiTro == VaiTro.CHU_CUA_HANG || vaiTro == VaiTro.TIEP_NHAN_VIEN) {
             tabs.addTab("Lịch sử tiếp nhận", receptionPanel.build());
             listPanels.add(receptionPanel);
@@ -136,7 +117,6 @@ public class TraCuuUI extends JPanel {
         refreshButtonStates();
     }
 
-    /** Chạy tra cứu dịch vụ/linh kiện được chọn từ thanh tìm kiếm dùng chung. */
     public void timKiemTuHeader(boolean linhKien, String tuKhoa) {
         SearchPanel<?> panel = linhKien ? partPanel : servicePanel;
         int tabIndex = -1;
@@ -149,9 +129,6 @@ public class TraCuuUI extends JPanel {
         panel.executeSearch();
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // KHUNG TÌM KIẾM CƠ BẢN (SearchPanel)
-    // ─────────────────────────────────────────────────────────────────────────
     private abstract class SearchPanel<T> {
         final JTextField query = new JTextField();
         final JButton search = button("Tìm kiếm", true, 110);
@@ -185,6 +162,13 @@ public class TraCuuUI extends JPanel {
             });
             query.setFont(new Font("SansSerif", Font.PLAIN, 13));
             query.setBorder(new EmptyBorder(0, 12, 0, 10));
+            search.setEnabled(false);
+            query.getDocument().addDocumentListener(new javax.swing.event.DocumentListener() {
+                private void update() { refreshButtonStates(); }
+                public void insertUpdate(javax.swing.event.DocumentEvent e) { update(); }
+                public void removeUpdate(javax.swing.event.DocumentEvent e) { update(); }
+                public void changedUpdate(javax.swing.event.DocumentEvent e) { update(); }
+            });
             search.addActionListener(e -> executeSearch());
             query.addActionListener(e -> executeSearch());
             clear.addActionListener(e -> reset());
@@ -201,7 +185,6 @@ public class TraCuuUI extends JPanel {
             panel.setBorder(new EmptyBorder(16, 0, 0, 0));
             panel.setAlignmentX(Component.LEFT_ALIGNMENT);
 
-            // Khung bộ lọc tìm kiếm
             JPanel filterCard = new RoundedPanel(WHITE, 12, BORDER, new Insets(14, 18, 14, 18));
             filterCard.setLayout(new GridBagLayout());
             filterCard.setAlignmentX(Component.LEFT_ALIGNMENT);
@@ -239,7 +222,6 @@ public class TraCuuUI extends JPanel {
             addFull(panel, filterCard);
             panel.add(Box.createVerticalStrut(14));
 
-            // Bảng kết quả (bo tròn khung)
             JScrollPane resultScroll = new JScrollPane(table);
             resultScroll.setBorder(null);
             resultScroll.getViewport().setBackground(WHITE);
@@ -256,13 +238,14 @@ public class TraCuuUI extends JPanel {
             addFull(panel, resultCard);
             panel.add(Box.createVerticalStrut(14));
 
-            // Khung chi tiết (bo tròn)
             detail.setLayout(new BorderLayout(0, 10));
             detail.add(label("Chi tiết thông tin", 15, TEXT, Font.BOLD), BorderLayout.NORTH);
             detail.add(label("Chọn một dòng kết quả trong bảng để xem chi tiết.", 13, SUBTLE, Font.PLAIN),
                     BorderLayout.CENTER);
-            detail.setPreferredSize(new Dimension(980, 150));
-            detail.setMinimumSize(new Dimension(0, 150));
+            detail.setPreferredSize(new Dimension(980, 72));
+            detail.setMinimumSize(new Dimension(0, 72));
+            detail.setMaximumSize(new Dimension(Integer.MAX_VALUE, 72));
+            detail.setVisible(false);
             addFull(panel, detail);
 
             this.builtComponent = panel;
@@ -285,6 +268,10 @@ public class TraCuuUI extends JPanel {
             return false;
         }
 
+        boolean hasSearchCriteria() {
+            return !query.getText().trim().isEmpty() || canSearchWithoutKeyword();
+        }
+
         void executeSearch() {
             String text = query.getText().trim();
             if (!UIInputRules.isSearch(text)) {
@@ -300,6 +287,8 @@ public class TraCuuUI extends JPanel {
             beforeSearch();
             setBusy(true);
             lblStatus.setText("Đang tìm kiếm dữ liệu…");
+            detail.setVisible(false);
+            detail.removeAll();
             runAsync(() -> searchRows(text), values -> {
                 rows = values;
                 searched = true;
@@ -318,6 +307,7 @@ public class TraCuuUI extends JPanel {
             table.clearSelection();
             resetFilters();
             setDetail(label("Chọn một dòng kết quả trong bảng để xem chi tiết.", 13, SUBTLE, Font.PLAIN));
+            detail.setVisible(false);
             lblStatus.setText("Chọn loại tra cứu và nhập từ khóa để bắt đầu.");
             refreshButtonStates();
             query.requestFocusInWindow();
@@ -337,6 +327,7 @@ public class TraCuuUI extends JPanel {
         }
 
         void setDetail(JComponent content) {
+            detail.setVisible(true);
             detail.removeAll();
             detail.add(content, BorderLayout.CENTER);
             int height = Math.max(150, content.getPreferredSize().height + 34);
@@ -356,9 +347,6 @@ public class TraCuuUI extends JPanel {
         }
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // 1. TAB DỊCH VỤ (CCH, TNV, KTV)
-    // ─────────────────────────────────────────────────────────────────────────
     private final class ServicePanel extends SearchPanel<DichVu> {
         private final JComboBox<String> status = new JComboBox<>(
                 new String[] { "Tất cả", "Đang cung cấp", "Ngừng cung cấp" });
@@ -370,12 +358,13 @@ public class TraCuuUI extends JPanel {
 
         JComponent build() {
             status.setPreferredSize(new Dimension(190, 42));
+            status.addItemListener(e -> refreshButtonStates());
             return base("Nhập mã hoặc tên dịch vụ…", "Trạng thái", status);
         }
 
         @Override
         boolean canSearchWithoutKeyword() {
-            return true;
+            return status.getSelectedIndex() > 0;
         }
 
         @Override
@@ -427,9 +416,6 @@ public class TraCuuUI extends JPanel {
         }
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // 2. TAB LINH KIỆN (CCH, KTV)
-    // ─────────────────────────────────────────────────────────────────────────
     private final class PartPanel extends SearchPanel<LinhKien> {
         private final JComboBox<String> status = new JComboBox<>(
                 new String[] { "Tất cả", "Đang kinh doanh", "Ngừng kinh doanh", "Còn hàng", "Hết hàng" });
@@ -441,12 +427,13 @@ public class TraCuuUI extends JPanel {
 
         JComponent build() {
             status.setPreferredSize(new Dimension(190, 42));
+            status.addItemListener(e -> refreshButtonStates());
             return base("Nhập mã hoặc tên linh kiện…", "Trạng thái", status);
         }
 
         @Override
         boolean canSearchWithoutKeyword() {
-            return true;
+            return status.getSelectedIndex() > 0;
         }
 
         @Override
@@ -499,10 +486,7 @@ public class TraCuuUI extends JPanel {
         }
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // 3. TAB KHÁCH HÀNG (CCH, TNV)
-    // ─────────────────────────────────────────────────────────────────────────
-    private final class CustomerPanel extends SearchPanel<KhachHangResult> {
+    private final class CustomerPanel extends SearchPanel<Map<String, Object>> {
         CustomerPanel() {
             super("Mã khách hàng", "Họ tên", "Số điện thoại", "CCCD", "Số xe", "Số phiếu");
         }
@@ -512,21 +496,21 @@ public class TraCuuUI extends JPanel {
         }
 
         @Override
-        List<KhachHangResult> searchRows(String text) {
+        List<Map<String, Object>> searchRows(String text) {
             return controller.timKhachHang(text);
         }
 
         @Override
-        void fillRows(List<KhachHangResult> values) {
+        void fillRows(List<Map<String, Object>> values) {
             model.setRowCount(0);
             for (var kh : values) {
                 model.addRow(new Object[] {
-                        kh.maKH(),
-                        kh.hoTen(),
-                        kh.soDienThoai(),
-                        blankDash(kh.cccd()),
-                        kh.soXe(),
-                        kh.soPhieu()
+                        kh.get("maKH"),
+                        kh.get("hoTen"),
+                        kh.get("soDienThoai"),
+                        blankDash((String) kh.get("CCCD")),
+                        kh.get("soXe"),
+                        kh.get("soPhieu")
                 });
             }
             selectFirst();
@@ -538,23 +522,23 @@ public class TraCuuUI extends JPanel {
             if (kh == null)
                 return;
             setDetail(label("Đang tải thông tin khách hàng…", 13, SUBTLE, Font.PLAIN));
-            runAsync(() -> controller.layXeKhachHang(kh.maKH()), vehicles -> {
+            runAsync(() -> controller.layXeKhachHang((String) kh.get("maKH")), vehicles -> {
                 JPanel content = new JPanel(new BorderLayout(0, 12));
                 content.setOpaque(false);
 
                 JPanel top = new JPanel(new BorderLayout());
                 top.setOpaque(false);
-                top.add(label("Khách hàng — " + kh.maKH(), 15, TEXT, Font.BOLD), BorderLayout.NORTH);
+                top.add(label("Khách hàng — " + (String) kh.get("maKH"), 15, TEXT, Font.BOLD), BorderLayout.NORTH);
 
                 JPanel info = new JPanel(new GridLayout(2, 3, 10, 8));
                 info.setOpaque(false);
                 info.setBorder(new EmptyBorder(10, 0, 0, 0));
-                info.add(infoCell("Họ tên", kh.hoTen()));
-                info.add(infoCell("Số điện thoại", kh.soDienThoai()));
-                info.add(infoCell("CCCD", blankDash(kh.cccd())));
-                info.add(infoCell("Thành viên thân thiết", kh.thanhVienThanThiet() ? "Có" : "Không"));
-                info.add(infoCell("Điểm tích lũy", number(kh.diemTichLuy())));
-                info.add(infoCell("Số phiếu sửa chữa", String.valueOf(kh.soPhieu())));
+                info.add(infoCell("Họ tên", (String) kh.get("hoTen")));
+                info.add(infoCell("Số điện thoại", (String) kh.get("soDienThoai")));
+                info.add(infoCell("CCCD", blankDash((String) kh.get("CCCD"))));
+                info.add(infoCell("Thành viên thân thiết", Boolean.TRUE.equals(kh.get("thanhVienThanThiet")) ? "Có" : "Không"));
+                info.add(infoCell("Điểm tích lũy", number(((Number) kh.get("diemTichLuy")).doubleValue())));
+                info.add(infoCell("Số phiếu sửa chữa", String.valueOf(kh.get("soPhieu"))));
                 top.add(info, BorderLayout.CENTER);
                 content.add(top, BorderLayout.NORTH);
 
@@ -562,12 +546,12 @@ public class TraCuuUI extends JPanel {
                 if (vehicles.isEmpty()) {
                     text.append("Chưa có xe được ghi nhận trong hệ thống.");
                 } else {
-                    for (var xe : vehicles) {
-                        text.append("• ").append(xe.bienSo()).append(" — ").append(xe.hangXe()).append(" ")
-                                .append(blankDash(xe.model())).append(" · ").append(blankDash(xe.mauSac()))
+                    for (Xe xe : vehicles) {
+                        text.append("• ").append(xe.getBienSoXe()).append(" — ").append(xe.getHangXe()).append(" ")
+                                .append(blankDash(xe.getModel())).append(" · ").append(blankDash(xe.getMauSac()))
                                 .append(" · ")
-                                .append(xe.namSanXuat() == null ? "N/A" : xe.namSanXuat()).append(" · ")
-                                .append(number(xe.soKm())).append(" km\n");
+                                .append(xe.getNamSanXuat() == 0 ? "N/A" : xe.getNamSanXuat()).append(" · ")
+                                .append(number(xe.getSoKmHienTai())).append(" km\n");
                     }
                 }
                 JTextArea vehiclesText = new JTextArea(text.toString());
@@ -584,17 +568,14 @@ public class TraCuuUI extends JPanel {
         }
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // 4. TAB LỊCH SỬ SỬA CHỮA (CCH, KTV)
-    // ─────────────────────────────────────────────────────────────────────────
-    private final class HistoryPanel extends SearchPanel<LichSuResult> {
+    private final class HistoryPanel extends SearchPanel<Map<String, Object>> {
         HistoryPanel() {
             super("Mã phiếu", "Ngày tiếp nhận", "Biển số xe", "Khách hàng", "Số điện thoại", "Trạng thái", "Tổng tiền");
         }
 
         @Override
         protected int getTableHeight() {
-            // Header 42px + 4 dòng x 42px = 210px (+ 10px viền/đệm = 220px cho đúng 4 dòng)
+
             return 220;
         }
 
@@ -603,22 +584,22 @@ public class TraCuuUI extends JPanel {
         }
 
         @Override
-        List<LichSuResult> searchRows(String text) {
+        List<Map<String, Object>> searchRows(String text) {
             return controller.timLichSu(text);
         }
 
         @Override
-        void fillRows(List<LichSuResult> values) {
+        void fillRows(List<Map<String, Object>> values) {
             model.setRowCount(0);
             for (var p : values) {
                 model.addRow(new Object[] {
-                        p.maPhieu(),
-                        DATE_TIME.format(p.ngayTiepNhan()),
-                        p.bienSo(),
-                        p.tenKhachHang(),
-                        p.soDienThoai(),
-                        tenTrangThai(p.trangThai()),
-                        money(p.tongTien())
+                        p.get("maPhieu"),
+                        DATE_TIME.format((java.util.Date) p.get("ngayTiepNhan")),
+                        p.get("bienSo"),
+                        p.get("tenKhachHang"),
+                        p.get("soDienThoai"),
+                        tenTrangThai((String) p.get("trangThai")),
+                        money(((Number) p.get("tongTien")).doubleValue())
                 });
             }
             selectFirst();
@@ -630,24 +611,24 @@ public class TraCuuUI extends JPanel {
             if (p == null)
                 return;
             setDetail(label("Đang tải chi tiết phiếu sửa chữa…", 13, SUBTLE, Font.PLAIN));
-            runAsync(() -> controller.layHangMucPhieu(p.maPhieu()), items -> {
+            runAsync(() -> controller.layHangMucPhieu((String) p.get("maPhieu")), items -> {
                 JPanel content = new JPanel();
                 content.setOpaque(false);
                 content.setLayout(new BoxLayout(content, BoxLayout.Y_AXIS));
 
-                addFull(content, label("Lịch sử sửa chữa — " + p.maPhieu(), 15, TEXT, Font.BOLD));
+                addFull(content, label("Lịch sử sửa chữa — " + p.get("maPhieu"), 15, TEXT, Font.BOLD));
                 content.add(Box.createVerticalStrut(10));
 
                 JPanel info = new JPanel(new GridLayout(2, 4, 10, 8));
                 info.setOpaque(false);
-                info.add(infoCell("Khách hàng", p.tenKhachHang() + " · " + p.maKH()));
-                info.add(infoCell("Điện thoại", p.soDienThoai()));
-                info.add(infoCell("Xe", p.bienSo() + " · " + p.xe()));
-                info.add(infoCell("Ngày tiếp nhận", DATE_TIME.format(p.ngayTiepNhan())));
-                info.add(infoCell("Trạng thái", tenTrangThai(p.trangThai())));
-                info.add(infoCell("Tiếp nhận viên", blankDash(p.tiepNhanVien())));
-                info.add(infoCell("Kỹ thuật viên", blankDash(p.kyThuatVien())));
-                info.add(infoCell("Yêu cầu ban đầu", p.yeuCau()));
+                info.add(infoCell("Khách hàng", p.get("tenKhachHang") + " · " + p.get("maKH")));
+                info.add(infoCell("Điện thoại", (String) p.get("soDienThoai")));
+                info.add(infoCell("Xe", p.get("bienSo") + " · " + p.get("xe")));
+                info.add(infoCell("Ngày tiếp nhận", DATE_TIME.format((java.util.Date) p.get("ngayTiepNhan"))));
+                info.add(infoCell("Trạng thái", tenTrangThai((String) p.get("trangThai"))));
+                info.add(infoCell("Tiếp nhận viên", blankDash((String) p.get("tiepNhanVien"))));
+                info.add(infoCell("Kỹ thuật viên", blankDash((String) p.get("kyThuatVien"))));
+                info.add(infoCell("Yêu cầu ban đầu", (String) p.get("yeuCau")));
                 addFull(content, info);
                 content.add(Box.createVerticalStrut(12));
 
@@ -660,8 +641,9 @@ public class TraCuuUI extends JPanel {
                 };
                 for (var item : items) {
                     itemModel.addRow(new Object[] {
-                            item.loai(), item.ma(), item.ten(), item.soLuong(), money(item.donGia()),
-                            money(item.thanhTien())
+                            item.get("loai"), item.get("ma"), item.get("ten"), item.get("soLuong"),
+                            money(((Number) item.get("donGia")).doubleValue()),
+                            money(((Number) item.get("thanhTien")).doubleValue())
                     });
                 }
                 JTable itemTable = new JTable(itemModel);
@@ -669,7 +651,7 @@ public class TraCuuUI extends JPanel {
                 JScrollPane itemScroll = new JScrollPane(itemTable);
                 itemScroll.setBorder(new RoundedLineBorder(BORDER, 8));
                 itemScroll.getViewport().setBackground(WHITE);
-                // 42px header + 3 dòng x 42px = 168px (+ 12px viền/đệm = 180px, cho thấy đúng 3 dòng)
+
                 itemScroll.setPreferredSize(new Dimension(Integer.MAX_VALUE, 180));
                 itemScroll.setMinimumSize(new Dimension(0, 180));
                 itemScroll.setMaximumSize(new Dimension(Integer.MAX_VALUE, 180));
@@ -678,19 +660,16 @@ public class TraCuuUI extends JPanel {
 
                 JPanel totals = new JPanel(new GridLayout(1, 3, 10, 0));
                 totals.setOpaque(false);
-                totals.add(infoCell("Tiền dịch vụ", money(p.tienDichVu()) + " VNĐ"));
-                totals.add(infoCell("Tiền linh kiện", money(p.tienLinhKien()) + " VNĐ"));
-                totals.add(infoCell("Tổng phiếu", money(p.tongTien()) + " VNĐ"));
+                totals.add(infoCell("Tiền dịch vụ", money(((Number) p.get("tienDichVu")).doubleValue()) + " VNĐ"));
+                totals.add(infoCell("Tiền linh kiện", money(((Number) p.get("tienLinhKien")).doubleValue()) + " VNĐ"));
+                totals.add(infoCell("Tổng phiếu", money(((Number) p.get("tongTien")).doubleValue()) + " VNĐ"));
                 addFull(content, totals);
                 setDetail(content);
             });
         }
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // 5. TAB LỊCH SỬ TIẾP NHẬN (CCH, TNV)
-    // ─────────────────────────────────────────────────────────────────────────
-    private final class ReceptionHistoryPanel extends SearchPanel<LichSuTiepNhanResult> {
+    private final class ReceptionHistoryPanel extends SearchPanel<Map<String, Object>> {
         ReceptionHistoryPanel() {
             super("Mã phiếu", "Ngày tiếp nhận", "Biển số xe", "Xe", "Khách hàng", "Số điện thoại", "Tiếp nhận viên",
                     "Trạng thái");
@@ -701,23 +680,23 @@ public class TraCuuUI extends JPanel {
         }
 
         @Override
-        List<LichSuTiepNhanResult> searchRows(String text) {
+        List<Map<String, Object>> searchRows(String text) {
             return controller.timLichSuTiepNhan(text);
         }
 
         @Override
-        void fillRows(List<LichSuTiepNhanResult> values) {
+        void fillRows(List<Map<String, Object>> values) {
             model.setRowCount(0);
             for (var r : values) {
                 model.addRow(new Object[] {
-                        r.maPhieu(),
-                        DATE_TIME.format(r.ngayTiepNhan()),
-                        r.bienSo(),
-                        r.xe(),
-                        r.tenKhachHang(),
-                        r.soDienThoai(),
-                        r.tiepNhanVien(),
-                        tenTrangThai(r.trangThai())
+                        r.get("maPhieu"),
+                        DATE_TIME.format((java.util.Date) r.get("ngayTiepNhan")),
+                        r.get("bienSo"),
+                        r.get("xe"),
+                        r.get("tenKhachHang"),
+                        r.get("soDienThoai"),
+                        r.get("tiepNhanVien"),
+                        tenTrangThai((String) r.get("trangThai"))
                 });
             }
             selectFirst();
@@ -728,25 +707,22 @@ public class TraCuuUI extends JPanel {
             var r = selected();
             if (r == null)
                 return;
-            JPanel content = detailGrid("Phiếu tiếp nhận — " + r.maPhieu(),
+            JPanel content = detailGrid("Phiếu tiếp nhận — " + r.get("maPhieu"),
                     new String[][] {
-                            { "Mã phiếu", r.maPhieu() },
-                            { "Biển số xe", r.bienSo() },
-                            { "Thông tin xe", r.xe() },
-                            { "Khách hàng", r.tenKhachHang() + " · " + r.maKH() },
-                            { "Số điện thoại", r.soDienThoai() },
-                            { "Ngày tiếp nhận", DATE_TIME.format(r.ngayTiepNhan()) },
-                            { "Tiếp nhận viên", r.tiepNhanVien() },
-                            { "Trạng thái", tenTrangThai(r.trangThai()) },
-                            { "Yêu cầu ban đầu", r.yeuCau() }
+                            { "Mã phiếu", (String) r.get("maPhieu") },
+                            { "Biển số xe", (String) r.get("bienSo") },
+                            { "Thông tin xe", (String) r.get("xe") },
+                            { "Khách hàng", r.get("tenKhachHang") + " · " + r.get("maKH") },
+                            { "Số điện thoại", (String) r.get("soDienThoai") },
+                            { "Ngày tiếp nhận", DATE_TIME.format((java.util.Date) r.get("ngayTiepNhan")) },
+                            { "Tiếp nhận viên", (String) r.get("tiepNhanVien") },
+                            { "Trạng thái", tenTrangThai((String) r.get("trangThai")) },
+                            { "Yêu cầu ban đầu", (String) r.get("yeuCau") }
                     });
             setDetail(content);
         }
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // ĐIỀU PHỐI VÀ HỖ TRỢ BẤT ĐỒNG BỘ
-    // ─────────────────────────────────────────────────────────────────────────
     private void setBusy(boolean value) {
         dangXuLy = value;
         refreshButtonStates();
@@ -757,7 +733,7 @@ public class TraCuuUI extends JPanel {
         for (SearchPanel<?> panel : listPanels) {
             boolean active = (panel.builtComponent == selectedComp);
             panel.query.setEnabled(!dangXuLy && active);
-            panel.search.setEnabled(!dangXuLy && active);
+            panel.search.setEnabled(!dangXuLy && active && panel.hasSearchCriteria());
             panel.clear.setEnabled(!dangXuLy && active);
         }
     }
@@ -794,9 +770,6 @@ public class TraCuuUI extends JPanel {
         JOptionPane.showMessageDialog(this, text, "Tra cứu", type);
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // GIAO DIỆN BO GÓC MỀM MẠI
-    // ─────────────────────────────────────────────────────────────────────────
     private static JPanel field(String title, JComponent input) {
         JPanel panel = new JPanel(new BorderLayout(0, 6));
         panel.setOpaque(false);
@@ -910,7 +883,6 @@ public class TraCuuUI extends JPanel {
         return b;
     }
 
-    /** Border bo góc mượt mà chống răng cưa. */
     public static class RoundedLineBorder extends javax.swing.border.AbstractBorder {
         private final Color color;
         private final int radius;
@@ -935,7 +907,6 @@ public class TraCuuUI extends JPanel {
         }
     }
 
-    /** Panel bo góc mượt mà nền màu và viền chống răng cưa. */
     public static class RoundedPanel extends JPanel {
         private final Color bgColor;
         private final int radius;

@@ -10,10 +10,6 @@ import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-/**
- * Dynamic Proxy đánh chặn Statement, PreparedStatement và CallableStatement
- * để thu thập tham số, đo thời gian thực thi và ghi audit log tập trung.
- */
 public class AuditStatementProxy implements InvocationHandler {
 
     private final Statement target;
@@ -48,7 +44,6 @@ public class AuditStatementProxy implements InvocationHandler {
     public Object invoke(Object proxy, Method method, Object[] args) throws Throwable {
         String methodName = method.getName();
 
-        // 1. Thu thập tham số PreparedStatement / CallableStatement
         if (methodName.startsWith("set") && args != null && args.length >= 2 && args[0] instanceof Integer idx) {
             Object val = args[1];
             params.put(idx, val);
@@ -56,14 +51,12 @@ public class AuditStatementProxy implements InvocationHandler {
             params.clear();
         }
 
-        // 2. Đánh chặn các hàm thực thi SQL
         if ("executeUpdate".equals(methodName) || "execute".equals(methodName) || "executeQuery".equals(methodName) || "executeBatch".equals(methodName)) {
             String currentSql = this.sql;
             if (args != null && args.length > 0 && args[0] instanceof String sqlArg) {
                 currentSql = sqlArg;
             }
 
-            // Đánh chặn giám sát hành vi phi lý & yêu cầu mã PIN bảo mật cấp 2
             PhatHienHanhViPhiLy.kiemTraTruocKhiThucThi(currentSql, params);
 
             long start = System.currentTimeMillis();
@@ -96,7 +89,6 @@ public class AuditStatementProxy implements InvocationHandler {
             }
         }
 
-        // Các hàm thông thường chuyển tiếp trực tiếp
         try {
             return method.invoke(target, args);
         } catch (java.lang.reflect.InvocationTargetException ite) {

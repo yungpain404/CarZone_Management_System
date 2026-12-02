@@ -4,57 +4,49 @@
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0
                              https://maven.apache.org/xsd/maven-4.0.0.xsd">
 
-    <!-- ===================== THÔNG TIN DỰ ÁN ===================== -->
     <modelVersion>4.0.0</modelVersion>
 
-    <groupId>nhom1.carzone.ptud</groupId> <!-- Tổ chức sở hữu -->
-    <artifactId>carzone</artifactId>      <!-- Tên dự án -->
+    <groupId>nhom1.carzone.ptud</groupId>
+    <artifactId>carzone</artifactId>
     <version>1.0.0</version>
-    <packaging>jar</packaging>            <!-- Đóng gói thành file .jar -->
+    <packaging>jar</packaging>
     <name>CarZone</name>
     <description>CarZone - Quản lý cửa hàng ô tô (Java + SQL Server, hạ tầng chạy bằng Docker)</description>
 
-    <!-- ===================== CẤU HÌNH CHUNG ===================== -->
     <properties>
-        <!-- Dùng JDK 21 thì đổi thành 21 -->
+
         <maven.compiler.release>17</maven.compiler.release>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
         <main.class>app.App</main.class>
     </properties>
 
-    <!-- ===================== THƯ VIỆN PHỤ THUỘC ===================== -->
     <dependencies>
-        <!-- Driver JDBC cho SQL Server -->
+
         <dependency>
             <groupId>com.microsoft.sqlserver</groupId>
             <artifactId>mssql-jdbc</artifactId>
             <version>12.6.4.jre11</version>
         </dependency>
 
-        <!-- Giao diện FlatLaf -->
         <dependency>
             <groupId>com.formdev</groupId>
             <artifactId>flatlaf</artifactId>
             <version>3.7</version>
         </dependency>
 
-        <!-- JCalendar cho chọn ngày qua lịch trực quan -->
         <dependency>
             <groupId>com.toedter</groupId>
             <artifactId>jcalendar</artifactId>
             <version>1.4</version>
         </dependency>
 
-        <!-- Quartz Scheduler cho tự động sao lưu dữ liệu -->
         <dependency>
             <groupId>org.quartz-scheduler</groupId>
             <artifactId>quartz</artifactId>
             <version>2.3.2</version>
         </dependency>
 
-        <!-- SLF4J + Logback cho nhật ký hệ thống & audit log -->
-        <!-- Quartz 2.3.2 kéo SLF4J 1.7.7 bậc bắc cầu; ghim API 2.x để khớp Logback 1.5.x. -->
         <dependency>
             <groupId>org.slf4j</groupId>
             <artifactId>slf4j-api</artifactId>
@@ -66,7 +58,6 @@
             <version>1.5.6</version>
         </dependency>
 
-        <!-- JUnit 5 cho unit test -->
         <dependency>
             <groupId>org.junit.jupiter</groupId>
             <artifactId>junit-jupiter</artifactId>
@@ -75,11 +66,9 @@
         </dependency>
     </dependencies>
 
-    <!-- ===================== QUY TRÌNH BUILD ===================== -->
     <build>
-        <!-- Mã nguồn nằm trực tiếp trong src/ (không dùng src/main/java chuẩn) -->
+
         <sourceDirectory>src</sourceDirectory>
-        <!-- testSourceDirectory KHÔNG đặt lại src để tránh compile đôi vào target/test-classes -->
 
         <resources>
             <resource>
@@ -97,11 +86,10 @@
             </resource>
         </resources>
 
-        <!-- Không có resource nào cho test → tránh copy file vào target/test-classes -->
         <testResources/>
 
         <plugins>
-            <!-- Biên dịch -->
+
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-compiler-plugin</artifactId>
@@ -112,7 +100,6 @@
                 </configuration>
             </plugin>
 
-            <!-- Chạy nhanh: mvn exec:java -->
             <plugin>
                 <groupId>org.codehaus.mojo</groupId>
                 <artifactId>exec-maven-plugin</artifactId>
@@ -122,7 +109,6 @@
                 </configuration>
             </plugin>
 
-            <!-- mvn package -> jar chứa sẵn mọi dependency, chạy: java -jar target/carzone-1.0.0.jar -->
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-shade-plugin</artifactId>
@@ -133,7 +119,7 @@
                         <goals><goal>shade</goal></goals>
                         <configuration>
                             <createDependencyReducedPom>false</createDependencyReducedPom>
-                            <!-- Bỏ chữ ký jar của các thư viện để tránh lỗi khi shade -->
+
                             <filters>
                                 <filter>
                                     <artifact>*:*</artifact>

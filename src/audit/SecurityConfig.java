@@ -10,14 +10,11 @@ import java.security.NoSuchAlgorithmException;
 import java.time.LocalTime;
 import java.util.Properties;
 
-/**
- * Cấu hình an ninh, mã PIN cấp 2 và ngưỡng giám sát hành vi phi lý.
- */
 public final class SecurityConfig {
 
     private static final Logger log = LoggerFactory.getLogger(SecurityConfig.class);
 
-    private static String pinHash = "92925488B28AB12584AC8FCAA8A27A0F497B2C62940C8F4FBC8EF19EBC87C43E"; // Mặc định mã PIN: 888888
+    private static String pinHash = "92925488B28AB12584AC8FCAA8A27A0F497B2C62940C8F4FBC8EF19EBC87C43E";
     private static int maxAttempts = 3;
     private static int velocityDeleteThreshold = 3;
     private static long velocityDeleteWindowMs = 2000L;
@@ -25,8 +22,8 @@ public final class SecurityConfig {
     private static LocalTime offHoursEnd = LocalTime.of(5, 0);
     private static String ntfyUrl = "https://ntfy.sh";
     private static String ntfyTopic = "carzone-security-alerts";
-    private static long whitelistDurationMs = 60_000L; // 60 giây suppression window
-    private static boolean autoRestoreEnabled = true; // Bật tự động Auto-Restore khi phát hiện phá hoại CSDL
+    private static long whitelistDurationMs = 60_000L;
+    private static boolean autoRestoreEnabled = true;
 
     static {
         napCauHinh();
@@ -99,7 +96,6 @@ public final class SecurityConfig {
             log.warn("Không thể nạp cấu hình an ninh từ backup.properties, dùng mặc định: {}", t.getMessage());
         }
 
-        // Biến môi trường hệ điều hành được ưu tiên
         String envPin = System.getenv("CARZONE_SECURITY_PIN");
         if (envPin != null && !envPin.isBlank()) {
             pinHash = bamSha256(envPin.trim());

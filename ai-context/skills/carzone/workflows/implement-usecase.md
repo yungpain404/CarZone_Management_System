@@ -64,7 +64,7 @@ Xuất danh sách file:
 
 ```text
 src/entity/...              (chỉ sửa nếu thiếu trường/hành vi)
-src/dto/...                 (DTO độc lập nếu cần)
+src/model/...                 (DTO độc lập nếu cần)
 src/dao/XxxDAO.java         (mới/sửa, JDBC thuần duy nhất)
 src/business/XxxBusiness.java
 src/ui/XxxUI.java

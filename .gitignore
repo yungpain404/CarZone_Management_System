@@ -1,34 +1,29 @@
-# Compiled Java files
+
 bin/
 out/
 target/
 *.class
 
-# IDE - Eclipse
 .project
 .classpath
 .settings/
 
-# IDE - IntelliJ IDEA
 .idea/
 *.iml
 
-# Local backup files
 .project.local-backup
 *.local-backup
 *.bak
 
-# Logs
 *.log
 
-# OS generated files
 .DS_Store
 Thumbs.db
 desktop.ini
 
 .gitkeep
-# AI context skills (local only)
+
 ai-context/skills/carzone/
-# env
+
 infra/docker/.env
 infra/docker/gmail.local.properties

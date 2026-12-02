@@ -16,10 +16,6 @@ import java.awt.*;
 import java.awt.event.KeyAdapter;
 import java.awt.event.KeyEvent;
 
-/**
- * Modal Dialog cảnh báo an ninh cấp 2 và yêu cầu nhập mã PIN bảo mật.
- * Thiết kế chuẩn FlatLightLaf theo bảng màu Figma và quy tắc chống lệch chữ.
- */
 public class PinVerificationDialog extends JDialog {
 
     private final ThongTinViPham viPham;
@@ -50,7 +46,6 @@ public class PinVerificationDialog extends JDialog {
         pnlRoot.setBackground(Color.WHITE);
         pnlRoot.setBorder(new EmptyBorder(20, 24, 20, 24));
 
-        // 1. Tiêu đề cảnh báo đỏ rực
         JPanel pnlTitle = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 0));
         pnlTitle.setOpaque(false);
         pnlTitle.setAlignmentX(Component.LEFT_ALIGNMENT);
@@ -65,7 +60,6 @@ public class PinVerificationDialog extends JDialog {
         pnlRoot.add(pnlTitle);
         pnlRoot.add(Box.createVerticalStrut(12));
 
-        // 2. Thẻ chi tiết hành vi phi lý (RoundedPanel viền đỏ nhạt)
         RoundedPanel cardAlert = new RoundedPanel(new Color(0xFE, 0xF2, 0xF2), 10, new Color(0xFE, 0xCA, 0xCA), new Insets(10, 16, 10, 16));
         cardAlert.setLayout(new BoxLayout(cardAlert, BoxLayout.Y_AXIS));
         cardAlert.setAlignmentX(Component.LEFT_ALIGNMENT);
@@ -96,7 +90,6 @@ public class PinVerificationDialog extends JDialog {
         pnlRoot.add(cardAlert);
         pnlRoot.add(Box.createVerticalStrut(14));
 
-        // 3. Hướng dẫn & Ô nhập Mã PIN bảo mật
         JLabel lblPrompt = new JLabel("Nhập Mã PIN Chủ cửa hàng (6 chữ số) để xác thực và tiếp tục:");
         lblPrompt.setFont(new Font("SansSerif", Font.BOLD, 12));
         lblPrompt.setForeground(new Color(0x1E, 0x29, 0x3B));
@@ -114,7 +107,6 @@ public class PinVerificationDialog extends JDialog {
                 new EmptyBorder(0, 12, 0, 12)
         ));
 
-        // Ràng buộc chỉ cho phép nhập tối đa 6 chữ số
         ((AbstractDocument) txtPin.getDocument()).setDocumentFilter(new DocumentFilter() {
             @Override
             public void insertString(FilterBypass fb, int offset, String string, AttributeSet attr) throws BadLocationException {
@@ -142,7 +134,6 @@ public class PinVerificationDialog extends JDialog {
         pnlRoot.add(txtPin);
         pnlRoot.add(Box.createVerticalStrut(6));
 
-        // 4. Dòng thông báo số lần thử còn lại & Lỗi
         JPanel pnlStatus = new JPanel(new BorderLayout());
         pnlStatus.setOpaque(false);
         pnlStatus.setAlignmentX(Component.LEFT_ALIGNMENT);
@@ -161,7 +152,6 @@ public class PinVerificationDialog extends JDialog {
         pnlRoot.add(pnlStatus);
         pnlRoot.add(Box.createVerticalStrut(18));
 
-        // 5. Hàng nút thao tác (Xác nhận / Hủy bỏ)
         JPanel pnlButtons = new JPanel();
         pnlButtons.setLayout(new BoxLayout(pnlButtons, BoxLayout.X_AXIS));
         pnlButtons.setOpaque(false);
@@ -187,7 +177,6 @@ public class PinVerificationDialog extends JDialog {
         pnlRoot.add(pnlButtons);
         add(pnlRoot, BorderLayout.CENTER);
 
-        // Auto-focus vào ô nhập PIN
         addWindowListener(new java.awt.event.WindowAdapter() {
             @Override
             public void windowOpened(java.awt.event.WindowEvent e) {
@@ -220,10 +209,6 @@ public class PinVerificationDialog extends JDialog {
     public String getPinDaNhap() {
         return new String(txtPin.getPassword());
     }
-
-    // ─────────────────────────────────────────────────────────────────────────
-    // CUSTOM SWING COMPONENTS (FLATLAF COMPLIANT)
-    // ─────────────────────────────────────────────────────────────────────────
 
     public static class RoundedPanel extends JPanel {
         private final int arc;

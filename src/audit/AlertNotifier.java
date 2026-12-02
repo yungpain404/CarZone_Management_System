@@ -12,10 +12,6 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-/**
- * Tiện ích gửi cảnh báo an ninh khẩn cấp đến kênh giám sát (ntfy.sh / webhook / audit log).
- * Thực thi bất đồng bộ trên daemon thread để không bao giờ làm trễ hay treo ứng dụng.
- */
 public final class AlertNotifier {
 
     private static final Logger log = LoggerFactory.getLogger(AlertNotifier.class);
@@ -30,14 +26,10 @@ public final class AlertNotifier {
 
     private AlertNotifier() {}
 
-    /**
-     * Gửi cảnh báo vi phạm an ninh nghiêm trọng.
-     */
     public static void guiCanhBaoKhanCap(ThongTinViPham viPham, int soLanSai, boolean daKhoaPhien) {
         guiCanhBaoKhanCap(viPham, "PIN", soLanSai, SecurityConfig.getMaxAttempts(), daKhoaPhien);
     }
 
-    /** Gửi cảnh báo và trả future để các luồng cưỡng chế thoát có thể chờ hoàn tất gửi. */
     public static CompletableFuture<Void> guiCanhBaoKhanCap(ThongTinViPham viPham, String loaiMa,
                                                             int soLanSai, int nguong, boolean daKhoaPhien) {
         String loaiXacThuc = "OTP".equalsIgnoreCase(loaiMa) ? "OTP" : "PIN";
@@ -61,11 +53,9 @@ public final class AlertNotifier {
                 viPham.thoiDiem()
         );
 
-        // 1. Ghi log kiểm toán Audit mức CRITICAL
         AuditLogger.logSecurityAlert(viPham.loai().name(), viPham.chiTiet(), viPham.nguoiThucHien(), daKhoaPhien);
         log.error("AN NINH: {}\n{}", tieuDe, noiDung);
 
-        // 2. Bắn thông báo ra ntfy.sh (hoặc Telegram webhook) qua thread nền.
         return CompletableFuture.runAsync(() -> {
             try {
                 String server = SecurityConfig.getNtfyUrl();

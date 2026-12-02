@@ -11,26 +11,14 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 
-/**
- * Điều phối luồng thoát ứng dụng:
- *  1. Kiểm tra đã có backup gần đây chưa → thoát nhanh nếu có
- *  2. Hiện ShutdownDialog với JProgressBar
- *  3. Chạy DIFF → LOG backup trên thread nền (SwingWorker)
- *  4. Sau khi xong: đóng dialog → System.exit(0)
- *  5. Đăng ký shutdown hook để flush log và dừng Quartz
- *
- * Gọi: AppShutdownManager.handleExit(mainFrame);
- */
 public class AppShutdownManager {
 
     private static final Logger log = LoggerFactory.getLogger(AppShutdownManager.class);
 
-    /** Đảm bảo shutdown hook chỉ đăng ký 1 lần. */
     private static final AtomicBoolean hookDaKhoiTao = new AtomicBoolean(false);
 
     private AppShutdownManager() {}
 
-    /** Đăng ký shutdown hook (chỉ gọi 1 lần khi app khởi động). */
     public static void khoiTaoShutdownHook() {
         if (hookDaKhoiTao.compareAndSet(false, true)) {
             Runtime.getRuntime().addShutdownHook(new Thread(() -> {
@@ -40,7 +28,7 @@ public class AppShutdownManager {
                 } catch (Exception e) {
                     log.error("[ShutdownHook] Lỗi khi dừng BackupScheduler: {}", e.getMessage());
                 }
-                // Flush Logback để không mất dòng log cuối
+
                 try {
                     LoggerContext lc = (LoggerContext) LoggerFactory.getILoggerFactory();
                     lc.stop();
@@ -49,14 +37,8 @@ public class AppShutdownManager {
         }
     }
 
-    /**
-     * Xử lý khi nhân viên bấm nút X / thoát.
-     * Phải gọi trên EDT.
-     *
-     * @param owner JFrame chính (dùng để định vị dialog)
-     */
     public static void handleExit(JFrame owner) {
-        // 0. Chỉ thực hiện quy trình sao lưu khi người thoát là Chủ cửa hàng
+
         boolean laChuCuaHang = session.UserSession.getInstance().coVaiTro(enums.VaiTro.CHU_CUA_HANG);
         if (!laChuCuaHang) {
             log.info("[AppShutdownManager] Người dùng hiện tại không phải Chủ cửa hàng (vai trò: {}) -> Thoát ứng dụng trực tiếp.",
@@ -65,18 +47,16 @@ public class AppShutdownManager {
             return;
         }
 
-        // 1. Kiểm tra backup gần đây – thoát nhanh
         if (BackupService.getInstance().vuaCoBackupGanDay()) {
             log.info("[AppShutdownManager] Có backup gần đây – thoát nhanh không cần sao lưu thêm.");
             System.exit(0);
             return;
         }
 
-        // 2. Nếu khoá đang bận (Quartz đang backup theo lịch), chờ nó xong rồi thoát nhanh
         boolean lockDaBan = BackupService.getInstance().getBackupLock().isLocked();
         if (lockDaBan) {
             log.info("[AppShutdownManager] Quartz đang backup – chờ job hiện tại hoàn tất rồi thoát…");
-            // Chờ trên thread nền để không block EDT
+
             ExecutorService waiter = Executors.newSingleThreadExecutor(r -> {
                 Thread t = new Thread(r, "carzone-exit-waiter");
                 t.setDaemon(true);
@@ -91,25 +71,18 @@ public class AppShutdownManager {
                         BackupService.getInstance().getBackupLock().unlock();
                     }
                 } catch (InterruptedException ignored) {}
-                // Sau khi job hiện tại xong → thoát
+
                 SwingUtilities.invokeLater(() -> System.exit(0));
             });
             waiter.shutdown();
             return;
         }
 
-        // 3. Không có backup gần đây, không có job đang chạy → hiện dialog và backup
         ShutdownDialog dialog = new ShutdownDialog(owner);
         lancBackupThoatVaHienDialog(dialog, owner, false);
-        dialog.setVisible(true); // modal – block EDT đến khi dialog.dispose()
+        dialog.setVisible(true);
     }
 
-    /**
-     * Chạy backup DIFF → LOG trên thread nền, cập nhật progress vào dialog.
-     * @param dialog     Dialog đang hiển thị
-     * @param owner      Frame chính
-     * @param laThayLai  true nếu đây là lần retry
-     */
     private static void lancBackupThoatVaHienDialog(ShutdownDialog dialog, JFrame owner, boolean laThayLai) {
         int timeoutSec = BackupConfig.getInstance().getExitTimeoutSeconds();
 
@@ -118,11 +91,10 @@ public class AppShutdownManager {
 
             @Override
             protected Boolean doInBackground() throws Exception {
-                // Tiến độ ảo tăng dần đến ~45% trong khi DIFF chạy
+
                 publish(0);
                 SwingUtilities.invokeLater(() -> dialog.setStatus("Đang sao lưu thay đổi trong ca làm việc (DIFF)…"));
 
-                // Chạy tiến độ ảo từ 0→44% trong khi chờ DIFF
                 ProgressSimulator sim1 = new ProgressSimulator(0, 44, 30_000, p -> publish(p));
                 sim1.start();
 
@@ -135,7 +107,6 @@ public class AppShutdownManager {
                 }
                 publish(45);
 
-                // LOG backup
                 SwingUtilities.invokeLater(() -> dialog.setStatus("Đang chốt giao dịch cuối ca (LOG)…"));
                 ProgressSimulator sim2 = new ProgressSimulator(45, 90, 20_000, p -> publish(p));
                 sim2.start();
@@ -165,7 +136,7 @@ public class AppShutdownManager {
                     if (ok) {
                         dialog.setStatus("✅ Sao lưu hoàn tất. Đang thoát…");
                         dialog.setProgress(100);
-                        // Delay nhỏ để người dùng thấy 100%
+
                         Timer t = new Timer(600, e2 -> {
                             dialog.close();
                             System.exit(0);
@@ -197,13 +168,12 @@ public class AppShutdownManager {
             }
         };
 
-        // Timeout: nếu quá timeoutSec giây vẫn chưa xong → cảnh báo
         Timer timeoutTimer = new Timer(timeoutSec * 1000, e -> {
             if (!worker.isDone()) {
                 log.warn("[AppShutdownManager] Backup khi thoát quá {} giây – thông báo người dùng", timeoutSec);
                 dialog.showError(
                         "Sao lưu mất quá " + timeoutSec + " giây. Vui lòng chờ thêm hoặc chọn thoát không sao lưu.",
-                        () -> {}, // nút thử lại không làm gì – worker đang chạy
+                        () -> {},
                         () -> {
                             log.warn("[AppShutdownManager] Thoát không sao lưu do timeout.");
                             worker.cancel(true);
@@ -219,9 +189,6 @@ public class AppShutdownManager {
         worker.execute();
     }
 
-    // ─────────────────────────────────────────────────────────────────
-    // Inner utility: mô phỏng tiến độ tăng dần từ min đến max
-    // ─────────────────────────────────────────────────────────────────
     private static class ProgressSimulator {
         private final int from;
         private final int to;

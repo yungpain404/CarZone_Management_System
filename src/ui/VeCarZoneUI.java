@@ -7,14 +7,8 @@ import java.awt.*;
 import java.io.File;
 import java.net.URL;
 
-/**
- * VeCarZoneUI – Trang "Về Carzone" hiển thị thông tin ứng dụng.
- * Bám sát thiết kế Figma: màn hình About Carzone.
- * Tích hợp vào ContentPanel của MainFrame qua card "PAGE_VE_CARZONE".
- */
 public class VeCarZoneUI extends JPanel {
 
-    // ── Bảng màu (lấy từ MainFrame) ─────────────────────────────────────────
     private static final Color C_BG          = new Color(0xF8FAFC);
     private static final Color C_WHITE       = Color.WHITE;
     private static final Color C_BORDER      = new Color(0xE2E8F0);
@@ -52,7 +46,6 @@ public class VeCarZoneUI extends JPanel {
         root.setLayout(new BoxLayout(root, BoxLayout.Y_AXIS));
         root.setBorder(new EmptyBorder(28, 32, 32, 32));
 
-        // ── Tiêu đề trang ────────────────────────────────────────────────────
         JPanel pnlTitle = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 0));
         pnlTitle.setOpaque(false);
         pnlTitle.setAlignmentX(Component.LEFT_ALIGNMENT);
@@ -69,37 +62,31 @@ public class VeCarZoneUI extends JPanel {
         root.add(pnlTitle);
         root.add(Box.createVerticalStrut(20));
 
-        // ── Card thông tin ứng dụng ───────────────────────────────────────────
         root.add(buildAppInfoCard());
         root.add(Box.createVerticalStrut(28));
 
-        // ── Tiêu đề "Một hệ thống, ba vai trò" ─────────────────────────────
         root.add(sectionLabel("Một hệ thống, ba vai trò"));
         root.add(Box.createVerticalStrut(12));
         root.add(buildRoleCards());
         root.add(Box.createVerticalStrut(28));
 
-        // ── Tiêu đề "Các phân hệ chính" ──────────────────────────────────────
         root.add(sectionLabel("Các phân hệ chính"));
         root.add(Box.createVerticalStrut(12));
         root.add(buildModuleGrid());
         root.add(Box.createVerticalStrut(28));
 
-        // ── Footer ────────────────────────────────────────────────────────────
         root.add(buildFooter());
         root.add(Box.createVerticalStrut(16));
 
         return root;
     }
 
-    // ── Card thông tin ứng dụng (logo + tên + mô tả) ─────────────────────────
     private JPanel buildAppInfoCard() {
         JPanel card = new RoundedCardPanel();
         card.setLayout(new BorderLayout(24, 0));
         card.setAlignmentX(Component.LEFT_ALIGNMENT);
         card.setMaximumSize(new Dimension(Integer.MAX_VALUE, Integer.MAX_VALUE));
 
-        // Logo bên trái
         JLabel lblLogo = new JLabel();
         lblLogo.setPreferredSize(new Dimension(160, 100));
         lblLogo.setHorizontalAlignment(SwingConstants.CENTER);
@@ -114,12 +101,10 @@ public class VeCarZoneUI extends JPanel {
         }
         card.add(lblLogo, BorderLayout.WEST);
 
-        // Thông tin bên phải
         JPanel pnlInfo = new JPanel();
         pnlInfo.setOpaque(false);
         pnlInfo.setLayout(new BoxLayout(pnlInfo, BoxLayout.Y_AXIS));
 
-        // Tên + badge version
         JPanel pnlNameRow = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 0));
         pnlNameRow.setOpaque(false);
 
@@ -128,7 +113,6 @@ public class VeCarZoneUI extends JPanel {
         lblName.setForeground(C_TEXT_HEAD);
         pnlNameRow.add(lblName);
 
-        // Badge "CarZone 1.0"
         JLabel badge = new JLabel("CarZone 1.0") {
             @Override
             protected void paintComponent(Graphics g) {
@@ -173,7 +157,6 @@ public class VeCarZoneUI extends JPanel {
         return card;
     }
 
-    // ── 3 card vai trò ────────────────────────────────────────────────────────
     private JPanel buildRoleCards() {
         JPanel row = new JPanel(new GridLayout(1, 3, 12, 0));
         row.setOpaque(false);
@@ -193,7 +176,6 @@ public class VeCarZoneUI extends JPanel {
         JPanel card = new RoundedCardPanel();
         card.setLayout(new BorderLayout(0, 8));
 
-        // Icon + Tên vai trò
         JPanel pnlTop = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 0));
         pnlTop.setOpaque(false);
 
@@ -219,7 +201,6 @@ public class VeCarZoneUI extends JPanel {
         return card;
     }
 
-    // ── Lưới 6 phân hệ chính ──────────────────────────────────────────────────
     private JPanel buildModuleGrid() {
         JPanel grid = new JPanel(new GridLayout(3, 2, 12, 12));
         grid.setOpaque(false);
@@ -246,7 +227,6 @@ public class VeCarZoneUI extends JPanel {
         card.setLayout(new BorderLayout(14, 0));
         card.setPreferredSize(new Dimension(0, 80));
 
-        // Icon bên trái
         JLabel lblIcon = new JLabel();
         lblIcon.setPreferredSize(new Dimension(40, 40));
         lblIcon.setHorizontalAlignment(SwingConstants.CENTER);
@@ -256,7 +236,6 @@ public class VeCarZoneUI extends JPanel {
             lblIcon.setIcon(new ImageIcon(rawIcon.getScaledInstance(28, 28, Image.SCALE_SMOOTH)));
         }
 
-        // Tạo nền bo tròn cho icon
         JPanel iconBox = new JPanel() {
             @Override
             protected void paintComponent(Graphics g) {
@@ -275,7 +254,6 @@ public class VeCarZoneUI extends JPanel {
 
         card.add(iconBox, BorderLayout.WEST);
 
-        // Nội dung
         JPanel pnlText = new JPanel();
         pnlText.setOpaque(false);
         pnlText.setLayout(new BoxLayout(pnlText, BoxLayout.Y_AXIS));
@@ -295,7 +273,6 @@ public class VeCarZoneUI extends JPanel {
         return card;
     }
 
-    // ── Footer ────────────────────────────────────────────────────────────────
     private JPanel buildFooter() {
         JPanel footer = new RoundedCardPanel();
         footer.setLayout(new BorderLayout(0, 0));
@@ -303,7 +280,6 @@ public class VeCarZoneUI extends JPanel {
         footer.setMaximumSize(new Dimension(Integer.MAX_VALUE, 80));
         footer.setPreferredSize(new Dimension(0, 80));
 
-        // Trái: copyright
         JPanel pnlLeft = new JPanel();
         pnlLeft.setOpaque(false);
         pnlLeft.setLayout(new BoxLayout(pnlLeft, BoxLayout.Y_AXIS));
@@ -321,7 +297,6 @@ public class VeCarZoneUI extends JPanel {
 
         footer.add(pnlLeft, BorderLayout.WEST);
 
-        // Phải: nút "Xem hướng dẫn sử dụng"
         JButton btnHelp = new MainFrame.RoundedButton("  \uD83D\uDCD6  Xem hướng dẫn sử dụng", 10,
                 C_WHITE, new Color(0xF1F5F9), C_BORDER);
         btnHelp.setFont(MainFrame.f(Font.BOLD, 13));
@@ -339,7 +314,6 @@ public class VeCarZoneUI extends JPanel {
         return footer;
     }
 
-    // ── Label tiêu đề section ─────────────────────────────────────────────────
     private JPanel sectionLabel(String text) {
         JPanel wrapper = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
         wrapper.setOpaque(false);
@@ -353,7 +327,6 @@ public class VeCarZoneUI extends JPanel {
         return wrapper;
     }
 
-    // ── Helper: card nền trắng bo góc ────────────────────────────────────────
     private static class RoundedCardPanel extends JPanel {
         RoundedCardPanel() {
             setOpaque(false);
@@ -373,7 +346,6 @@ public class VeCarZoneUI extends JPanel {
         }
     }
 
-    // ── Helper: tải ảnh từ classpath hoặc img/ ────────────────────────────────
     static Image loadImage(String fileName) {
         try {
             URL url = VeCarZoneUI.class.getResource("/" + fileName);

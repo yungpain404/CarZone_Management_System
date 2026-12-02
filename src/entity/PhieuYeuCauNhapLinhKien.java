@@ -6,11 +6,6 @@ import java.util.Objects;
 import enums.TrangThaiYeuCau;
 import enums.VaiTro;
 
-/**
- * Phiếu yêu cầu nhập linh kiện. Bảng PhieuYeuCauNhapLinhKien (V1). maYeuCau do sp_TaoYeuCauNhapLinhKien sinh
- * (PYC + ddMMyyyy + A/P + 2 số). Khi chuyển sang DA_NHAP_KHO, trigger trong DB tự cộng tồn kho: Java KHÔNG cộng.
- * DB bắt buộc khi trạng thái khác CHO_DUYET: phải có nhanVienXuLy và ngayXuLy (CK_PYCNLK_XuLy).
- */
 public class PhieuYeuCauNhapLinhKien {
     private String maYeuCau;
     private LinhKien linhKien;
@@ -19,19 +14,18 @@ public class PhieuYeuCauNhapLinhKien {
     private Date ngayTao;
     private Date ngayXuLy;
     private int soLuongYeuCau;
-    /** Số lượng Chủ cửa hàng xác nhận đã nhận; null trước khi nhập kho. */
     private Integer soLuongNhapThucTe;
     private TrangThaiYeuCau trangThai;
-    /** Lý do yêu cầu của kỹ thuật viên (DB: NOT NULL). */
     private String ghiChu;
-    /** Ghi chú của Chủ cửa hàng khi duyệt/từ chối (ví dụ lý do từ chối). */
     private String ghiChuXuLy;
 
     public PhieuYeuCauNhapLinhKien() {
     }
+
     public PhieuYeuCauNhapLinhKien(String maYeuCau) {
-    	setMaYeuCau(maYeuCau);
+        setMaYeuCau(maYeuCau);
     }
+
     public PhieuYeuCauNhapLinhKien(String maYeuCau, LinhKien linhKien, NhanVien nhanVienLap, NhanVien nhanVienXuLy, Date ngayTao, int soLuongYeuCau, TrangThaiYeuCau trangThai, String ghiChu) {
         setMaYeuCau(maYeuCau);
         setLinhKien(linhKien);
@@ -43,68 +37,108 @@ public class PhieuYeuCauNhapLinhKien {
         setGhiChu(ghiChu);
     }
 
+    public PhieuYeuCauNhapLinhKien(String maYeuCau, LinhKien linhKien, NhanVien nhanVienLap,
+            NhanVien nhanVienXuLy, Date ngayTao, Date ngayXuLy, int soLuongYeuCau,
+            Integer soLuongNhapThucTe, TrangThaiYeuCau trangThai, String ghiChu, String ghiChuXuLy) {
+        this(maYeuCau, linhKien, nhanVienLap, nhanVienXuLy, ngayTao, soLuongYeuCau, trangThai, ghiChu);
+        if (ngayXuLy != null) setNgayXuLy(ngayXuLy);
+        if (soLuongNhapThucTe != null) setSoLuongNhapThucTe(soLuongNhapThucTe);
+        setGhiChuXuLy(ghiChuXuLy);
+    }
+
     public String getMaYeuCau() {
-    	return maYeuCau;
+        return maYeuCau;
     }
-    public void setMaYeuCau(String maYeuCau) {
-        // DB: CK_PYCNLK_Ma = PYC + 8 số + A/P + đúng 2 số
-        if (maYeuCau == null || !maYeuCau.matches("^PYC\\d{8}[AP]\\d{2}$")) throw new IllegalArgumentException("Mã yêu cầu nhập linh kiện không đúng định dạng.");
-    	this.maYeuCau = maYeuCau;
-    }
+
     public LinhKien getLinhKien() {
-    	return linhKien;
+        return linhKien;
     }
-    public void setLinhKien(LinhKien linhKien) {
-        if (linhKien == null) throw new IllegalArgumentException("Phải chọn linh kiện cần nhập.");
-    	this.linhKien = linhKien;
-    }
+
     public NhanVien getNhanVienLap() {
-    	return nhanVienLap;
+        return nhanVienLap;
     }
-    public void setNhanVienLap(NhanVien nhanVienLap) {
-        if (nhanVienLap == null || nhanVienLap.getVaiTro() != VaiTro.KY_THUAT_VIEN) throw new IllegalArgumentException("Người lập yêu cầu phải là kỹ thuật viên.");
-    	this.nhanVienLap = nhanVienLap;
-    }
+
     public NhanVien getNhanVienXuLy() {
-    	return nhanVienXuLy;
+        return nhanVienXuLy;
     }
-    public void setNhanVienXuLy(NhanVien nhanVienXuLy) {
-        if (trangThai == null || trangThai == TrangThaiYeuCau.CHO_DUYET) throw new IllegalStateException("Yêu cầu chưa được xử lý.");
-        if (nhanVienXuLy == null || nhanVienXuLy.getVaiTro() != VaiTro.CHU_CUA_HANG) throw new IllegalArgumentException("Người xử lý yêu cầu phải là chủ cửa hàng.");
-    	this.nhanVienXuLy = nhanVienXuLy;
-    }
+
     public Date getNgayTao() {
-    	return ngayTao;
+        return ngayTao;
     }
-    public void setNgayTao(Date ngayTao) {
-        if (ngayTao == null) throw new IllegalArgumentException("Ngày tạo không hợp lệ.");
-    	this.ngayTao = ngayTao;
-    }
+
     public Date getNgayXuLy() {
-    	return ngayXuLy;
+        return ngayXuLy;
     }
-    public void setNgayXuLy(Date ngayXuLy) {
-        if (ngayXuLy == null) throw new IllegalArgumentException("Ngày xử lý không hợp lệ.");
-        if (ngayTao != null && ngayXuLy.before(ngayTao)) throw new IllegalArgumentException("Ngày xử lý không được trước ngày tạo.");
-    	this.ngayXuLy = ngayXuLy;
-    }
+
     public int getSoLuongYeuCau() {
-    	return soLuongYeuCau;
+        return soLuongYeuCau;
     }
-    public void setSoLuongYeuCau(int soLuongYeuCau) {
-        if (soLuongYeuCau <= 0) throw new IllegalArgumentException("Số lượng yêu cầu phải lớn hơn 0.");
-    	this.soLuongYeuCau = soLuongYeuCau;
-    }
+
     public Integer getSoLuongNhapThucTe() {
         return soLuongNhapThucTe;
     }
+
+    public TrangThaiYeuCau getTrangThai() {
+        return trangThai;
+    }
+
+    public String getGhiChu() {
+        return ghiChu;
+    }
+
+    public String getGhiChuXuLy() {
+        return ghiChuXuLy;
+    }
+
+    public void setNhanVienLap(NhanVien nhanVienLap) {
+        if (nhanVienLap == null || nhanVienLap.getVaiTro() != VaiTro.KY_THUAT_VIEN) throw new IllegalArgumentException("Người lập yêu cầu phải là kỹ thuật viên.");
+        this.nhanVienLap = nhanVienLap;
+    }
+
+    public void setNhanVienXuLy(NhanVien nhanVienXuLy) {
+        if (trangThai == null || trangThai == TrangThaiYeuCau.CHO_DUYET) throw new IllegalStateException("Yêu cầu chưa được xử lý.");
+        if (nhanVienXuLy == null || nhanVienXuLy.getVaiTro() != VaiTro.CHU_CUA_HANG) throw new IllegalArgumentException("Người xử lý yêu cầu phải là chủ cửa hàng.");
+        this.nhanVienXuLy = nhanVienXuLy;
+    }
+
+    public void setGhiChu(String ghiChu) {
+        if (ghiChu == null || ghiChu.isBlank()) throw new IllegalArgumentException("Phải ghi rõ lý do yêu cầu nhập linh kiện.");
+        if (ghiChu.length() > 300) throw new IllegalArgumentException("Ghi chú tối đa 300 ký tự.");
+        this.ghiChu = ghiChu;
+    }
+
+    public void setMaYeuCau(String maYeuCau) {
+
+        if (maYeuCau == null || !maYeuCau.matches("^PYC\\d{8}[AP]\\d{2}$")) throw new IllegalArgumentException("Mã yêu cầu nhập linh kiện không đúng định dạng.");
+        this.maYeuCau = maYeuCau;
+    }
+
+    public void setLinhKien(LinhKien linhKien) {
+        if (linhKien == null) throw new IllegalArgumentException("Phải chọn linh kiện cần nhập.");
+        this.linhKien = linhKien;
+    }
+
+    public void setNgayTao(Date ngayTao) {
+        if (ngayTao == null) throw new IllegalArgumentException("Ngày tạo không hợp lệ.");
+        this.ngayTao = ngayTao;
+    }
+
+    public void setNgayXuLy(Date ngayXuLy) {
+        if (ngayXuLy == null) throw new IllegalArgumentException("Ngày xử lý không hợp lệ.");
+        if (ngayTao != null && ngayXuLy.before(ngayTao)) throw new IllegalArgumentException("Ngày xử lý không được trước ngày tạo.");
+        this.ngayXuLy = ngayXuLy;
+    }
+
+    public void setSoLuongYeuCau(int soLuongYeuCau) {
+        if (soLuongYeuCau <= 0) throw new IllegalArgumentException("Số lượng yêu cầu phải lớn hơn 0.");
+        this.soLuongYeuCau = soLuongYeuCau;
+    }
+
     public void setSoLuongNhapThucTe(Integer soLuongNhapThucTe) {
         if (soLuongNhapThucTe != null && soLuongNhapThucTe <= 0) throw new IllegalArgumentException("Số lượng thực nhận phải lớn hơn 0.");
         this.soLuongNhapThucTe = soLuongNhapThucTe;
     }
-    public TrangThaiYeuCau getTrangThai() {
-    	return trangThai;
-    }
+
     public void setTrangThai(TrangThaiYeuCau trangThai) {
         if (trangThai == null) throw new IllegalArgumentException("Trạng thái yêu cầu không được để trống.");
         if (this.trangThai != null) {
@@ -113,32 +147,24 @@ public class PhieuYeuCauNhapLinhKien {
                     : this.trangThai == TrangThaiYeuCau.DA_DUYET && trangThai == TrangThaiYeuCau.DA_NHAP_KHO;
             if (!hopLe) throw new IllegalArgumentException("Chuyển trạng thái yêu cầu không hợp lệ.");
         }
-    	this.trangThai = trangThai;
+        this.trangThai = trangThai;
     }
-    public String getGhiChu() {
-    	return ghiChu;
-    }
-    public void setGhiChu(String ghiChu) {
-        if (ghiChu == null || ghiChu.isBlank()) throw new IllegalArgumentException("Phải ghi rõ lý do yêu cầu nhập linh kiện.");
-        if (ghiChu.length() > 300) throw new IllegalArgumentException("Ghi chú tối đa 300 ký tự.");
-    	this.ghiChu = ghiChu;
-    }
-    public String getGhiChuXuLy() {
-    	return ghiChuXuLy;
-    }
+
     public void setGhiChuXuLy(String ghiChuXuLy) {
         if (ghiChuXuLy != null && ghiChuXuLy.length() > 300) throw new IllegalArgumentException("Ghi chú xử lý tối đa 300 ký tự.");
-    	this.ghiChuXuLy = ghiChuXuLy;
+        this.ghiChuXuLy = ghiChuXuLy;
     }
 
     @Override public int hashCode() {
-    	return Objects.hash(maYeuCau);
+        return Objects.hash(maYeuCau);
     }
+
     @Override public boolean equals(Object obj) {
         if (this == obj) return true;
         if (obj == null || getClass() != obj.getClass()) return false;
         return Objects.equals(maYeuCau, ((PhieuYeuCauNhapLinhKien) obj).maYeuCau);
     }
+
     @Override public String toString() {
         return "PhieuYeuCauNhapLinhKien [" + "maYeuCau=" + maYeuCau + ", " + "linhKien=" + linhKien + ", " + "nhanVienLap=" + nhanVienLap + ", " + "nhanVienXuLy=" + nhanVienXuLy + ", " + "ngayTao=" + ngayTao + ", " + "ngayXuLy=" + ngayXuLy + ", " + "soLuongYeuCau=" + soLuongYeuCau + ", " + "soLuongNhapThucTe=" + soLuongNhapThucTe + ", " + "trangThai=" + trangThai + ", " + "ghiChu=" + ghiChu + ", " + "ghiChuXuLy=" + ghiChuXuLy + "]";
     }
