@@ -16,10 +16,9 @@ public class PhieuDoiTraDAO {
 
     private static final String SELECT_BASE =
             "SELECT p.maPhieuDT, p.maHoaDon, p.maNV, p.ngayLap, p.lyDoDoiTra, " +
-            "       v.soTienHoanTra, nv.hoTen AS tenNhanVien, " +
+            "       p.soTienHoanTra, nv.hoTen AS tenNhanVien, " +
             "       h.maPhieu, pt.bienSoXe, kh.hoTen AS tenKhachHang " +
             "FROM PhieuDoiTra p " +
-            "LEFT JOIN vw_PhieuDoiTra_HoanTien v ON p.maPhieuDT = v.maPhieuDT " +
             "LEFT JOIN NhanVien nv ON p.maNV = nv.maNV " +
             "LEFT JOIN HoaDon h ON p.maHoaDon = h.maHoaDon " +
             "LEFT JOIN PhieuTiepNhanSuaChua pt ON h.maPhieu = pt.maPhieu " +
@@ -106,7 +105,7 @@ public class PhieuDoiTraDAO {
         if (dsChiTiet == null || dsChiTiet.isEmpty()) {
             throw new IllegalArgumentException("Phiếu đổi trả phải có ít nhất một hạng mục đổi trả.");
         }
-        String callProc = "{call sp_LapPhieuDoiTra(?, ?, ?, ?)}";
+        String callProc = "{call sp_LapPhieuDoiTra(?, ?, ?, ?, ?)}";
         try (Connection con = DbUtil.getConnection()) {
             con.setAutoCommit(false);
             String maPhieuDT;
@@ -115,6 +114,7 @@ public class PhieuDoiTraDAO {
                 cs.setString(2, pdt.getNhanVien().getMaNV());
                 cs.setString(3, pdt.getLyDoDoiTra());
                 cs.registerOutParameter(4, Types.VARCHAR);
+                cs.setDouble(5, pdt.getSoTienHoanTra());
                 cs.execute();
                 maPhieuDT = cs.getString(4).trim();
             }

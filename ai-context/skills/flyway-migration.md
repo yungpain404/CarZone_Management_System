@@ -18,7 +18,7 @@ description: Dùng khi cần thay đổi schema SQL Server của CarZone (thêm/
 4. Theo cách đặt tên của V1: `PK_`, `FK_`, `UQ_`, `CK_`, `DF_`, `IX_`/`UX_` cho index, `trg_` trigger, `sp_` procedure, `vw_` view.
 5. Muốn đổi cột có CHECK/UNIQUE/DEFAULT phụ thuộc: gỡ ràng buộc, `ALTER COLUMN`, tạo lại (xem V2). Sau khi đổi cột mà view đọc cột đó thì gọi `sp_refreshview`.
 6. Trigger báo lỗi bằng `THROW` với mã ≥ 50000 và thông báo tiếng Việt. Các mã đã dùng nằm trong khoảng 50001–50261 (V1); chọn mã chưa dùng, không tái sử dụng.
-7. Thuộc tính dẫn xuất (tổng tiền, thuế, hoàn tiền) đặt ở view `vw_*`, không lưu cột.
+7. Logic tính toán nghiệp vụ (thuế, khuyến mãi, tổng thanh toán, hoàn tiền) tính tại tầng `business` của Java rồi lưu cột xuống bảng (theo V8); view `vw_*` chỉ dùng để chiếu hoặc tổng hợp dữ liệu đã lưu cho báo cáo.
 8. Thay đổi schema phải khớp entity (`src/entity`) và `ai-context/business-rules.md`. Nếu đổi luật nghiệp vụ, hỏi người dùng và ghi vào `ai-context/decisions.md`.
 9. Nếu bảng đã có dữ liệu thì migration phải xử lý dữ liệu cũ (V2 ghi chú rõ trường hợp SĐT 11 số sẽ làm bước ALTER lỗi).
 

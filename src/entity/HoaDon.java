@@ -12,9 +12,8 @@ import enums.VaiTro;
  * Hóa đơn. Bảng HoaDon (V1). maHoaDon do sp_LapHoaDon sinh (HD + ddMMyyyy + A/P + 3 số);
  * thanh toán qua sp_ThanhToanHoaDon. Hóa đơn đã thanh toán bị khóa ở DB (trigger).
  *
- * Các số tiền (tongTienDichVu, tongTienLinhKien, tienGiam, thue, tongThanhToan) là thuộc tính SUY DIỄN:
- * chỉ có getter, được Hibernate đọc từ view vw_HoaDon_TongTien mỗi lần nạp hóa đơn từ DB ( * để công thức thuế/khuyến mãi chỉ tồn tại ở MỘT nơi (view). Với đối tượng mới tạo chưa lưu, giá trị là 0;
- * sau khi lưu hoặc cập nhật cần refresh để đọc lại.
+ * Các số tiền (tongTienDichVu, tongTienLinhKien, tienGiam, thue, tongThanhToan) do tầng Business
+ * ({@code LapHoaDonThanhToanBusiness}) tính toán và lưu trực tiếp trong bảng {@code HoaDon} (từ migration V8).
  */
 public class HoaDon {
 	private String maHoaDon;

@@ -7,8 +7,8 @@ import enums.TrangThaiThanhToan;
 import enums.VaiTro;
 
 /**
- * Phiếu đổi trả. Bảng PhieuDoiTra (V1). maPhieuDT do sp_LapPhieuDoiTra sinh (PDT + ddMMyyyy + A/P + 2 số).
- * soTienHoanTra là thuộc tính SUY DIỄN, đọc từ view vw_PhieuDoiTra_HoanTien.
+ * Phiếu đổi trả. Bảng PhieuDoiTra (V1 + V8). maPhieuDT do sp_LapPhieuDoiTra sinh (PDT + ddMMyyyy + A/P + 2 số).
+ * soTienHoanTra do tầng Business ({@code TaoPhieuDoiTraBusiness}) tính và lưu trực tiếp trong bảng {@code PhieuDoiTra} (V8).
  */
 public class PhieuDoiTra {
     private String maPhieuDT;

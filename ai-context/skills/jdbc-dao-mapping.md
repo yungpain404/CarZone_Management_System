@@ -64,10 +64,9 @@ description: Dùng khi viết hoặc sửa lớp DAO JDBC thuần (mỗi bảng 
      }
      ```
 
-2. **Thuộc tính suy diễn (Computed / Derived Fields)**:
-   - Các trường tổng tiền hóa đơn (`tongTienDichVu`, `tongTienLinhKien`, `tienGiam`, `thue`, `tongThanhToan`) do view CSDL `vw_HoaDon_TongTien` tính toán khi lưu/đọc từ DB.
-   - Trong `HoaDonDAO`, thực hiện `LEFT JOIN vw_HoaDon_TongTien v ON h.maHoaDon = v.maHoaDon` và gọi các raw setters (`setTongThanhToanRaw(...)`) để nạp giá trị vào entity.
-   - Tạm tính hiển thị trước khi lập hóa đơn thực hiện ở `LapHoaDonThanhToanBusiness.tinhTamTinhHoaDon(...)` (trả về `dto.TamTinhHoaDonDTO`) với công thức khớp 100% view `vw_HoaDon_TongTien`; không tính trong `ui` hay `dao`.
+2. **Các cột tiền tính toán ở tầng Business (từ migration V8)**:
+   - Các trường tổng tiền hóa đơn (`tongTienDichVu`, `tongTienLinhKien`, `tienGiam`, `thue`, `tongThanhToan`) và `soTienHoanTra` của `PhieuDoiTra` do tầng `business` (`LapHoaDonThanhToanBusiness`, `TaoPhieuDoiTraBusiness`) tính toán rồi truyền xuống DAO để lưu trực tiếp vào bảng `HoaDon` và `PhieuDoiTra`.
+   - `HoaDonDAO` và `PhieuDoiTraDAO` đọc trực tiếp các cột này từ bảng tương ứng và gán bằng raw setters (`setTongThanhToanRaw(...)`, `setSoTienHoanTraRaw(...)`). Không đặt công thức tính thuế/khuyến mãi trong SQL View hay DAO.
 
 ---
 

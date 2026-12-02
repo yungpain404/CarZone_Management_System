@@ -90,10 +90,10 @@ session <- business / ui (chỉ đọc thông tin phiên)
 - Giữ tên lớp/thuộc tính tiếng Việt không dấu theo tài liệu: `HoaDon`, `maHoaDon`, `PhieuTiepNhanSuaChua`.
 - Entity phần lớn dùng `java.util.Date` và `double` theo quyết định nhóm; không tự đổi sang `LocalDateTime`/`BigDecimal`. Ngoại lệ đã có trong code: `NhanVien.ngaySinh` và `NhanVien.ngayVaoLam` dùng `java.time.LocalDate`; giữ nguyên, không đổi hàng loạt khi chưa được duyệt (xem D18).
 - DAO đọc dữ liệu DB đã hợp lệ thì dùng raw setter; setter thường dùng cho dữ liệu người dùng nhập.
-- Tiền/thuế/khuyến mại lấy từ view `vw_HoaDon_TongTien`; không tính lại ở Java.
+- Tiền/thuế/khuyến mại/hoàn trả được tính tại tầng `business` (`LapHoaDonThanhToanBusiness`, `TaoPhieuDoiTraBusiness`) và lưu trực tiếp xuống bảng `HoaDon` / `PhieuDoiTra` từ migration V8; view `vw_HoaDon_TongTien` và `vw_PhieuDoiTra_HoanTien` chỉ chiếu thuần cho báo cáo.
 - Mã do DB sinh khi đã có procedure/sequence; Java không tự sinh. Ngoại lệ: `DichVu.maDV`, `LinhKien.maLK` chưa có cơ chế sinh mã (xem D19).
 - Tồn kho do trigger `trg_CTLK_KiemTra` và `trg_PYCNLK_KiemTra` cập nhật; Java không tự trừ/cộng.
-- Lỗi nghiệp vụ DB dùng mã 50001–50261; controller/DAO phải giữ nguyên nguyên nhân và dịch thông báo.
+- Lỗi nghiệp vụ DB dùng mã 50001–50261; `business`/DAO phải giữ nguyên nguyên nhân và dịch thông báo.
 - Không hard-code mật khẩu hay chuỗi kết nối. `DbUtil` hiện hard-code username `sa`; đây là nợ bảo mật, không nhân rộng.
 - Không commit `.env` mới hoặc nội dung bí mật; quyết định hiện tại là `.env` có trong git cho dữ liệu local, nhưng không thêm thông tin thật.
 - Không sửa migration cũ; thay đổi schema bằng migration mới.

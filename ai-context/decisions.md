@@ -45,7 +45,11 @@ Mục đích là tránh hai bên làm trùng hoặc mâu thuẫn:
 
 ## Quy chuẩn Entity & JDBC
 - Giữ `java.util.Date` và `double` theo quy ước của nhóm.
-- Số tiền tổng của `HoaDon` và `soTienHoanTra` của `PhieuDoiTra` là thuộc tính suy diễn, chỉ getter; DAO đọc từ view `vw_HoaDon_TongTien` và gán qua raw setter (`setTongThanhToanRaw`). Thành tiền từng dòng (`ChiTietDichVu/LinhKien/DoiTra`) tính bằng Java.
+- Từ **migration V8 (02/12/2026, nhánh `refactor/three-tier`)**, các số tiền tổng của `HoaDon` (`tongTienDichVu`, `tongTienLinhKien`, `tienGiam`, `thue`, `tongThanhToan`) và `soTienHoanTra` của `PhieuDoiTra` được **tính tại tầng Business** (`LapHoaDonThanhToanBusiness`, `TaoPhieuDoiTraBusiness`) và lưu trực tiếp xuống bảng DB qua `sp_LapHoaDon` / `sp_LapPhieuDoiTra` / `HoaDonDAO.capNhatKhuyenMai`. Các view `vw_HoaDon_TongTien`, `vw_PhieuDoiTra_HoanTien` chỉ còn làm phép chiếu thuần để tương thích truy vấn thống kê, không còn chứa công thức thuế/khuyến mãi.
+- **Lý do giữ lại các view tổng hợp SQL còn lại (`vw_PhieuSuaChua_TongTien`, `vw_LichSuSuaChua`, `vw_DoanhThuTheoNgay`) và cột `PERSISTED` (`thanhTien`):**
+  + `vw_DoanhThuTheoNgay` chỉ `SUM`/`GROUP BY` theo ngày trên các số tiền tổng đã được `business` tính và lưu sẵn trong `HoaDon`/`PhieuDoiTra` (không còn công thức thuế/khuyến mãi trong DB).
+  + `vw_PhieuSuaChua_TongTien` và `vw_LichSuSuaChua` chỉ `SUM(thanhTien)` chi tiết dịch vụ/linh kiện của phiếu sửa chữa để phục vụ tra cứu/hiển thị danh sách (cùng mục đích với cột `thanhTien` `PERSISTED` cấp dòng trên `ChiTietDichVu`, `ChiTietLinhKien`, `ChiTietDoiTra`).
+  + Giữ các phép tổng hợp SQL thuần (`SUM`/`COUNT`/`GROUP BY`) ở DB cho báo cáo và tra cứu giúp tránh tải hàng loạt dòng chi tiết lên Java chỉ để cộng, trong khi toàn bộ **luật nghiệp vụ** (thuế suất 1,5%/7%/4,5%, điều kiện áp khuyến mãi, quy tắc tính hoàn tiền) vẫn nằm hoàn toàn tại tầng `business`.
 - Entity bổ sung raw setters (`setXxxRaw(...)`) để DAO gán dữ liệu từ `ResultSet` mà không bị chạy lại validation.
 - FlatLaf **3.7**, Java **17**.
 - Mật khẩu: băm SHA-256, hex in hoa, trong `TaiKhoan.setMatKhau`.

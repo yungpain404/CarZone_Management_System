@@ -1,6 +1,7 @@
 package dao;
 
 import connectDB.DbUtil;
+import dto.TamTinhHoaDonDTO;
 import entity.HoaDon;
 import entity.KhuyenMai;
 import entity.NhanVien;
@@ -31,13 +32,12 @@ public class HoaDonDAO {
     private static final String SELECT_BASE =
             "SELECT h.maHoaDon, h.maPhieu, h.maNV, h.maKM, h.ngayLap, h.phuongThucTT, " +
             "       h.trangThaiThanhToan, h.thoiGianThanhToan, h.maGiaoDich, " +
-            "       v.tongTienDichVu, v.tongTienLinhKien, v.tienGiam, v.thue, v.tongThanhToan, " +
+            "       h.tongTienDichVu, h.tongTienLinhKien, h.tienGiam, h.thue, h.tongThanhToan, " +
             "       p.trangThai AS trangThaiPhieu, p.ngayGioTiepNhan, p.yeuCauBanDau, p.bienSoXe, " +
             "       x.hangXe, x.model, x.mauSac, x.namSanXuat, x.soKmHienTai, x.maKH, " +
             "       kh.hoTen AS tenChuXe, kh.soDienThoai AS sdtChuXe, " +
             "       nv.vaiTro AS vaiTroNhanVien, nv.hoTen AS tenNhanVien, km.tenChuongTrinh " +
             "FROM HoaDon h " +
-            "LEFT JOIN vw_HoaDon_TongTien v ON h.maHoaDon = v.maHoaDon " +
             "LEFT JOIN PhieuTiepNhanSuaChua p ON p.maPhieu = h.maPhieu " +
             "LEFT JOIN Xe x ON x.bienSoXe = p.bienSoXe " +
             "LEFT JOIN KhachHang kh ON kh.maKH = x.maKH " +
@@ -120,15 +120,24 @@ public class HoaDonDAO {
     }
 
     /**
-     * Lập hóa đơn mới - gọi stored procedure sp_LapHoaDon sinh mã HDddMMyyyyAXXX.
+     * Lập hóa đơn mới - gọi stored procedure sp_LapHoaDon sinh mã HDddMMyyyyAXXX
+     * và lưu các giá trị tiền do tầng Business đã tính toán.
      * @return mã hóa đơn vừa sinh
      */
-    public String lapHoaDon(String maPhieu, String maNV, String maKM) {
-        String sql = "{call sp_LapHoaDon(?, ?, ?, ?)}";
+    public String lapHoaDon(String maPhieu, String maNV, String maKM, TamTinhHoaDonDTO tamTinh) {
+        String sql = "{call sp_LapHoaDon(?, ?, ?, ?, ?, ?, ?, ?, ?)}";
+        TamTinhHoaDonDTO tien = tamTinh != null ? tamTinh : new TamTinhHoaDonDTO(0, 0, 0, 0, 0);
         try (Connection con = DbUtil.getConnection(); CallableStatement cs = con.prepareCall(sql)) {
-            cs.setString(1, maPhieu); cs.setString(2, maNV);
+            cs.setString(1, maPhieu);
+            cs.setString(2, maNV);
             if (maKM == null || maKM.isBlank()) cs.setNull(3, Types.VARCHAR); else cs.setString(3, maKM);
-            cs.registerOutParameter(4, Types.CHAR); cs.execute();
+            cs.registerOutParameter(4, Types.CHAR);
+            cs.setDouble(5, tien.tongTienDichVu());
+            cs.setDouble(6, tien.tongTienLinhKien());
+            cs.setDouble(7, tien.tienGiam());
+            cs.setDouble(8, tien.thue());
+            cs.setDouble(9, tien.tongThanhToan());
+            cs.execute();
             String code = cs.getString(4);
             return code == null ? null : code.trim();
         } catch (SQLException e) { throw new RuntimeException("Lỗi lập hóa đơn: " + e.getMessage(), e); }
@@ -176,8 +185,9 @@ public class HoaDonDAO {
      * Thêm mới hóa đơn vào CSDL.
      */
     public boolean them(HoaDon hd) {
-        String sql = "INSERT INTO HoaDon (maHoaDon, maPhieu, maNV, maKM, ngayLap, phuongThucTT, trangThaiThanhToan, thoiGianThanhToan, maGiaoDich) " +
-                     "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)";
+        String sql = "INSERT INTO HoaDon (maHoaDon, maPhieu, maNV, maKM, ngayLap, phuongThucTT, trangThaiThanhToan, " +
+                     "thoiGianThanhToan, maGiaoDich, tongTienDichVu, tongTienLinhKien, tienGiam, thue, tongThanhToan) " +
+                     "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
         try (Connection con = DbUtil.getConnection();
              PreparedStatement ps = con.prepareStatement(sql)) {
             ps.setString(1, hd.getMaHoaDon());
@@ -189,17 +199,29 @@ public class HoaDonDAO {
             ps.setString(7, hd.getTrangThaiThanhToan() != null ? hd.getTrangThaiThanhToan().name() : TrangThaiThanhToan.CHUA_THANH_TOAN.name());
             ps.setTimestamp(8, hd.getThoiGianThanhToan() != null ? new Timestamp(hd.getThoiGianThanhToan().getTime()) : null);
             ps.setString(9, hd.getMaGiaoDich());
+            ps.setDouble(10, hd.getTongTienDichVu());
+            ps.setDouble(11, hd.getTongTienLinhKien());
+            ps.setDouble(12, hd.getTienGiam());
+            ps.setDouble(13, hd.getThue());
+            ps.setDouble(14, hd.getTongThanhToan());
             return ps.executeUpdate() > 0;
         } catch (SQLException e) {
             throw new RuntimeException("Lỗi thêm hóa đơn: " + e.getMessage(), e);
         }
     }
 
-    public boolean capNhatKhuyenMai(String maHoaDon, String maKM) {
-        String sql = "UPDATE HoaDon SET maKM=? WHERE maHoaDon=? AND trangThaiThanhToan='CHUA_THANH_TOAN'";
+    public boolean capNhatKhuyenMai(String maHoaDon, String maKM, TamTinhHoaDonDTO tamTinh) {
+        String sql = "UPDATE HoaDon SET maKM=?, tongTienDichVu=?, tongTienLinhKien=?, tienGiam=?, thue=?, tongThanhToan=? " +
+                     "WHERE maHoaDon=? AND trangThaiThanhToan='CHUA_THANH_TOAN'";
+        TamTinhHoaDonDTO tien = tamTinh != null ? tamTinh : new TamTinhHoaDonDTO(0, 0, 0, 0, 0);
         try (Connection con = DbUtil.getConnection(); PreparedStatement ps = con.prepareStatement(sql)) {
             if (maKM == null || maKM.isBlank()) ps.setNull(1, Types.VARCHAR); else ps.setString(1, maKM.trim());
-            ps.setString(2, maHoaDon.trim());
+            ps.setDouble(2, tien.tongTienDichVu());
+            ps.setDouble(3, tien.tongTienLinhKien());
+            ps.setDouble(4, tien.tienGiam());
+            ps.setDouble(5, tien.thue());
+            ps.setDouble(6, tien.tongThanhToan());
+            ps.setString(7, maHoaDon.trim());
             return ps.executeUpdate() > 0;
         } catch (SQLException e) { throw new RuntimeException("Lỗi cập nhật khuyến mãi: " + e.getMessage(), e); }
     }
@@ -271,7 +293,7 @@ public class HoaDonDAO {
         String maGD = rs.getString("maGiaoDich");
         if (maGD != null) hd.setMaGiaoDichRaw(maGD);
 
-        // Computed values from view vw_HoaDon_TongTien
+        // Các cột số tiền đã được tầng Business tính và lưu trong HoaDon (V8)
         hd.setTongTienDichVuRaw(rs.getDouble("tongTienDichVu"));
         hd.setTongTienLinhKienRaw(rs.getDouble("tongTienLinhKien"));
         hd.setTienGiamRaw(rs.getDouble("tienGiam"));

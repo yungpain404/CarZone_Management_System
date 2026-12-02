@@ -114,7 +114,7 @@ public class LapHoaDonThanhToanBusiness {
 
     /**
      * Tính tạm tính tiền dịch vụ, linh kiện, khuyến mãi, thuế VAT và tổng thanh toán
-     * khớp 100% công thức của view {@code vw_HoaDon_TongTien} dưới DB.
+     * tại tầng Business (kết quả được lưu trực tiếp vào bảng HoaDon từ migration V8).
      */
     public TamTinhHoaDonDTO tinhTamTinhHoaDon(List<ChiTietDichVu> dsDV, List<ChiTietLinhKien> dsLK, KhuyenMai km) {
         double tongTienDV = 0;
@@ -177,7 +177,7 @@ public class LapHoaDonThanhToanBusiness {
 
     /**
      * Lập hóa đơn mới từ phiếu sửa chữa, áp dụng khuyến mãi nếu có.
-     * Gọi stored procedure sp_LapHoaDon qua DAO.
+     * Tính toàn bộ các khoản tiền tại tầng Business rồi lưu xuống DB qua sp_LapHoaDon.
      *
      * @param maPhieu mã phiếu sửa chữa HOAN_TAT
      * @param maKM    mã khuyến mãi (null hoặc rỗng nếu không áp dụng)
@@ -190,9 +190,11 @@ public class LapHoaDonThanhToanBusiness {
         }
 
         String maNV = UserSession.getInstance().getNhanVien().getMaNV();
+        String maPhieuClean = maPhieu.trim();
         String maKMFinal = (maKM == null || maKM.isBlank()) ? null : maKM.trim();
 
-        String maHD = hoaDonDao.lapHoaDon(maPhieu.trim(), maNV, maKMFinal);
+        TamTinhHoaDonDTO tamTinh = tinhTamTinhChoPhieu(maPhieuClean, maKMFinal);
+        String maHD = hoaDonDao.lapHoaDon(maPhieuClean, maNV, maKMFinal, tamTinh);
         if (maHD == null || maHD.isBlank()) {
             throw new RuntimeException("Lập hóa đơn thất bại. Vui lòng kiểm tra lại phiếu sửa chữa và khuyến mãi.");
         }
@@ -202,7 +204,27 @@ public class LapHoaDonThanhToanBusiness {
     public boolean capNhatKhuyenMai(String maHoaDon, String maKM) {
         kiemTraQuyen();
         if (maHoaDon == null || maHoaDon.isBlank()) return false;
-        return hoaDonDao.capNhatKhuyenMai(maHoaDon.trim(), (maKM != null && !maKM.isBlank()) ? maKM.trim() : null);
+        String maHoaDonClean = maHoaDon.trim();
+        HoaDon hd = hoaDonDao.timTheoMa(maHoaDonClean);
+        if (hd == null || hd.getPhieuSuaChua() == null || hd.getPhieuSuaChua().getMaPhieu() == null) {
+            return false;
+        }
+        String maKMFinal = (maKM != null && !maKM.isBlank()) ? maKM.trim() : null;
+        TamTinhHoaDonDTO tamTinh = tinhTamTinhChoPhieu(hd.getPhieuSuaChua().getMaPhieu(), maKMFinal);
+        return hoaDonDao.capNhatKhuyenMai(maHoaDonClean, maKMFinal, tamTinh);
+    }
+
+    private TamTinhHoaDonDTO tinhTamTinhChoPhieu(String maPhieu, String maKM) {
+        List<ChiTietDichVu> dsDV = chiTietDichVuDAO.layTheoPhieu(maPhieu);
+        List<ChiTietLinhKien> dsLK = chiTietLinhKienDAO.layTheoPhieu(maPhieu);
+        KhuyenMai km = null;
+        if (maKM != null) {
+            km = khuyenMaiDao.timTheoMa(maKM);
+            if (km == null) {
+                throw new IllegalArgumentException("Không tìm thấy chương trình khuyến mãi \"" + maKM + "\".");
+            }
+        }
+        return tinhTamTinhHoaDon(dsDV, dsLK, km);
     }
 
     /**

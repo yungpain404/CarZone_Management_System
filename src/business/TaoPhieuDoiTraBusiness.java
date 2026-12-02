@@ -138,8 +138,7 @@ public class TaoPhieuDoiTraBusiness {
         pdt.setNhanVienRaw(nhanVien);
         pdt.setNgayLapRaw(new Date());
         pdt.setLyDoDoiTraRaw(lyDo.trim());
-        // soTienHoanTra được DB tính lại qua stored procedure
-        pdt.setSoTienHoanTraRaw(0.0);
+        pdt.setSoTienHoanTraRaw(tinhTienHoanTra(dsChiTiet));
 
         String maPhieuDT = phieuDoiTraDao.lapPhieuDoiTra(pdt, dsChiTiet);
         if (maPhieuDT == null || maPhieuDT.isBlank()) {
