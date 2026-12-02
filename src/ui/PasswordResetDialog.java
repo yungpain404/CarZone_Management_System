@@ -137,7 +137,7 @@ public final class PasswordResetDialog extends JDialog {
                         case INVALID_USERNAME -> showStatus("Hãy nhập tên đăng nhập trên màn hình đăng nhập rồi mở lại chức năng này.", false);
                         case MISSING_EMAIL -> showStatus("Tài khoản chưa có Gmail khôi phục. Liên hệ Chủ cửa hàng để cập nhật.", false);
                         case TOO_SOON -> { codeSent=outcome.maHienTaiConDung(); showStatus(codeSent ? "Mã đã được gửi gần đây. Hãy dùng mã đó hoặc chờ 1 phút để gửi lại." : "Yêu cầu gửi mã gần đây chưa thành công. Hãy thử lại sau 1 phút.", false); }
-                        case UNAVAILABLE -> showStatus("Chưa cấu hình Gmail gửi thư. Vui lòng liên hệ Chủ cửa hàng.", false);
+                        case UNAVAILABLE -> showStatus("Gmail gửi OTP chưa cấu hình. Điền Gmail gửi và App Password vào infra/docker/gmail.local.properties rồi khởi động lại.", false);
                         case AUTHENTICATION_FAILED -> showStatus("Gmail từ chối đăng nhập SMTP. Kiểm tra địa chỉ gửi và Google App Password trong cấu hình local.", false);
                         case CONNECTION_FAILED -> showStatus("Không kết nối được máy chủ Gmail SMTP. Kiểm tra mạng hoặc tường lửa rồi thử lại.", false);
                         case DELIVERY_FAILED -> showStatus("Gmail không nhận yêu cầu gửi thư. Kiểm tra cấu hình SMTP và địa chỉ Gmail khôi phục.", false);

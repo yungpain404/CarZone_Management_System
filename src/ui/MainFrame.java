@@ -155,6 +155,7 @@ public class MainFrame extends JFrame {
     private QuanLyTaiKhoanUI quanLyTaiKhoanCCHUI;
     private TraCuuUI traCuuUI;
     private LapPhieuTiepNhanUI lapPhieuTiepNhanUI;
+    private LapHoaDonThanhToanUI lapHoaDonThanhToanUI;
 
     // Header dynamic components
     private JLabel lblHeaderUserName;
@@ -665,6 +666,14 @@ public class MainFrame extends JFrame {
         }
     }
 
+    /** Mở màn hình thu ngân tại danh sách xe đang chờ thu tiền. */
+    public void moHoaDonChoThanhToan() {
+        moPageTheoNavigation("NAV_HOA_DON");
+        if ("NAV_HOA_DON".equals(activeNavId) && lapHoaDonThanhToanUI != null) {
+            lapHoaDonThanhToanUI.moDanhSachChoThanhToan();
+        }
+    }
+
     private void napCacPageTheoRole() {
         List<NavigationItem> items = authController.layDanhSachNavigationTheoRole(nhanVien.getVaiTro());
 
@@ -718,7 +727,8 @@ public class MainFrame extends JFrame {
                 lapPhieuTiepNhanUI = new LapPhieuTiepNhanUI();
                 pnlContentPanel.add(lapPhieuTiepNhanUI, item.getId());
             } else if ("NAV_HOA_DON".equals(item.getId())) {
-                pnlContentPanel.add(new LapHoaDonThanhToanUI(), item.getId());
+                lapHoaDonThanhToanUI = new LapHoaDonThanhToanUI();
+                pnlContentPanel.add(lapHoaDonThanhToanUI, item.getId());
             } else if ("NAV_DOI_TRA".equals(item.getId())) {
                 pnlContentPanel.add(new TaoPhieuDoiTraUI(), item.getId());
             } else if ("NAV_THONG_KE_TIEP_NHAN".equals(item.getId())) {
@@ -1592,7 +1602,7 @@ public class MainFrame extends JFrame {
             btnAddHoaDon.setFont(f(Font.BOLD, 12));
             btnAddHoaDon.setPreferredSize(new Dimension(125, 34));
             btnAddHoaDon.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-            btnAddHoaDon.addActionListener(e -> moPageTheoNavigation("NAV_HOA_DON"));
+            btnAddHoaDon.addActionListener(e -> MainFrame.this.moHoaDonChoThanhToan());
             pnlQuickActions.add(btnAddHoaDon);
 
             btnDoiTra = new RoundedButton("Đổi trả (F4)", 8, C_WHITE, new Color(0xF1F5F9), C_BORDER);
@@ -1619,7 +1629,7 @@ public class MainFrame extends JFrame {
             getInputMap(JComponent.WHEN_IN_FOCUSED_WINDOW).put(KeyStroke.getKeyStroke("F3"), "actThuTien");
             getActionMap().put("actThuTien", new AbstractAction() {
                 @Override public void actionPerformed(java.awt.event.ActionEvent e) {
-                    moPageTheoNavigation("NAV_HOA_DON");
+                    MainFrame.this.moHoaDonChoThanhToan();
                 }
             });
 
@@ -1657,7 +1667,7 @@ public class MainFrame extends JFrame {
 
             pnlStats.add(taoTheKpiTnv(3, "Chờ thanh toán & giao xe", "Không có xe tồn thu", "Lập hóa đơn thanh toán ↗",
                     new MoneyVectorIcon(C_TEXT_SUBTLE, 22), C_WHITE, C_BORDER, C_TEXT_HEAD, C_TEXT_HEAD, C_TEXT_SUBTLE, C_PRIMARY,
-                    () -> moPageTheoNavigation("NAV_HOA_DON")));
+                    MainFrame.this::moHoaDonChoThanhToan));
 
             add(pnlStats);
             add(Box.createVerticalStrut(18));
@@ -1701,7 +1711,7 @@ public class MainFrame extends JFrame {
             pnlBoxes.add(taoMiniBox("Chờ sửa chữa", lblMiniValChoSua, new Color(0xEA580C), new Color(0xFFEDD5), () -> moLapPhieuTiepNhanVoiLoc(TrangThaiPhieu.CHO_SUA, null)));
             pnlBoxes.add(taoMiniBox("Đang sửa chữa", lblMiniValDangSua, new Color(0x2563EB), new Color(0xDBEAFE), () -> moLapPhieuTiepNhanVoiLoc(TrangThaiPhieu.DANG_SUA, null)));
             pnlBoxes.add(taoMiniBox("Chờ linh kiện", lblMiniValChoLK, new Color(0xD97706), new Color(0xFEF3C7), () -> moLapPhieuTiepNhanVoiLoc(TrangThaiPhieu.CHO_LINH_KIEN, null)));
-            pnlBoxes.add(taoMiniBox("Chờ thu tiền", lblMiniValChoThu, new Color(0x059669), new Color(0xD1FAE5), () -> moLapPhieuTiepNhanVoiLoc(TrangThaiPhieu.HOAN_TAT, null)));
+            pnlBoxes.add(taoMiniBox("Chờ thu tiền", lblMiniValChoThu, new Color(0x059669), new Color(0xD1FAE5), MainFrame.this::moHoaDonChoThanhToan));
             pnlProgressBody.add(pnlBoxes);
             cardProgress.add(pnlProgressBody, BorderLayout.CENTER);
             pnlChartsRow.add(cardProgress);
@@ -1769,7 +1779,7 @@ public class MainFrame extends JFrame {
             lblOpenHoaDon.addMouseListener(new java.awt.event.MouseAdapter() {
                 @Override
                 public void mouseClicked(java.awt.event.MouseEvent e) {
-                    moPageTheoNavigation("NAV_HOA_DON");
+                    MainFrame.this.moHoaDonChoThanhToan();
                 }
             });
             pnlChoGiaoHead.add(lblOpenHoaDon, BorderLayout.EAST);
@@ -1800,7 +1810,7 @@ public class MainFrame extends JFrame {
                 public void mouseClicked(java.awt.event.MouseEvent e) {
                     int row = tableChoGiao.rowAtPoint(e.getPoint());
                     if (row >= 0) {
-                        moPageTheoNavigation("NAV_HOA_DON");
+                        MainFrame.this.moHoaDonChoThanhToan();
                     }
                 }
             });

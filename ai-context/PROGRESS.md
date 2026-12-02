@@ -3,6 +3,7 @@
 > Agent đọc file này đầu mỗi phiên và cập nhật khi xong việc. Giữ ngắn, dưới 60 dòng. Trạng thái dưới đây lấy từ hai bản zip ngày 25/10/2026.
 
 ## Đã xong
+- **Điều hướng thẻ Chờ thu tiền Dashboard TNV (06/11/2026):** Các KPI, thẻ trạng thái và lối tắt Thu tiền mở `NAV_HOA_DON`, chọn tab xe hoàn tất chờ thu tiền, xóa từ khóa cũ và nạp lại danh sách bằng `SwingWorker`.
 - **Đồng bộ giảm giá trên màn thanh toán (06/11/2026):** Nạp phạm vi dịch vụ/linh kiện của khuyến mãi đang hiệu lực vào UI; tính tiền giảm chỉ theo các dòng áp dụng (hoặc toàn hóa đơn nếu chưa chọn mặt hàng), khớp `vw_HoaDon_TongTien` để tổng trước và sau thanh toán không lệch.
 - **In hóa đơn bằng bản xem trước trên màn hình (05/11/2026):** Nút hóa đơn mở dialog xem trước; nút **In hóa đơn** trong dialog hiện thông báo in thành công trên màn hình. Không gửi lệnh máy in hay tạo PDF.
 - **Sửa KPI thống kê tiếp nhận (05/11/2026):** Thay số đếm toàn bộ khách hàng bằng số khách hàng duy nhất có phiếu trong bộ lọc ngày/trạng thái/vai trò; cận ngày kết thúc dùng khoảng nửa mở để bao gồm trọn ngày.
@@ -10,6 +11,7 @@
 - **Sửa lịch sử thanh toán (05/11/2026):** Sau khi lọc hóa đơn, đồng bộ danh sách nền với bảng đang hiển thị để thao tác xem chi tiết mở đúng hóa đơn được chọn.
 - **Sửa lỗi thu tiền và nạp lịch sử hóa đơn (05/11/2026):** `HoaDonDAO` map các quan hệ qua raw setter thay vì kiểm tra trạng thái phiếu chưa nạp; query nạp dữ liệu phiếu/xe/khách hàng, và phiếu HOAN_TAT có hóa đơn CHUA_THANH_TOAN vẫn hiện để thu tiền tiếp.
 - **Cấu hình Gmail quên mật khẩu local:** `GmailSmtpSender` đọc biến môi trường trước, nếu trống sẽ đọc `infra/docker/gmail.local.properties`; tệp mẫu được Git bỏ qua để người dùng tự điền App Password, không lưu bí mật trong mã nguồn.
+- **Sửa chẩn đoán cấu hình Gmail (06/11/2026):** Bộ nạp cấu hình tìm `gmail.local.properties` từ thư mục làm việc và thư mục chạy class/jar; thông báo lỗi gọn, nêu tệp cấu hình và yêu cầu khởi động lại ứng dụng.
 - **Sửa luồng và chẩn đoán gửi OTP (05/11/2026):** Link Quên mật khẩu hỏi tên tài khoản trước khi mở trang OTP; lỗi gửi được phân biệt thành xác thực Gmail, kết nối SMTP và Gmail từ chối nhận thư. Khi gửi lỗi, cho phép thử lại ngay thay vì khóa nhầm 60 giây.
 - **Sửa lỗi không bấm được Đặt lại mật khẩu:** Sau khi gửi OTP, trạng thái busy trước đó đã để nút đặt lại ở disabled; bật lại nút theo trạng thái OTP, giới hạn hàng nút theo bề rộng form và co dialog theo vùng màn hình khi chuyển bước.
 - **Tách xác minh OTP và đặt mật khẩu thành hai trang:** OTP được xác minh thật ở controller (đếm tối đa 5 lần sai) trước khi chuyển sang trang đặt mật khẩu; hai trang dùng card/field/button row cùng bề rộng và hộp thoại tự canh giữa, co theo màn hình.

@@ -31,3 +31,4 @@ desktop.ini
 ai-context/skills/carzone/
 # env
 infra/docker/.env
+infra/docker/gmail.local.properties

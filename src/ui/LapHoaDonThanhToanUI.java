@@ -131,6 +131,14 @@ public class LapHoaDonThanhToanUI extends JPanel {
         caiDatPhimTat();
     }
 
+    /** Chuyển tới danh sách xe hoàn tất đang chờ thu tiền và nạp dữ liệu mới nhất. */
+    public void moDanhSachChoThanhToan() {
+        tabbedPane.setSelectedIndex(0);
+        txtTimKiemChoTT.setText("");
+        xoaKetQuaTab1();
+        taiDuLieuTab1();
+    }
+
     // ─────────────────────────────────────────────────────────────────────────
     // 1. HEADER
     // ─────────────────────────────────────────────────────────────────────────

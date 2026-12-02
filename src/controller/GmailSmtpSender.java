@@ -9,6 +9,7 @@ import java.io.InputStreamReader;
 import java.io.OutputStreamWriter;
 import java.net.InetSocketAddress;
 import java.net.Socket;
+import java.net.URISyntaxException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.charset.StandardCharsets;
@@ -113,14 +114,33 @@ final class GmailSmtpSender {
     }
     private static Properties loadLocalConfig() {
         Properties properties = new Properties();
-        Path path = Path.of("infra", "docker", "gmail.local.properties");
-        if (!Files.isRegularFile(path)) return properties;
+        Path path = findLocalConfig(Path.of(System.getProperty("user.dir", ".")));
+        if (path == null) {
+            try {
+                Path codeLocation = Path.of(GmailSmtpSender.class.getProtectionDomain()
+                        .getCodeSource().getLocation().toURI());
+                path = findLocalConfig(Files.isDirectory(codeLocation) ? codeLocation : codeLocation.getParent());
+            } catch (URISyntaxException e) {
+                System.getLogger(GmailSmtpSender.class.getName()).log(System.Logger.Level.WARNING,
+                        "Unable to locate the local Gmail SMTP configuration.", e);
+            }
+        }
+        if (path == null) return properties;
         try (var reader = Files.newBufferedReader(path, StandardCharsets.UTF_8)) {
             properties.load(reader);
-        } catch (IOException ignored) {
-            // A missing/unreadable local config is reported through isConfigured().
+        } catch (IOException e) {
+            System.getLogger(GmailSmtpSender.class.getName()).log(System.Logger.Level.WARNING,
+                    "Unable to read the local Gmail SMTP configuration.", e);
         }
         return properties;
+    }
+    private static Path findLocalConfig(Path start) {
+        if (start == null) return null;
+        for (Path directory = start.toAbsolutePath().normalize(); directory != null; directory = directory.getParent()) {
+            Path candidate = directory.resolve("infra").resolve("docker").resolve("gmail.local.properties");
+            if (Files.isRegularFile(candidate)) return candidate;
+        }
+        return null;
     }
     private static boolean validAddress(String email) { return email != null && email.matches("(?i)^[a-z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)+$"); }
 }
