@@ -7,9 +7,7 @@ import entity.NhanVien;
 import entity.TaiKhoan;
 import enums.VaiTro;
 import session.UserSession;
-import ui.DangNhapUI;
 
-import javax.swing.*;
 import java.util.List;
 import java.util.LinkedHashMap;
 
@@ -194,43 +192,14 @@ public class AuthController {
     }
 
     /**
-     * Xử lý đăng xuất: xác nhận với người dùng, xóa phiên làm việc và mở lại màn
-     * hình đăng nhập.
-     *
-     * @param currentFrame Cửa sổ chính hiện tại cần đóng
+     * Xử lý đăng xuất ở tầng nghiệp vụ: dừng scheduler sao lưu (nếu có) và hủy phiên làm việc.
      */
-    public void dangXuat(JFrame currentFrame) {
-        int opt = JOptionPane.showConfirmDialog(currentFrame,
-                "Bạn có chắc chắn muốn đăng xuất khỏi hệ thống CarZone?",
-                "Xác nhận đăng xuất",
-                JOptionPane.YES_NO_OPTION,
-                JOptionPane.QUESTION_MESSAGE);
-
-        if (opt == JOptionPane.YES_OPTION) {
-            // Dừng scheduler sao lưu nếu tài khoản vừa đăng xuất là Chủ cửa hàng
-            try {
-                backup.BackupScheduler.getInstance().shutdown();
-            } catch (Throwable ignored) {
-            }
-
-            // Hủy phiên làm việc
-            UserSession.getInstance().huyPhien();
-
-            // Đóng cửa sổ chính
-            if (currentFrame != null) {
-                currentFrame.dispose();
-            }
-
-            // Mở lại màn hình Đăng nhập
-            SwingUtilities.invokeLater(() -> {
-                DangNhapUI loginFrame = new DangNhapUI();
-                loginFrame.setDangNhapListener(nhanVien -> {
-                    // Khi đăng nhập lại thì mở lại MainFrame
-                    app.App.moManHinhChinh(nhanVien);
-                });
-                loginFrame.setVisible(true);
-            });
+    public void dangXuat() {
+        try {
+            backup.BackupScheduler.getInstance().shutdown();
+        } catch (Throwable ignored) {
         }
+        UserSession.getInstance().huyPhien();
     }
 
     /**

@@ -3453,7 +3453,21 @@ public class MainFrame extends JFrame {
     // XỬ LÝ ĐĂNG XUẤT (AuthController & UserSession)
     // ─────────────────────────────────────────────────────────────────────────
     private void xuLyDangXuat() {
-        authController.dangXuat(this);
+        int opt = JOptionPane.showConfirmDialog(this,
+                "Bạn có chắc chắn muốn đăng xuất khỏi hệ thống CarZone?",
+                "Xác nhận đăng xuất",
+                JOptionPane.YES_NO_OPTION,
+                JOptionPane.QUESTION_MESSAGE);
+
+        if (opt == JOptionPane.YES_OPTION) {
+            authController.dangXuat();
+            dispose();
+            SwingUtilities.invokeLater(() -> {
+                DangNhapUI loginFrame = new DangNhapUI();
+                loginFrame.setDangNhapListener(app.App::moManHinhChinh);
+                loginFrame.setVisible(true);
+            });
+        }
     }
 
     // ─────────────────────────────────────────────────────────────────────────

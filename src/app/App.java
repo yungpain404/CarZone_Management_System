@@ -1,5 +1,6 @@
 package app;
 
+import audit.PinVerificationManager;
 import backup.AppShutdownManager;
 import backup.BackupScheduler;
 import com.formdev.flatlaf.FlatLightLaf;
@@ -8,6 +9,7 @@ import enums.VaiTro;
 import ui.DangNhapUI;
 import ui.KhoiDongUI;
 import ui.MainFrame;
+import ui.SwingPinUiHandler;
 
 import javax.swing.*;
 import java.awt.*;
@@ -32,8 +34,9 @@ public class App {
         UIManager.put("TextComponent.arc", 12);
         UIManager.put("defaultFont", new Font("SansSerif", Font.PLAIN, 13));
 
-        // 2. Khởi tạo Shutdown Hook dọn dẹp hệ thống
+        // 2. Khởi tạo Shutdown Hook & đăng ký handler giao diện xác thực PIN
         AppShutdownManager.khoiTaoShutdownHook();
+        PinVerificationManager.setUiHandler(new SwingPinUiHandler());
 
         // 3. Chạy trên Event Dispatch Thread: Mở Splash Screen (KhoiDongUI) trước
         SwingUtilities.invokeLater(() -> {
