@@ -2,7 +2,7 @@ package ui;
 
 import controller.QuanLyTaiKhoanController;
 import controller.PhanQuyenController;
-import dao.QuyenTaiKhoanDAO;
+import dto.CauHinhQuyen;
 import entity.NhanVien;
 import entity.TaiKhoan;
 import enums.CheDoTruyCap;
@@ -290,13 +290,13 @@ public class QuanLyTaiKhoanUI extends JPanel {
 
         private void taiCauHinh() {
             busy = true; setControlsEnabled(false); lblStatus.setText("Đang tải cấu hình tài khoản…");
-            new SwingWorker<QuyenTaiKhoanDAO.CauHinh, Void>() {
-                @Override protected QuyenTaiKhoanDAO.CauHinh doInBackground() {
+            new SwingWorker<CauHinhQuyen, Void>() {
+                @Override protected CauHinhQuyen doInBackground() {
                     return phanQuyenController.layCauHinh(employee.getMaNV());
                 }
                 @Override protected void done() {
                     try {
-                        QuyenTaiKhoanDAO.CauHinh config = get();
+                        CauHinhQuyen config = get();
                         CheDoTruyCap mode = config == null ? CheDoTruyCap.THEO_VAI_TRO : config.cheDo();
                         cboMode.setSelectedItem(mode);
                         Set<String> functions = config == null

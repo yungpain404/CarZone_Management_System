@@ -1,12 +1,12 @@
 package controller;
 
 import dao.ThongKeTiepNhanDAO;
-import dao.ThongKeTiepNhanDAO.DoiTraRow;
-import dao.ThongKeTiepNhanDAO.SoSanhNamData;
-import dao.ThongKeTiepNhanDAO.SoSanhThangData;
-import dao.ThongKeTiepNhanDAO.ThongKeData;
-import dao.ThongKeTiepNhanDAO.ThongKeDoiTraData;
-import dao.ThongKeTiepNhanDAO.TinhHinhXuLyData;
+import dto.DoiTraRow;
+import dto.SoSanhNamData;
+import dto.SoSanhThangData;
+import dto.ThongKeData;
+import dto.ThongKeDoiTraData;
+import dto.TinhHinhXuLyData;
 import enums.VaiTro;
 import session.UserSession;
 

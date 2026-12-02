@@ -4,8 +4,8 @@ import com.toedter.calendar.JDateChooser;
 import com.toedter.calendar.JTextFieldDateEditor;
 import controller.PhieuTiepNhanSuaChuaController;
 import controller.PhieuYeuCauNhapLinhKienController;
-import dao.PhieuTiepNhanSuaChuaDAO.PhieuSuaChuaItem;
-import dao.PhieuTiepNhanSuaChuaDAO.ThongKeKTVData;
+import dto.PhieuSuaChuaItem;
+import dto.ThongKeKTVData;
 import enums.TrangThaiYeuCau;
 
 import javax.swing.*;

@@ -1,7 +1,9 @@
 package ui;
 
 import controller.TraCuuController;
-import dao.TraCuuDAO;
+import dto.KhachHangResult;
+import dto.LichSuResult;
+import dto.LichSuTiepNhanResult;
 import entity.DichVu;
 import entity.LinhKien;
 import enums.VaiTro;
@@ -500,7 +502,7 @@ public class TraCuuUI extends JPanel {
     // ─────────────────────────────────────────────────────────────────────────
     // 3. TAB KHÁCH HÀNG (CCH, TNV)
     // ─────────────────────────────────────────────────────────────────────────
-    private final class CustomerPanel extends SearchPanel<TraCuuDAO.KhachHangResult> {
+    private final class CustomerPanel extends SearchPanel<KhachHangResult> {
         CustomerPanel() {
             super("Mã khách hàng", "Họ tên", "Số điện thoại", "CCCD", "Số xe", "Số phiếu");
         }
@@ -510,12 +512,12 @@ public class TraCuuUI extends JPanel {
         }
 
         @Override
-        List<TraCuuDAO.KhachHangResult> searchRows(String text) {
+        List<KhachHangResult> searchRows(String text) {
             return controller.timKhachHang(text);
         }
 
         @Override
-        void fillRows(List<TraCuuDAO.KhachHangResult> values) {
+        void fillRows(List<KhachHangResult> values) {
             model.setRowCount(0);
             for (var kh : values) {
                 model.addRow(new Object[] {
@@ -585,7 +587,7 @@ public class TraCuuUI extends JPanel {
     // ─────────────────────────────────────────────────────────────────────────
     // 4. TAB LỊCH SỬ SỬA CHỮA (CCH, KTV)
     // ─────────────────────────────────────────────────────────────────────────
-    private final class HistoryPanel extends SearchPanel<TraCuuDAO.LichSuResult> {
+    private final class HistoryPanel extends SearchPanel<LichSuResult> {
         HistoryPanel() {
             super("Mã phiếu", "Ngày tiếp nhận", "Biển số xe", "Khách hàng", "Số điện thoại", "Trạng thái", "Tổng tiền");
         }
@@ -601,12 +603,12 @@ public class TraCuuUI extends JPanel {
         }
 
         @Override
-        List<TraCuuDAO.LichSuResult> searchRows(String text) {
+        List<LichSuResult> searchRows(String text) {
             return controller.timLichSu(text);
         }
 
         @Override
-        void fillRows(List<TraCuuDAO.LichSuResult> values) {
+        void fillRows(List<LichSuResult> values) {
             model.setRowCount(0);
             for (var p : values) {
                 model.addRow(new Object[] {
@@ -688,7 +690,7 @@ public class TraCuuUI extends JPanel {
     // ─────────────────────────────────────────────────────────────────────────
     // 5. TAB LỊCH SỬ TIẾP NHẬN (CCH, TNV)
     // ─────────────────────────────────────────────────────────────────────────
-    private final class ReceptionHistoryPanel extends SearchPanel<TraCuuDAO.LichSuTiepNhanResult> {
+    private final class ReceptionHistoryPanel extends SearchPanel<LichSuTiepNhanResult> {
         ReceptionHistoryPanel() {
             super("Mã phiếu", "Ngày tiếp nhận", "Biển số xe", "Xe", "Khách hàng", "Số điện thoại", "Tiếp nhận viên",
                     "Trạng thái");
@@ -699,12 +701,12 @@ public class TraCuuUI extends JPanel {
         }
 
         @Override
-        List<TraCuuDAO.LichSuTiepNhanResult> searchRows(String text) {
+        List<LichSuTiepNhanResult> searchRows(String text) {
             return controller.timLichSuTiepNhan(text);
         }
 
         @Override
-        void fillRows(List<TraCuuDAO.LichSuTiepNhanResult> values) {
+        void fillRows(List<LichSuTiepNhanResult> values) {
             model.setRowCount(0);
             for (var r : values) {
                 model.addRow(new Object[] {

@@ -3,7 +3,7 @@ package ui;
 import com.toedter.calendar.JDateChooser;
 import com.toedter.calendar.JTextFieldDateEditor;
 import controller.PhieuTiepNhanSuaChuaController;
-import dao.PhieuTiepNhanSuaChuaDAO.PhieuSuaChuaItem;
+import dto.PhieuSuaChuaItem;
 
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;

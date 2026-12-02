@@ -1,9 +1,9 @@
 package ui;
 
 import controller.PhieuTiepNhanSuaChuaController;
-import dao.PhieuTiepNhanSuaChuaDAO.ChiTietDichVuItem;
-import dao.PhieuTiepNhanSuaChuaDAO.ChiTietLinhKienItem;
-import dao.PhieuTiepNhanSuaChuaDAO.PhieuSuaChuaItem;
+import dto.ChiTietDichVuItem;
+import dto.ChiTietLinhKienItem;
+import dto.PhieuSuaChuaItem;
 import entity.DichVu;
 import entity.LinhKien;
 

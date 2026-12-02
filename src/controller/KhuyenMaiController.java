@@ -3,6 +3,7 @@ package controller;
 import dao.DichVuDAO;
 import dao.KhuyenMaiDAO;
 import dao.LinhKienDAO;
+import dto.KhuyenMaiTongQuan;
 import entity.DichVu;
 import entity.KhuyenMai;
 import entity.LinhKien;
@@ -28,7 +29,7 @@ public class KhuyenMaiController {
         this.linhKienDao = linhKienDao;
     }
 
-    public List<KhuyenMaiDAO.KhuyenMaiTongQuan> timKiem(String tuKhoa, Date tuNgay, Date denNgay) {
+    public List<KhuyenMaiTongQuan> timKiem(String tuKhoa, Date tuNgay, Date denNgay) {
         yeuCauChuCuaHang();
         if (tuNgay == null || denNgay == null || denNgay.before(tuNgay)) {
             throw new IllegalArgumentException("Khoảng ngày tìm kiếm không hợp lệ.");

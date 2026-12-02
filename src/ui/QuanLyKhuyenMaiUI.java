@@ -3,7 +3,7 @@ package ui;
 import com.toedter.calendar.JDateChooser;
 import com.toedter.calendar.JTextFieldDateEditor;
 import controller.KhuyenMaiController;
-import dao.KhuyenMaiDAO;
+import dto.KhuyenMaiTongQuan;
 import entity.DichVu;
 import entity.KhuyenMai;
 import entity.LinhKien;
@@ -60,7 +60,7 @@ public class QuanLyKhuyenMaiUI extends JPanel {
         @Override public boolean isCellEditable(int row, int column) { return false; }
     };
     private final JTable table = new JTable(model);
-    private List<KhuyenMaiDAO.KhuyenMaiTongQuan> results = new ArrayList<>();
+    private List<KhuyenMaiTongQuan> results = new ArrayList<>();
     private KhuyenMai selectedDetails;
     private boolean searched;
     private boolean busy;
@@ -228,8 +228,8 @@ public class QuanLyKhuyenMaiUI extends JPanel {
         }
         setBusy(true);
         clearError();
-        new SwingWorker<List<KhuyenMaiDAO.KhuyenMaiTongQuan>, Void>() {
-            @Override protected List<KhuyenMaiDAO.KhuyenMaiTongQuan> doInBackground() { return controller.timKiem(keyword, from, through); }
+        new SwingWorker<List<KhuyenMaiTongQuan>, Void>() {
+            @Override protected List<KhuyenMaiTongQuan> doInBackground() { return controller.timKiem(keyword, from, through); }
             @Override protected void done() {
                 try {
                     results = get();
@@ -300,7 +300,7 @@ public class QuanLyKhuyenMaiUI extends JPanel {
         pnlResults.add(card, BorderLayout.CENTER);
         Date today = normalizedDate(new Date());
         DecimalFormat percent = new DecimalFormat("0.##");
-        for (KhuyenMaiDAO.KhuyenMaiTongQuan summary : results) {
+        for (KhuyenMaiTongQuan summary : results) {
             KhuyenMai item = summary.khuyenMai();
             String validity = today.before(normalizedDate(item.getNgayBatDau())) ? "Chưa bắt đầu"
                     : today.after(normalizedDate(item.getNgayKetThuc())) ? "Đã kết thúc" : "Đang hiệu lực";
@@ -398,7 +398,7 @@ public class QuanLyKhuyenMaiUI extends JPanel {
     private void openEdit() {
         if (selectedDetails == null) return;
         boolean used = results.stream().filter(r -> r.khuyenMai().getMaKM().equals(selectedDetails.getMaKM()))
-                .findFirst().map(KhuyenMaiDAO.KhuyenMaiTongQuan::daApDungHoaDon).orElse(false);
+                .findFirst().map(KhuyenMaiTongQuan::daApDungHoaDon).orElse(false);
         openForm(selectedDetails, used);
     }
 

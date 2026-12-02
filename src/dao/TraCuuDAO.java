@@ -1,29 +1,21 @@
 package dao;
 
 import connectDB.DbUtil;
+import dto.HangMucResult;
+import dto.KhachHangResult;
+import dto.LichSuResult;
+import dto.LichSuTiepNhanResult;
+import dto.XeResult;
 
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
-import java.sql.Timestamp;
 import java.util.ArrayList;
 import java.util.List;
 
 /** Truy vấn chỉ đọc cho tra cứu khách hàng và lịch sử sửa chữa của Chủ cửa hàng. */
 public class TraCuuDAO {
-    public record KhachHangResult(String maKH, String hoTen, String soDienThoai, String cccd,
-                                  String ghiChu, boolean thanhVienThanThiet, double diemTichLuy,
-                                  int soXe, int soPhieu) { }
-    public record XeResult(String bienSo, String hangXe, String model, String mauSac, Integer namSanXuat, int soKm) { }
-    public record LichSuResult(String maPhieu, Timestamp ngayTiepNhan, String bienSo, String xe,
-                               String maKH, String tenKhachHang, String soDienThoai, String yeuCau,
-                               String trangThai, String tiepNhanVien, String kyThuatVien,
-                               double tienDichVu, double tienLinhKien, double tongTien) { }
-    public record LichSuTiepNhanResult(String maPhieu, Timestamp ngayTiepNhan, String bienSo, String xe,
-                                       String maKH, String tenKhachHang, String soDienThoai, String yeuCau,
-                                       String trangThai, String tiepNhanVien) { }
-    public record HangMucResult(String loai, String ma, String ten, int soLuong, double donGia, double thanhTien) { }
 
     /** Tìm hồ sơ khách theo mã, tên, điện thoại hoặc CCCD; không gọi với từ khóa rỗng. */
     public List<KhachHangResult> timKhachHang(String tuKhoa) {

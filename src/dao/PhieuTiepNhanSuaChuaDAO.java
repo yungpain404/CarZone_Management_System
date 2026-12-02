@@ -1,6 +1,10 @@
 package dao;
 
 import connectDB.DbUtil;
+import dto.ChiTietDichVuItem;
+import dto.ChiTietLinhKienItem;
+import dto.PhieuSuaChuaItem;
+import dto.ThongKeKTVData;
 import entity.*;
 import enums.*;
 
@@ -179,56 +183,6 @@ public class PhieuTiepNhanSuaChuaDAO {
         if (status != null) p.setTrangThaiRaw(TrangThaiPhieu.valueOf(status));
         return p;
     }
-
-    public record PhieuSuaChuaItem(
-            String maPhieu,
-            String bienSoXe,
-            String hangModel,
-            String maKH,
-            String tenKhachHang,
-            String soDienThoai,
-            Timestamp ngayTiepNhan,
-            String yeuCauBanDau,
-            String trangThai,
-            String maNVKyThuat,
-            String tenKyThuatVien,
-            String maNVTiepNhan,
-            String tenTiepNhanVien,
-            double tongTienDichVu,
-            double tongTienLinhKien,
-            double tongTien,
-            Timestamp ngayHoanTat
-    ) {}
-
-    public record ChiTietDichVuItem(
-            String maPhieu,
-            String maDV,
-            String tenDV,
-            int soLuong,
-            double donGiaThucHien,
-            double thanhTien,
-            String ghiChu
-    ) {}
-
-    public record ChiTietLinhKienItem(
-            String maPhieu,
-            String maLK,
-            String tenLK,
-            String donViTinh,
-            int soLuong,
-            double donGiaXuat,
-            double thanhTien,
-            String ghiChu
-    ) {}
-
-    public record ThongKeKTVData(
-            int tongPhieu,
-            int phieuHoanTat,
-            int phieuDangSua,
-            int phieuChoLinhKien,
-            int tongHangMuc,
-            double tongDoanhSo
-    ) {}
 
     /**
      * Tìm kiếm danh sách phiếu sửa chữa phân công cho Kỹ thuật viên (hoặc phiếu chờ nhận).

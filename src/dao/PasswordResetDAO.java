@@ -1,6 +1,7 @@
 package dao;
 
 import connectDB.DbUtil;
+import dto.RecoveryTarget;
 
 import java.sql.Connection;
 import java.sql.PreparedStatement;
@@ -9,7 +10,6 @@ import java.sql.SQLException;
 
 /** JDBC access for password recovery by employee code and the employee's Gmail address. */
 public class PasswordResetDAO {
-    public record RecoveryTarget(String maNV, String email) {}
 
     /** Resolves the active account and its saved recovery email using the employee code. */
     public RecoveryTarget timDichDenTheoMaNV(String maNV) {

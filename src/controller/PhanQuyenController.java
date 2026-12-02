@@ -1,6 +1,7 @@
 package controller;
 
 import dao.QuyenTaiKhoanDAO;
+import dto.CauHinhQuyen;
 import enums.CheDoTruyCap;
 import enums.VaiTro;
 import session.UserSession;
@@ -33,7 +34,7 @@ public class PhanQuyenController {
         return CHUC_NANG;
     }
 
-    public QuyenTaiKhoanDAO.CauHinh layCauHinh(String maNV) {
+    public CauHinhQuyen layCauHinh(String maNV) {
         yeuCauChuCuaHang();
         return dao.layCauHinh(maNV);
     }

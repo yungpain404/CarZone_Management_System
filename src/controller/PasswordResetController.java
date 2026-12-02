@@ -1,6 +1,7 @@
 package controller;
 
 import dao.PasswordResetDAO;
+import dto.RecoveryTarget;
 import entity.TaiKhoan;
 
 import java.nio.charset.StandardCharsets;
@@ -32,7 +33,7 @@ public final class PasswordResetController {
     public synchronized SendOutcome guiMaXacThuc(String tenDangNhapInput) {
         String tenDangNhap = chuanHoaTenDangNhap(tenDangNhapInput);
         if (tenDangNhap == null) return new SendOutcome(SendResult.INVALID_USERNAME, null, false);
-        PasswordResetDAO.RecoveryTarget target = dao.timDichDenTheoMaNV(tenDangNhap);
+        RecoveryTarget target = dao.timDichDenTheoMaNV(tenDangNhap);
         if (target == null) return new SendOutcome(SendResult.FAILED, null, false);
         String email = target.email();
         String masked = cheEmail(email);
@@ -71,7 +72,7 @@ public final class PasswordResetController {
     public synchronized ResetResult xacThucMa(String tenDangNhapInput, String codeInput) {
         String tenDangNhap = chuanHoaTenDangNhap(tenDangNhapInput);
         if (tenDangNhap == null || codeInput == null || !codeInput.matches("\\d{6}")) return ResetResult.INVALID_CODE;
-        PasswordResetDAO.RecoveryTarget target = dao.timDichDenTheoMaNV(tenDangNhap);
+        RecoveryTarget target = dao.timDichDenTheoMaNV(tenDangNhap);
         if (target == null) return ResetResult.FAILED;
         synchronized (CODE_LOCK) {
             PendingCode pending=CODES.get(target.maNV());
@@ -95,7 +96,7 @@ public final class PasswordResetController {
         if (!newPassword.equals(confirmPassword)) throw new IllegalArgumentException("Mật khẩu xác nhận không khớp.");
         TaiKhoan validated = new TaiKhoan();
         validated.setMatKhau(newPassword);
-        PasswordResetDAO.RecoveryTarget target = dao.timDichDenTheoMaNV(tenDangNhap);
+        RecoveryTarget target = dao.timDichDenTheoMaNV(tenDangNhap);
         if (target == null) return ResetResult.FAILED;
         synchronized (CODE_LOCK) {
             PendingCode pending=CODES.get(target.maNV());

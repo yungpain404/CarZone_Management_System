@@ -1,14 +1,14 @@
 package ui;
 
 import controller.ThongKeTiepNhanController;
-import dao.ThongKeTiepNhanDAO.DoiTraRow;
-import dao.ThongKeTiepNhanDAO.PhieuRow;
-import dao.ThongKeTiepNhanDAO.PhieuTonDongRow;
-import dao.ThongKeTiepNhanDAO.SoSanhNamData;
-import dao.ThongKeTiepNhanDAO.SoSanhThangData;
-import dao.ThongKeTiepNhanDAO.ThongKeData;
-import dao.ThongKeTiepNhanDAO.ThongKeDoiTraData;
-import dao.ThongKeTiepNhanDAO.TinhHinhXuLyData;
+import dto.DoiTraRow;
+import dto.PhieuRow;
+import dto.PhieuTonDongRow;
+import dto.SoSanhNamData;
+import dto.SoSanhThangData;
+import dto.ThongKeData;
+import dto.ThongKeDoiTraData;
+import dto.TinhHinhXuLyData;
 
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;

@@ -3,6 +3,7 @@ package controller;
 import connectDB.DbUtil;
 import dao.TaiKhoanDAO;
 import dao.QuyenTaiKhoanDAO;
+import dto.CauHinhQuyen;
 import entity.NhanVien;
 import entity.TaiKhoan;
 import enums.VaiTro;
@@ -149,7 +150,7 @@ public class AuthController {
         UserSession.getInstance().batDauPhien(taiKhoan, nhanVien);
         if (nhanVien.getVaiTro() != VaiTro.CHU_CUA_HANG) {
             try {
-                QuyenTaiKhoanDAO.CauHinh cauHinh = quyenTaiKhoanDAO.layCauHinh(nhanVien.getMaNV());
+                CauHinhQuyen cauHinh = quyenTaiKhoanDAO.layCauHinh(nhanVien.getMaNV());
                 if (cauHinh != null)
                     UserSession.getInstance().datCauHinhTruyCap(cauHinh.cheDo(), cauHinh.maChucNang());
             } catch (RuntimeException e) {

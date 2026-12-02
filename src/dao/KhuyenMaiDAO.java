@@ -1,6 +1,7 @@
 package dao;
 
 import connectDB.DbUtil;
+import dto.KhuyenMaiTongQuan;
 import entity.DichVu;
 import entity.KhuyenMai;
 import entity.LinhKien;
@@ -20,15 +21,6 @@ import java.util.LinkedHashSet;
 
 /** JDBC DAO quản lý khuyến mãi và các danh sách mặt hàng được áp dụng. */
 public class KhuyenMaiDAO {
-
-    /** Tóm tắt một chương trình để hiển thị bảng; cờ đã dùng cho biết có hóa đơn tham chiếu. */
-    public record KhuyenMaiTongQuan(KhuyenMai khuyenMai, int soDichVu, int soLinhKien, boolean daApDungHoaDon) {
-        public String phamVi() {
-            if (soDichVu == 0 && soLinhKien == 0) return "Tất cả";
-            if (soDichVu > 0 && soLinhKien > 0) return "Dịch vụ, linh kiện";
-            return soDichVu > 0 ? "Dịch vụ" : "Linh kiện";
-        }
-    }
 
     /** Tìm theo mã/tên và khoảng ngày; chương trình phải giao với khoảng thời gian được chọn. */
     public List<KhuyenMaiTongQuan> timKiem(String tuKhoa, java.util.Date tuNgay, java.util.Date denNgay) {

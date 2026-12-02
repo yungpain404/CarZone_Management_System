@@ -2494,7 +2494,7 @@ public class MainFrame extends JFrame {
         tblRecent.setSelectionForeground(C_PRIMARY);
         tblRecent.getTableHeader().setFont(f(Font.BOLD, 12));
         tblRecent.getTableHeader().setForeground(F_LABEL);
-        final java.util.List<dao.PhieuTiepNhanSuaChuaDAO.PhieuSuaChuaItem> recentPhieuList = new java.util.ArrayList<>();
+        final java.util.List<dto.PhieuSuaChuaItem> recentPhieuList = new java.util.ArrayList<>();
         tblRecent.getTableHeader().setBackground(new Color(0xF8FAFC));
         tblRecent.getTableHeader().setPreferredSize(new Dimension(0, 36));
         // Renderer trạng thái badge
@@ -2525,7 +2525,7 @@ public class MainFrame extends JFrame {
                         "Thông báo", JOptionPane.WARNING_MESSAGE);
                 return;
             }
-            dao.PhieuTiepNhanSuaChuaDAO.PhieuSuaChuaItem p = recentPhieuList.get(row);
+            dto.PhieuSuaChuaItem p = recentPhieuList.get(row);
             hienThiDialogChiTietPhieu(p);
         });
 
@@ -2547,16 +2547,16 @@ public class MainFrame extends JFrame {
         controller.PhieuTiepNhanSuaChuaController ktvController = new controller.PhieuTiepNhanSuaChuaController();
         controller.PhieuYeuCauNhapLinhKienController ycCtrl = new controller.PhieuYeuCauNhapLinhKienController();
 
-        new SwingWorker<dao.PhieuTiepNhanSuaChuaDAO.ThongKeKTVData, Void>() {
+        new SwingWorker<dto.ThongKeKTVData, Void>() {
             @Override
-            protected dao.PhieuTiepNhanSuaChuaDAO.ThongKeKTVData doInBackground() {
+            protected dto.ThongKeKTVData doInBackground() {
                 return ktvController.layThongKeKTV(null, null);
             }
 
             @Override
             protected void done() {
                 try {
-                    dao.PhieuTiepNhanSuaChuaDAO.ThongKeKTVData d = get();
+                    dto.ThongKeKTVData d = get();
                     int tong = d.tongPhieu(), hoanTat = d.phieuHoanTat(), dangSua = d.phieuDangSua(),
                             choLK = d.phieuChoLinhKien();
                     int choSua = Math.max(0, tong - hoanTat - dangSua - choLK);
@@ -2597,22 +2597,22 @@ public class MainFrame extends JFrame {
             }
         }.execute();
 
-        new SwingWorker<java.util.List<dao.PhieuTiepNhanSuaChuaDAO.PhieuSuaChuaItem>, Void>() {
+        new SwingWorker<java.util.List<dto.PhieuSuaChuaItem>, Void>() {
             @Override
-            protected java.util.List<dao.PhieuTiepNhanSuaChuaDAO.PhieuSuaChuaItem> doInBackground() {
+            protected java.util.List<dto.PhieuSuaChuaItem> doInBackground() {
                 return ktvController.timPhieuKTV(null, null, null, null);
             }
 
             @Override
             protected void done() {
                 try {
-                    java.util.List<dao.PhieuTiepNhanSuaChuaDAO.PhieuSuaChuaItem> list = get();
+                    java.util.List<dto.PhieuSuaChuaItem> list = get();
                     recentPhieuList.clear();
                     recentPhieuList.addAll(list);
                     modelRecent.setRowCount(0);
                     int limit = Math.min(list.size(), 5);
                     for (int i = 0; i < limit; i++) {
-                        dao.PhieuTiepNhanSuaChuaDAO.PhieuSuaChuaItem p = list.get(i);
+                        dto.PhieuSuaChuaItem p = list.get(i);
                         String trangThai = switch (p.trangThai() == null ? "" : p.trangThai()) {
                             case "CHO_SUA" -> "Chờ sửa";
                             case "DANG_SUA" -> "Đang sửa";
@@ -2665,9 +2665,9 @@ public class MainFrame extends JFrame {
                 donutAngles, donutRef));
 
         // Load số liệu 7 ngày gần nhất cho 2 biểu đồ
-        new SwingWorker<dao.PhieuTiepNhanSuaChuaDAO.ThongKeKTVData, Void>() {
+        new SwingWorker<dto.ThongKeKTVData, Void>() {
             @Override
-            protected dao.PhieuTiepNhanSuaChuaDAO.ThongKeKTVData doInBackground() {
+            protected dto.ThongKeKTVData doInBackground() {
                 java.util.Calendar cal = java.util.Calendar.getInstance();
                 java.util.Date den = cal.getTime();
                 cal.add(java.util.Calendar.DAY_OF_MONTH, -7);
@@ -2678,7 +2678,7 @@ public class MainFrame extends JFrame {
             @Override
             protected void done() {
                 try {
-                    dao.PhieuTiepNhanSuaChuaDAO.ThongKeKTVData d = get();
+                    dto.ThongKeKTVData d = get();
                     int tong = d.tongPhieu(), hoanTat = d.phieuHoanTat(), dangSua = d.phieuDangSua(),
                             choLK = d.phieuChoLinhKien();
                     int choSua = Math.max(0, tong - hoanTat - dangSua - choLK);
@@ -2745,7 +2745,7 @@ public class MainFrame extends JFrame {
         return main;
     }
 
-    private void hienThiDialogChiTietPhieu(dao.PhieuTiepNhanSuaChuaDAO.PhieuSuaChuaItem p) {
+    private void hienThiDialogChiTietPhieu(dto.PhieuSuaChuaItem p) {
         if (p == null)
             return;
         JDialog dlg = new JDialog(this, "Chi tiết phiếu sửa chữa — " + p.maPhieu(), true);

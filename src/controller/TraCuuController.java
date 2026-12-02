@@ -3,6 +3,11 @@ package controller;
 import dao.DichVuDAO;
 import dao.LinhKienDAO;
 import dao.TraCuuDAO;
+import dto.HangMucResult;
+import dto.KhachHangResult;
+import dto.LichSuResult;
+import dto.LichSuTiepNhanResult;
+import dto.XeResult;
 import entity.DichVu;
 import entity.LinhKien;
 import enums.VaiTro;
@@ -58,33 +63,33 @@ public class TraCuuController {
     }
 
     /** Tra cứu khách hàng: CHU_CUA_HANG và TIEP_NHAN_VIEN (KY_THUAT_VIEN không được truy cập). */
-    public List<TraCuuDAO.KhachHangResult> timKhachHang(String tuKhoa) {
+    public List<KhachHangResult> timKhachHang(String tuKhoa) {
         kiemTraQuyenKhachHang();
         yeuCauTuKhoa(tuKhoa);
         return traCuuDao.timKhachHang(tuKhoa.trim());
     }
 
     /** Đọc xe của khách hàng: CHU_CUA_HANG và TIEP_NHAN_VIEN. */
-    public List<TraCuuDAO.XeResult> layXeKhachHang(String maKH) {
+    public List<XeResult> layXeKhachHang(String maKH) {
         kiemTraQuyenKhachHang();
         return traCuuDao.layXeKhachHang(maKH);
     }
 
     /** Tra cứu lịch sử sửa chữa: CHU_CUA_HANG và KY_THUAT_VIEN (TIEP_NHAN_VIEN không được truy cập). */
-    public List<TraCuuDAO.LichSuResult> timLichSu(String tuKhoa) {
+    public List<LichSuResult> timLichSu(String tuKhoa) {
         kiemTraQuyenLichSuSuaChua();
         yeuCauTuKhoa(tuKhoa);
         return traCuuDao.timLichSu(tuKhoa.trim());
     }
 
     /** Đọc hạng mục phiếu sửa chữa: CHU_CUA_HANG và KY_THUAT_VIEN. */
-    public List<TraCuuDAO.HangMucResult> layHangMucPhieu(String maPhieu) {
+    public List<HangMucResult> layHangMucPhieu(String maPhieu) {
         kiemTraQuyenLichSuSuaChua();
         return traCuuDao.layHangMucPhieu(maPhieu);
     }
 
     /** Tra cứu lịch sử tiếp nhận: CHU_CUA_HANG và TIEP_NHAN_VIEN (KY_THUAT_VIEN không được truy cập). */
-    public List<TraCuuDAO.LichSuTiepNhanResult> timLichSuTiepNhan(String tuKhoa) {
+    public List<LichSuTiepNhanResult> timLichSuTiepNhan(String tuKhoa) {
         kiemTraQuyenLichSuTiepNhan();
         yeuCauTuKhoa(tuKhoa);
         String maNVTiepNhan = UserSession.getInstance().getVaiTro() == VaiTro.TIEP_NHAN_VIEN

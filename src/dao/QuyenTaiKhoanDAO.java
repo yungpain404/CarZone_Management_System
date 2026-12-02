@@ -1,6 +1,7 @@
 package dao;
 
 import connectDB.DbUtil;
+import dto.CauHinhQuyen;
 import enums.CheDoTruyCap;
 
 import java.sql.Connection;
@@ -12,7 +13,7 @@ import java.util.Set;
 
 /** Lưu cấu hình truy cập màn hình riêng theo tài khoản nhân viên. */
 public class QuyenTaiKhoanDAO {
-    public CauHinh layCauHinh(String maNV) {
+    public CauHinhQuyen layCauHinh(String maNV) {
         String sql = "SELECT cheDoTruyCap FROM CauHinhQuyenTaiKhoan WHERE maNV = ?";
         try (Connection con = DbUtil.getConnection(); PreparedStatement ps = con.prepareStatement(sql)) {
             ps.setString(1, maNV);
@@ -31,7 +32,7 @@ public class QuyenTaiKhoanDAO {
                     }
                 }
             }
-            return new CauHinh(mode, Set.copyOf(functions));
+            return new CauHinhQuyen(mode, Set.copyOf(functions));
         } catch (SQLException e) {
             throw new RuntimeException("Không thể tải quyền riêng của tài khoản: " + e.getMessage(), e);
         }
@@ -98,6 +99,4 @@ public class QuyenTaiKhoanDAO {
             throw new RuntimeException("Không thể lưu quyền riêng của tài khoản: " + e.getMessage(), e);
         }
     }
-
-    public record CauHinh(CheDoTruyCap cheDo, Set<String> maChucNang) { }
 }
