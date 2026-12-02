@@ -2,7 +2,7 @@ package ui;
 
 import com.toedter.calendar.JDateChooser;
 import com.toedter.calendar.JTextFieldDateEditor;
-import controller.PhieuTiepNhanSuaChuaController;
+import business.PhieuTiepNhanSuaChuaBusiness;
 import dto.PhieuSuaChuaItem;
 
 import javax.swing.*;
@@ -37,7 +37,7 @@ public class PhieuPhanCongUI extends JPanel {
     private static final SimpleDateFormat DATE_FORMAT = new SimpleDateFormat("dd/MM/yyyy");
     private static final SimpleDateFormat DATE_TIME = new SimpleDateFormat("dd/MM/yyyy HH:mm");
 
-    private final PhieuTiepNhanSuaChuaController controller = new PhieuTiepNhanSuaChuaController();
+    private final PhieuTiepNhanSuaChuaBusiness controller = new PhieuTiepNhanSuaChuaBusiness();
     private final Consumer<String> onMoCapNhat;
 
     // Filters

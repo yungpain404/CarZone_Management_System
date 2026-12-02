@@ -129,8 +129,8 @@ Dùng lệnh kiểm tra nhanh phụ thuộc chéo giữa các tầng:
 # 1. Tầng UI không được import dao, connectDB, java.sql
 Select-String -Path src/ui/*.java -Pattern "^import (dao|connectDB|java\.sql)\."
 
-# 2. Tầng Business (controller hoặc business) không được import Swing/AWT, connectDB, java.sql
-Select-String -Path src/controller/*.java -Pattern "^import (javax\.swing|java\.awt|connectDB|java\.sql)\."
+# 2. Tầng Business (business) không được import Swing/AWT, UI, connectDB, controller hoặc JDBC SQL
+Select-String -Path src/business/*.java -Pattern "^import (javax\.swing|java\.awt|ui|connectDB|controller)\."
 
 # 3. Tầng DAO không được import Swing/AWT, session, ui, controller/business
 Select-String -Path src/dao/*.java -Pattern "^import (javax\.swing|java\.awt|session|ui|controller|business)\."

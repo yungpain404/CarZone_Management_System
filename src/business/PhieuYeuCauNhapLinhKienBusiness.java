@@ -1,4 +1,4 @@
-package controller;
+package business;
 
 import dao.LinhKienDAO;
 import dao.PhieuYeuCauNhapLinhKienDAO;
@@ -13,13 +13,13 @@ import java.util.Date;
 import java.util.List;
 
 /** Điều phối tra cứu và xử lý yêu cầu nhập linh kiện của Chủ cửa hàng. */
-public class PhieuYeuCauNhapLinhKienController {
+public class PhieuYeuCauNhapLinhKienBusiness {
     private final PhieuYeuCauNhapLinhKienDAO dao;
     private final LinhKienDAO linhKienDao;
 
-    public PhieuYeuCauNhapLinhKienController() { this(new PhieuYeuCauNhapLinhKienDAO(), new LinhKienDAO()); }
-    public PhieuYeuCauNhapLinhKienController(PhieuYeuCauNhapLinhKienDAO dao) { this(dao, new LinhKienDAO()); }
-    public PhieuYeuCauNhapLinhKienController(PhieuYeuCauNhapLinhKienDAO dao, LinhKienDAO linhKienDao) {
+    public PhieuYeuCauNhapLinhKienBusiness() { this(new PhieuYeuCauNhapLinhKienDAO(), new LinhKienDAO()); }
+    public PhieuYeuCauNhapLinhKienBusiness(PhieuYeuCauNhapLinhKienDAO dao) { this(dao, new LinhKienDAO()); }
+    public PhieuYeuCauNhapLinhKienBusiness(PhieuYeuCauNhapLinhKienDAO dao, LinhKienDAO linhKienDao) {
         this.dao = dao;
         this.linhKienDao = linhKienDao;
     }

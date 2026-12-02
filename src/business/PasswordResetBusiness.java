@@ -1,4 +1,4 @@
-package controller;
+package business;
 
 import dao.PasswordResetDAO;
 import dto.RecoveryTarget;
@@ -12,7 +12,7 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 /** Coordinates one-time email codes and password recovery. Codes remain in process memory. */
-public final class PasswordResetController {
+public final class PasswordResetBusiness {
     private static final int MAX_CODE_ATTEMPTS = 5;
     public enum SendResult { SENT, INVALID_USERNAME, MISSING_EMAIL, TOO_SOON, UNAVAILABLE, AUTHENTICATION_FAILED, CONNECTION_FAILED, DELIVERY_FAILED, FAILED }
     public enum ResetResult { VALIDATED, SUCCESS, INVALID_CODE, EXPIRED, LOCKED, FAILED }

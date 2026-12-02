@@ -1,7 +1,7 @@
 package ui;
 
-import controller.AuthController;
-import controller.AuthController.NavigationItem;
+import business.AuthBusiness;
+import business.AuthBusiness.NavigationItem;
 import entity.NhanVien;
 import enums.VaiTro;
 import session.UserSession;
@@ -34,7 +34,7 @@ public class ThongTinCaNhanUI extends JPanel {
 
     private static final DateTimeFormatter LOCAL_DATE_FMT = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
-    private final AuthController authController = new AuthController();
+    private final AuthBusiness authController = new AuthBusiness();
 
     public ThongTinCaNhanUI() {
         setLayout(new BorderLayout());
@@ -126,7 +126,7 @@ public class ThongTinCaNhanUI extends JPanel {
         identity.add(lblName);
         identity.add(Box.createVerticalStrut(4));
 
-        String roleStr = AuthController.layTenVaiTro(nv.getVaiTro()) + " · " + (nv.getMaNV() == null ? "" : nv.getMaNV());
+        String roleStr = AuthBusiness.layTenVaiTro(nv.getVaiTro()) + " · " + (nv.getMaNV() == null ? "" : nv.getMaNV());
         JLabel lblRole = label(roleStr, 12, SUBTLE, Font.PLAIN);
         lblRole.setAlignmentX(Component.CENTER_ALIGNMENT);
         identity.add(lblRole);
@@ -149,7 +149,7 @@ public class ThongTinCaNhanUI extends JPanel {
         fields.add(createInfoField("Họ và tên", fullName));
         fields.add(createInfoField("Mã nhân viên", nv.getMaNV()));
         fields.add(createInfoField("Tên đăng nhập", username));
-        fields.add(createInfoField("Vai trò hệ thống", AuthController.layTenVaiTro(nv.getVaiTro())));
+        fields.add(createInfoField("Vai trò hệ thống", AuthBusiness.layTenVaiTro(nv.getVaiTro())));
         fields.add(createInfoField("Số điện thoại", nv.getSoDienThoai()));
         fields.add(createInfoField("Gmail khôi phục", nv.getEmail()));
         fields.add(createInfoField("CCCD", nv.getCCCD()));
@@ -174,7 +174,7 @@ public class ThongTinCaNhanUI extends JPanel {
 
         JPanel intro = new TraCuuUI.RoundedPanel(WHITE, 12, BORDER, new Insets(14, 18, 14, 18));
         intro.setLayout(new BorderLayout());
-        JLabel lblIntro = label("Vai trò hiện tại: " + AuthController.layTenVaiTro(vt), 15, TEXT, Font.BOLD);
+        JLabel lblIntro = label("Vai trò hiện tại: " + AuthBusiness.layTenVaiTro(vt), 15, TEXT, Font.BOLD);
         intro.add(lblIntro, BorderLayout.CENTER);
         content.add(intro, BorderLayout.NORTH);
 

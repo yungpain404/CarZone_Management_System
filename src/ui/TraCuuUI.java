@@ -1,6 +1,6 @@
 package ui;
 
-import controller.TraCuuController;
+import business.TraCuuBusiness;
 import dto.KhachHangResult;
 import dto.LichSuResult;
 import dto.LichSuTiepNhanResult;
@@ -44,7 +44,7 @@ public class TraCuuUI extends JPanel {
     private static final NumberFormat MONEY = NumberFormat.getIntegerInstance(Locale.forLanguageTag("vi-VN"));
     private static final SimpleDateFormat DATE_TIME = new SimpleDateFormat("dd/MM/yyyy HH:mm");
 
-    private final TraCuuController controller = new TraCuuController();
+    private final TraCuuBusiness controller = new TraCuuBusiness();
     private final JLabel lblStatus = label("Chọn loại tra cứu và nhập từ khóa để bắt đầu.", 12, SUBTLE, Font.PLAIN);
     private final JTabbedPane tabs = new JTabbedPane();
     private final JPanel root = new MainFrame.ScrollableContentPanel();

@@ -1,4 +1,4 @@
-package controller;
+package business;
 
 import dao.KhachHangDAO;
 import dao.XeDAO;
@@ -14,17 +14,17 @@ import java.util.List;
 /**
  * Controller điều phối nghiệp vụ Quản lý hồ sơ Khách hàng và Xe (UC016 - Tiếp nhận viên).
  */
-public class KhachHangVaXeController {
+public class KhachHangVaXeBusiness {
 
     private final KhachHangDAO khachHangDao;
     private final XeDAO xeDao;
 
-    public KhachHangVaXeController() {
+    public KhachHangVaXeBusiness() {
         this.khachHangDao = new KhachHangDAO();
         this.xeDao = new XeDAO();
     }
 
-    public KhachHangVaXeController(KhachHangDAO khachHangDao, XeDAO xeDao) {
+    public KhachHangVaXeBusiness(KhachHangDAO khachHangDao, XeDAO xeDao) {
         this.khachHangDao = khachHangDao;
         this.xeDao = xeDao;
     }

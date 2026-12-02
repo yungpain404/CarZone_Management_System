@@ -1,6 +1,6 @@
 package ui;
 
-import controller.PhieuYeuCauNhapLinhKienController;
+import business.PhieuYeuCauNhapLinhKienBusiness;
 import entity.PhieuYeuCauNhapLinhKien;
 import enums.TrangThaiYeuCau;
 
@@ -29,7 +29,7 @@ public class XuLyYeuCauLinhKienUI extends JPanel {
     private static final Color RED = new Color(0xDC2626);
     private static final SimpleDateFormat DATE_FORMAT = new SimpleDateFormat("dd/MM/yyyy");
 
-    private final PhieuYeuCauNhapLinhKienController controller = new PhieuYeuCauNhapLinhKienController();
+    private final PhieuYeuCauNhapLinhKienBusiness controller = new PhieuYeuCauNhapLinhKienBusiness();
     private final JComboBox<String> cboTrangThai = new JComboBox<>(new String[]{"Tất cả", "Chờ duyệt", "Đã duyệt", "Từ chối", "Đã nhập kho"});
     private final JTextField txtTimKiem = new JTextField();
     private final JButton btnTim = button("Tìm kiếm", true);

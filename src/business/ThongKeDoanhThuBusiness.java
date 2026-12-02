@@ -1,4 +1,4 @@
-package controller;
+package business;
 
 import dao.ThongKeDoanhThuDAO;
 import enums.VaiTro;
@@ -20,7 +20,7 @@ import java.util.TreeMap;
  * Điều phối báo cáo doanh thu cho Chủ cửa hàng: kiểm quyền, kiểm tra đầu vào
  * rồi tổng hợp số liệu từ {@link ThongKeDoanhThuDAO} (chỉ đọc, không ghi DB).
  */
-public class ThongKeDoanhThuController {
+public class ThongKeDoanhThuBusiness {
     public static final String DOANH_THU = "Doanh thu";
     public static final String XE_PHIEU = "Xe / phiếu sửa chữa";
     public static final String DICH_VU_LINH_KIEN = "Dịch vụ / linh kiện sử dụng nhiều";
@@ -28,8 +28,8 @@ public class ThongKeDoanhThuController {
     private static final DateTimeFormatter THANG_NHAN = DateTimeFormatter.ofPattern("MM/yyyy");
     private final ThongKeDoanhThuDAO dao;
 
-    public ThongKeDoanhThuController() { this(new ThongKeDoanhThuDAO()); }
-    public ThongKeDoanhThuController(ThongKeDoanhThuDAO dao) { this.dao = dao; }
+    public ThongKeDoanhThuBusiness() { this(new ThongKeDoanhThuDAO()); }
+    public ThongKeDoanhThuBusiness(ThongKeDoanhThuDAO dao) { this.dao = dao; }
 
     public BaoCao layBaoCao(VaiTro vaiTro, String loai, LocalDate tuNgay, LocalDate denNgay) {
         if (vaiTro != VaiTro.CHU_CUA_HANG) throw new SecurityException("Chỉ Chủ cửa hàng được xem báo cáo tổng hợp.");

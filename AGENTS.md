@@ -16,13 +16,14 @@
 ```
 src/
 ├── app/          # Entry point chính (App.java)
+├── business/     # Tầng Business Logic (AuthBusiness, DangNhapBusiness, DashboardBusiness, LapHoaDonThanhToanBusiness, PhieuTiepNhanSuaChuaBusiness, TraCuuBusiness, ...)
 ├── connectDB/    # Kết nối JDBC thuần (DatabaseConfig.java, DbUtil.java)
-├── controller/   # Điều phối nghiệp vụ (AuthController, DangNhapController, DashboardController, PhieuTiepNhanSuaChuaController, PhieuYeuCauNhapLinhKienController, TraCuuController, ...)
-├── dao/          # Lớp DAO JDBC thuần, mỗi bảng/nhóm 1 class (TaiKhoanDao, NhanVienDao, HoaDonDao, ChiTietHoaDonDao, PhieuTiepNhanSuaChuaDAO, PhieuYeuCauNhapLinhKienDAO, TraCuuDAO, ...)
+├── dao/          # Lớp DAO JDBC thuần, mỗi bảng/nhóm 1 class (TaiKhoanDAO, NhanVienDAO, HoaDonDAO, DashboardDAO, ...)
+├── dto/          # Các DTO trung gian dùng giữa DAO, Business và UI (TamTinhHoaDonDTO, PhieuSuaChuaItem, ...)
 ├── entity/       # Thực thể POJO (validate trong setter, raw setters cho DAO map DB)
 ├── enums/        # Các enum trạng thái và vai trò
 ├── session/      # Quản lý phiên làm việc người dùng (UserSession Singleton)
-└── ui/           # Giao diện Swing FlatLaf bám sát Figma (MainFrame, DashboardUI, DangNhapUI, KhoiDongUI, PhieuPhanCongUI, CapNhatPhieuSuaChuaUI, YeuCauLinhKienKTVUI, ThongKeSuaChuaUI, TraCuuUI, ThongTinCaNhanUI, ...)
+└── ui/           # Giao diện Swing FlatLaf bám sát Figma (MainFrame, DashboardUI, DangNhapUI, KhoiDongUI, SwingPinUiHandler, ...)
 img/              # Ảnh dùng chung (carzone_logo.png, revenue_illustration.png, nav_*.png); pom copy vào gốc classpath
 infra/docker/compose.yml, infra/docker/.env
 infra/database/fly_way_migrations/V*.sql   # migration Flyway (tên thư mục có dấu gạch dưới)
@@ -32,11 +33,11 @@ ai-context/                                # ngữ cảnh + skill cho AI (xem b�
 ```
 Làm việc trên nhánh `develop`; chủ repo tự merge sau, agent KHÔNG merge. Nhánh `feature/infrastructure` có V2 + seed mà `develop` chưa có: entity `KhachHang` đã map cột của V2 (`thanhVienThanThiet`, `diemTichLuy`), nên muốn chạy DB khớp entity thì V2 phải có trong DB (hỏi chủ repo trước khi tự sao chép).
 
-## Kiến trúc phân tầng
-`ui` → `controller` → `dao` → `entity`/`enums`. Kết nối DB ở `connectDB`, phiên ở `session`.
-- `ui`: Chỉ dựng giao diện, bắt sự kiện, gọi `controller` qua `SwingWorker` ở luồng nền. Tuyệt đối không viết SQL, không mockup dữ liệu, không xử lý nghiệp vụ tại UI.
+## Kiến trúc phân tầng (3-Layer: Presentation → Business Logic → Data)
+`ui` (Presentation) → `business` (Business Logic) → `dao` (Data Access) → `entity`/`dto`/`enums`. Kết nối DB ở `connectDB`, phiên ở `session`.
+- `ui`: Chỉ dựng giao diện, bắt sự kiện, gọi `business` qua `SwingWorker` ở luồng nền. Tuyệt đối không viết SQL, không gọi `DbUtil`/`dao`, không mockup dữ liệu, không xử lý hay tự tính toán nghiệp vụ tại UI.
 - `session`: `UserSession` (Singleton) lưu giữ thông tin nhân viên đăng nhập, vai trò, thời điểm phiên hiện tại.
-- `controller`: Tiếp nhận yêu cầu từ `ui`, kiểm tra quyền từ `session`, gọi `dao`, điều phối luồng nghiệp vụ.
+- `business`: Tiếp nhận yêu cầu từ `ui`, kiểm tra quyền từ `session`, thực hiện validate và tính toán nghiệp vụ (thuế, khuyến mãi, tạm tính, thống kê...), điều phối `dao`, dịch lỗi DB `50xxx`. Tuyệt đối không import Swing/AWT/UI hay SQL/`DbUtil`.
 - `dao`: **Mỗi bảng/nhóm nghiệp vụ là MỘT class duy nhất** đặt tại `src/dao/` (từ 30/10/2026 đã bỏ interface và subpackage `dao.impl`):
   + Tên file viết hoa ký tự đầu, không tiền tố `I`, không hậu tố `Impl` (ví dụ `TaiKhoanDao.java`, `NhanVienDao.java`, `HoaDonDao.java`).
   + Class đó chính là lớp thực thi JDBC thuần qua `DbUtil.getConnection()`, luôn đóng tài nguyên trong `try-with-resources`.

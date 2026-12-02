@@ -2,7 +2,7 @@ package ui;
 
 import com.toedter.calendar.JDateChooser;
 import com.toedter.calendar.JTextFieldDateEditor;
-import controller.PhieuYeuCauNhapLinhKienController;
+import business.PhieuYeuCauNhapLinhKienBusiness;
 import entity.LinhKien;
 import entity.PhieuYeuCauNhapLinhKien;
 import enums.TrangThaiYeuCau;
@@ -36,7 +36,7 @@ public class YeuCauLinhKienKTVUI extends JPanel {
 
     private static final SimpleDateFormat DATE_FORMAT = new SimpleDateFormat("dd/MM/yyyy HH:mm");
 
-    private final PhieuYeuCauNhapLinhKienController controller = new PhieuYeuCauNhapLinhKienController();
+    private final PhieuYeuCauNhapLinhKienBusiness controller = new PhieuYeuCauNhapLinhKienBusiness();
 
     // Section 1: Lịch sử yêu cầu của tôi
     private final JTextField txtTimKiem = new JTextField();

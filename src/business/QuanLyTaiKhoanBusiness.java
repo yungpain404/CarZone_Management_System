@@ -1,4 +1,4 @@
-package controller;
+package business;
 
 import dao.TaiKhoanDAO;
 import entity.NhanVien;
@@ -9,11 +9,11 @@ import session.UserSession;
 import java.util.List;
 
 /** Điều phối tra cứu và quản lý tài khoản, chỉ dành cho Chủ cửa hàng. */
-public class QuanLyTaiKhoanController {
+public class QuanLyTaiKhoanBusiness {
     private final TaiKhoanDAO dao;
 
-    public QuanLyTaiKhoanController() { this(new TaiKhoanDAO()); }
-    public QuanLyTaiKhoanController(TaiKhoanDAO dao) { this.dao = dao; }
+    public QuanLyTaiKhoanBusiness() { this(new TaiKhoanDAO()); }
+    public QuanLyTaiKhoanBusiness(TaiKhoanDAO dao) { this.dao = dao; }
 
     public List<NhanVien> timKiemHoSo(String tuKhoa) {
         yeuCauChuCuaHang();

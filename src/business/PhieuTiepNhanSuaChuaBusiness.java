@@ -1,4 +1,4 @@
-package controller;
+package business;
 
 import dao.DichVuDAO;
 import dao.LinhKienDAO;
@@ -22,17 +22,17 @@ import java.util.List;
  * - Thống kê năng suất và sản lượng sửa chữa cho Kỹ thuật viên.
  * - Bắt lỗi trigger SQL Server và dịch sang thông báo tiếng Việt dễ hiểu.
  */
-public class PhieuTiepNhanSuaChuaController {
+public class PhieuTiepNhanSuaChuaBusiness {
 
     private final PhieuTiepNhanSuaChuaDAO phieuDao;
     private final DichVuDAO dichVuDao;
     private final LinhKienDAO linhKienDao;
 
-    public PhieuTiepNhanSuaChuaController() {
+    public PhieuTiepNhanSuaChuaBusiness() {
         this(new PhieuTiepNhanSuaChuaDAO(), new DichVuDAO(), new LinhKienDAO());
     }
 
-    public PhieuTiepNhanSuaChuaController(PhieuTiepNhanSuaChuaDAO phieuDao, DichVuDAO dichVuDao, LinhKienDAO linhKienDao) {
+    public PhieuTiepNhanSuaChuaBusiness(PhieuTiepNhanSuaChuaDAO phieuDao, DichVuDAO dichVuDao, LinhKienDAO linhKienDao) {
         this.phieuDao = phieuDao;
         this.dichVuDao = dichVuDao;
         this.linhKienDao = linhKienDao;

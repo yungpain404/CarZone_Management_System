@@ -1,6 +1,7 @@
 package ui;
 
-import controller.LapHoaDonThanhToanController;
+import business.LapHoaDonThanhToanBusiness;
+import dto.TamTinhHoaDonDTO;
 import entity.*;
 import enums.PhuongThucThanhToan;
 import enums.TrangThaiThanhToan;
@@ -32,7 +33,7 @@ import static ui.MainFrame.*;
  */
 public class LapHoaDonThanhToanUI extends JPanel {
 
-    private final LapHoaDonThanhToanController controller = new LapHoaDonThanhToanController();
+    private final LapHoaDonThanhToanBusiness controller = new LapHoaDonThanhToanBusiness();
     private final SimpleDateFormat timeFmt = new SimpleDateFormat("dd/MM/yyyy HH:mm");
     private final DecimalFormat moneyFmt = new DecimalFormat("#,### đ");
 
@@ -818,13 +819,6 @@ public class LapHoaDonThanhToanUI extends JPanel {
         private JLabel lblCanhBao;
         private JButton btnXacNhanThanhToan;
 
-        // Số liệu tính toán
-        private double tongTienDV = 0;
-        private double tongTienLK = 0;
-        private double tienGiam = 0;
-        private double tienThue = 0;
-        private double tongPhaiThu = 0;
-
         public ThanhToanHoaDonModalDialog(Window parent, PhieuTiepNhanSuaChua phieu) {
             super(parent, "Lập hóa đơn và thanh toán – " + phieu.getMaPhieu(), ModalityType.APPLICATION_MODAL);
             this.phieu = phieu;
@@ -1168,13 +1162,10 @@ public class LapHoaDonThanhToanUI extends JPanel {
 
                     // Đổ dữ liệu bảng
                     modelChiTiet.setRowCount(0);
-                    tongTienDV = 0;
-                    tongTienLK = 0;
 
                     for (ChiTietDichVu ctdv : dsDV) {
                         DichVu dv = ctdv.getDichVu();
-                        double tt = ctdv.getDonGia() * ctdv.getSoLuong();
-                        tongTienDV += tt;
+                        double tt = ctdv.tinhThanhTien();
                         modelChiTiet.addRow(new Object[]{
                                 "Dịch vụ",
                                 dv != null ? dv.getMaDV() : "--",
@@ -1188,8 +1179,7 @@ public class LapHoaDonThanhToanUI extends JPanel {
 
                     for (ChiTietLinhKien ctlk : dsLK) {
                         LinhKien lk = ctlk.getLinhKien();
-                        double tt = ctlk.getDonGia() * ctlk.getSoLuong();
-                        tongTienLK += tt;
+                        double tt = ctlk.tinhThanhTien();
                         modelChiTiet.addRow(new Object[]{
                                 "Linh kiện",
                                 lk != null ? lk.getMaLK() : "--",
@@ -1201,62 +1191,21 @@ public class LapHoaDonThanhToanUI extends JPanel {
                         });
                     }
 
-                    lblTongDV.setText(moneyFmt.format(tongTienDV));
-                    lblTongLK.setText(moneyFmt.format(tongTienLK));
-
                     tinhToanLaiTien();
                 }
             }.execute();
         }
 
         private void tinhToanLaiTien() {
-            // Tính thuế VAT theo luật CarZone:
-            // - Chỉ linh kiện: 1.5% tongTienLinhKien
-            // - Chỉ dịch vụ: 7% tongTienDichVu
-            // - Cả hai: 4.5% (tongTienDichVu + tongTienLinhKien)
-            if (tongTienDV > 0 && tongTienLK > 0) {
-                tienThue = Math.round((tongTienDV + tongTienLK) * 0.045);
-            } else if (tongTienDV > 0) {
-                tienThue = Math.round(tongTienDV * 0.07);
-            } else if (tongTienLK > 0) {
-                tienThue = Math.round(tongTienLK * 0.015);
-            } else {
-                tienThue = 0;
-            }
-
-            // Tính tiền giảm khuyến mãi
             int idxKm = cboKhuyenMai.getSelectedIndex();
-            tienGiam = 0;
-            if (idxKm > 0 && idxKm - 1 < dsKmHieuLuc.size()) {
-                KhuyenMai km = dsKmHieuLuc.get(idxKm - 1);
-                double tongTienApDung = 0;
-                if (km.apDungTatCa()) {
-                    tongTienApDung = tongTienDV + tongTienLK;
-                } else {
-                    for (ChiTietDichVu ctdv : dsDV) {
-                        DichVu dv = ctdv.getDichVu();
-                        if (dv != null && km.getDichVuApDung().stream()
-                                .anyMatch(dvApDung -> dv.getMaDV().equals(dvApDung.getMaDV()))) {
-                            tongTienApDung += ctdv.getDonGia() * ctdv.getSoLuong();
-                        }
-                    }
-                    for (ChiTietLinhKien ctlk : dsLK) {
-                        LinhKien lk = ctlk.getLinhKien();
-                        if (lk != null && km.getLinhKienApDung().stream()
-                                .anyMatch(lkApDung -> lk.getMaLK().equals(lkApDung.getMaLK()))) {
-                            tongTienApDung += ctlk.getDonGia() * ctlk.getSoLuong();
-                        }
-                    }
-                }
-                tienGiam = Math.round(tongTienApDung * (km.getMucGiamPhanTram() / 100.0));
-            }
+            KhuyenMai kmChon = (idxKm > 0 && idxKm - 1 < dsKmHieuLuc.size()) ? dsKmHieuLuc.get(idxKm - 1) : null;
+            TamTinhHoaDonDTO tamTinh = controller.tinhTamTinhHoaDon(dsDV, dsLK, kmChon);
 
-            tongPhaiThu = tongTienDV + tongTienLK - tienGiam + tienThue;
-            if (tongPhaiThu < 0) tongPhaiThu = 0;
-
-            lblGiamGia.setText(moneyFmt.format(tienGiam));
-            lblThue.setText(moneyFmt.format(tienThue));
-            lblTongThanhToan.setText(moneyFmt.format(tongPhaiThu));
+            lblTongDV.setText(moneyFmt.format(tamTinh.tongTienDichVu()));
+            lblTongLK.setText(moneyFmt.format(tamTinh.tongTienLinhKien()));
+            lblGiamGia.setText(moneyFmt.format(tamTinh.tienGiam()));
+            lblThue.setText(moneyFmt.format(tamTinh.thue()));
+            lblTongThanhToan.setText(moneyFmt.format(tamTinh.tongThanhToan()));
         }
 
         private void thucHienThanhToan() {

@@ -1,7 +1,7 @@
 package ui;
 
 import backup.AppShutdownManager;
-import controller.AuthController;
+import business.AuthBusiness;
 
 import javax.imageio.ImageIO;
 import javax.swing.*;
@@ -362,7 +362,7 @@ public class KhoiDongUI extends JFrame {
         // Khởi động kết nối ngầm (pre-warm kết nối CSDL)
         new Thread(() -> {
             try {
-                new AuthController().kiemTraKetNoiCSDL();
+                new AuthBusiness().kiemTraKetNoiCSDL();
             } catch (Exception ignored) {
                 // Tiếp tục khởi động bình thường ngay cả khi DB chưa sẵn sàng
             }

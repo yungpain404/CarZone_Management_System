@@ -1,19 +1,19 @@
-package controller;
+package business;
 
-import controller.AuthController.KetQuaXacThuc;
+import business.AuthBusiness.KetQuaXacThuc;
 import entity.NhanVien;
 
 /**
  * Controller xử lý đăng nhập.
- * Chuyển tiếp các yêu cầu xác thực tới AuthController.
+ * Chuyển tiếp các yêu cầu xác thực tới AuthBusiness.
  * Dữ liệu truy vấn trực tiếp từ Database, tuyệt đối không mockup dữ liệu.
  */
-public class DangNhapController {
+public class DangNhapBusiness {
 
-    private final AuthController authController;
+    private final AuthBusiness authController;
 
-    public DangNhapController() {
-        this.authController = new AuthController();
+    public DangNhapBusiness() {
+        this.authController = new AuthBusiness();
     }
 
     /** Kết quả đăng nhập trả về UI (tương thích cho màn hình DangNhapUI). */
@@ -34,7 +34,7 @@ public class DangNhapController {
     }
 
     /**
-     * Thực hiện đăng nhập trực tiếp từ cơ sở dữ liệu qua AuthController.
+     * Thực hiện đăng nhập trực tiếp từ cơ sở dữ liệu qua AuthBusiness.
      *
      * @param tenDangNhap tên đăng nhập nhập từ UI
      * @param matKhauNhap mật khẩu gốc nhập từ UI
@@ -45,7 +45,7 @@ public class DangNhapController {
         return new KetQuaDangNhap(kq.isThanhCong(), kq.getThongBao(), kq.getNhanVien());
     }
 
-    public AuthController getAuthController() {
+    public AuthBusiness getAuthController() {
         return authController;
     }
 }

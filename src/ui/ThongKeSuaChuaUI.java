@@ -2,8 +2,8 @@ package ui;
 
 import com.toedter.calendar.JDateChooser;
 import com.toedter.calendar.JTextFieldDateEditor;
-import controller.PhieuTiepNhanSuaChuaController;
-import controller.PhieuYeuCauNhapLinhKienController;
+import business.PhieuTiepNhanSuaChuaBusiness;
+import business.PhieuYeuCauNhapLinhKienBusiness;
 import dto.PhieuSuaChuaItem;
 import dto.ThongKeKTVData;
 import enums.TrangThaiYeuCau;
@@ -48,8 +48,8 @@ public class ThongKeSuaChuaUI extends JPanel {
     private static final NumberFormat MONEY = NumberFormat.getIntegerInstance(Locale.forLanguageTag("vi-VN"));
     private static final SimpleDateFormat DATE_FORMAT = new SimpleDateFormat("dd/MM/yyyy");
 
-    private final PhieuTiepNhanSuaChuaController controller = new PhieuTiepNhanSuaChuaController();
-    private final PhieuYeuCauNhapLinhKienController ycController = new PhieuYeuCauNhapLinhKienController();
+    private final PhieuTiepNhanSuaChuaBusiness controller = new PhieuTiepNhanSuaChuaBusiness();
+    private final PhieuYeuCauNhapLinhKienBusiness ycController = new PhieuYeuCauNhapLinhKienBusiness();
     private Runnable onMoYeuCauLinhKien;
 
     /**

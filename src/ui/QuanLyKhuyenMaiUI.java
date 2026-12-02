@@ -2,7 +2,7 @@ package ui;
 
 import com.toedter.calendar.JDateChooser;
 import com.toedter.calendar.JTextFieldDateEditor;
-import controller.KhuyenMaiController;
+import business.KhuyenMaiBusiness;
 import dto.KhuyenMaiTongQuan;
 import entity.DichVu;
 import entity.KhuyenMai;
@@ -42,7 +42,7 @@ public class QuanLyKhuyenMaiUI extends JPanel {
     private static final Color RED = new Color(0xDC2626);
     private static final SimpleDateFormat DATE_FORMAT = new SimpleDateFormat("dd/MM/yyyy");
 
-    private final KhuyenMaiController controller = new KhuyenMaiController();
+    private final KhuyenMaiBusiness controller = new KhuyenMaiBusiness();
     private final JTextField txtQuery = new JTextField();
     private final JDateChooser dcTuNgay = createDateChooser(Date.from(LocalDate.now().withDayOfMonth(1).atStartOfDay(ZoneId.systemDefault()).toInstant()), 165);
     private final JDateChooser dcDenNgay = createDateChooser(new Date(), 165);
@@ -549,7 +549,7 @@ public class QuanLyKhuyenMaiUI extends JPanel {
     }
 
     private class KhuyenMaiFormDialog extends JDialog {
-        private final KhuyenMaiController formController;
+        private final KhuyenMaiBusiness formController;
         private final KhuyenMai existing;
         private final boolean readOnlyRules;
         private final JTextField txtName = new JTextField();
@@ -568,7 +568,7 @@ public class QuanLyKhuyenMaiUI extends JPanel {
         private KhuyenMai saved;
         private boolean saving;
 
-        KhuyenMaiFormDialog(Window owner, KhuyenMaiController controller, KhuyenMai existing, boolean used) {
+        KhuyenMaiFormDialog(Window owner, KhuyenMaiBusiness controller, KhuyenMai existing, boolean used) {
             super(owner, existing == null ? "CarZone — Thêm chương trình khuyến mãi" : "CarZone — Sửa chương trình khuyến mãi", ModalityType.APPLICATION_MODAL);
             this.formController = controller;
             this.existing = existing;

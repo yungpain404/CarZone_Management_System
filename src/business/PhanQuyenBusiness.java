@@ -1,4 +1,4 @@
-package controller;
+package business;
 
 import dao.QuyenTaiKhoanDAO;
 import dto.CauHinhQuyen;
@@ -11,7 +11,7 @@ import java.util.List;
 import java.util.Set;
 
 /** Cấu hình các màn hình được phép mở riêng cho từng tài khoản. */
-public class PhanQuyenController {
+public class PhanQuyenBusiness {
     private static final List<ChucNang> CHUC_NANG = List.of(
             new ChucNang("NAV_THONG_KE_TIEP_NHAN", "Thống kê tiếp nhận", VaiTro.TIEP_NHAN_VIEN),
             new ChucNang("NAV_KHACH_HANG_XE", "Hồ sơ khách hàng và xe", VaiTro.TIEP_NHAN_VIEN),
@@ -26,8 +26,8 @@ public class PhanQuyenController {
 
     private final QuyenTaiKhoanDAO dao;
 
-    public PhanQuyenController() { this(new QuyenTaiKhoanDAO()); }
-    public PhanQuyenController(QuyenTaiKhoanDAO dao) { this.dao = dao; }
+    public PhanQuyenBusiness() { this(new QuyenTaiKhoanDAO()); }
+    public PhanQuyenBusiness(QuyenTaiKhoanDAO dao) { this.dao = dao; }
 
     public List<ChucNang> danhSachChucNang() {
         yeuCauChuCuaHang();

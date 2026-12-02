@@ -1,7 +1,7 @@
 package ui;
 
 import com.formdev.flatlaf.FlatClientProperties;
-import controller.PasswordResetController;
+import business.PasswordResetBusiness;
 
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
@@ -17,7 +17,7 @@ public final class PasswordResetDialog extends JDialog {
     private static final Color BG = new Color(0xF8FAFC), WHITE = Color.WHITE,
             LINE = new Color(0xE2E8F0), INPUT = new Color(0xCBD5E1), BLUE = new Color(0x2563EB),
             TEXT = new Color(0x202A36), MUTED = new Color(0x64748B), ERROR = new Color(0xB42318), SUCCESS = new Color(0x15803D);
-    private final PasswordResetController controller = new PasswordResetController();
+    private final PasswordResetBusiness controller = new PasswordResetBusiness();
     private final String tenDangNhap;
     private final JTextField code = new JTextField();
     private final JPasswordField password = new JPasswordField();
@@ -125,12 +125,12 @@ public final class PasswordResetDialog extends JDialog {
     private void guiMa() {
         setBusy(true);
         showStatus("Đang gửi mã xác thực…", true);
-        new SwingWorker<PasswordResetController.SendOutcome, Void>() {
-            @Override protected PasswordResetController.SendOutcome doInBackground() { return controller.guiMaXacThuc(tenDangNhap); }
+        new SwingWorker<PasswordResetBusiness.SendOutcome, Void>() {
+            @Override protected PasswordResetBusiness.SendOutcome doInBackground() { return controller.guiMaXacThuc(tenDangNhap); }
             @Override protected void done() {
                 setBusy(false);
                 try {
-                    PasswordResetController.SendOutcome outcome=get();
+                    PasswordResetBusiness.SendOutcome outcome=get();
                     if (outcome.emailDaChe()!=null) emailDestination.setText(outcome.emailDaChe());
                     switch (outcome.result()) {
                         case SENT -> { codeSent=true; showStatus("Mã xác thực đã được gửi tới Gmail khôi phục.", true); code.requestFocusInWindow(); }
@@ -162,8 +162,8 @@ public final class PasswordResetDialog extends JDialog {
         if (!codeSent) { showStatus("Vui lòng chờ mã xác thực được gửi.", false); return; }
         if (!ma.matches("\\d{6}")) { showStatus("Mã xác thực phải gồm 6 chữ số.", false); code.requestFocusInWindow(); return; }
         setBusy(true); showStatus("Đang xác thực mã…", true);
-        new SwingWorker<PasswordResetController.ResetResult, Void>() {
-            @Override protected PasswordResetController.ResetResult doInBackground() { return controller.xacThucMa(tenDangNhap, ma); }
+        new SwingWorker<PasswordResetBusiness.ResetResult, Void>() {
+            @Override protected PasswordResetBusiness.ResetResult doInBackground() { return controller.xacThucMa(tenDangNhap, ma); }
             @Override protected void done() {
                 setBusy(false);
                 try {
@@ -240,8 +240,8 @@ public final class PasswordResetDialog extends JDialog {
     private void datLai() {
         String pass=new String(password.getPassword()), confirmValue=new String(confirm.getPassword());
         setBusy(true);
-        new SwingWorker<PasswordResetController.ResetResult, Void>() {
-            @Override protected PasswordResetController.ResetResult doInBackground() { return controller.datLaiMatKhau(tenDangNhap,pass,confirmValue); }
+        new SwingWorker<PasswordResetBusiness.ResetResult, Void>() {
+            @Override protected PasswordResetBusiness.ResetResult doInBackground() { return controller.datLaiMatKhau(tenDangNhap,pass,confirmValue); }
             @Override protected void done() {
                 setBusy(false);
                 try {

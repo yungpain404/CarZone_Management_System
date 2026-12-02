@@ -3,8 +3,8 @@ package ui;
 import com.formdev.flatlaf.FlatClientProperties;
 import backup.AppShutdownManager;
 import entity.NhanVien;
-import controller.DangNhapController;
-import controller.DangNhapController.KetQuaDangNhap;
+import business.DangNhapBusiness;
+import business.DangNhapBusiness.KetQuaDangNhap;
 
 import javax.imageio.ImageIO;
 import javax.swing.*;
@@ -88,7 +88,7 @@ public class DangNhapUI extends JFrame {
     private JLabel lblStatusLeft;
     private boolean isProgrammaticClearing = false;
 
-    private final DangNhapController controller = new DangNhapController();
+    private final DangNhapBusiness controller = new DangNhapBusiness();
     private DangNhapListener listener;
 
     public interface DangNhapListener {

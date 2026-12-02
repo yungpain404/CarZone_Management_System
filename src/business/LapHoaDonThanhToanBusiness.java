@@ -1,14 +1,17 @@
-package controller;
+package business;
 
 import dao.HoaDonDAO;
 import dao.KhuyenMaiDAO;
 import dao.PhieuTiepNhanSuaChuaDAO;
 import dao.ChiTietDichVuDAO;
 import dao.ChiTietLinhKienDAO;
+import dto.TamTinhHoaDonDTO;
 import entity.ChiTietDichVu;
 import entity.ChiTietLinhKien;
+import entity.DichVu;
 import entity.HoaDon;
 import entity.KhuyenMai;
+import entity.LinhKien;
 import entity.PhieuTiepNhanSuaChua;
 import enums.PhuongThucThanhToan;
 import enums.TrangThaiThanhToan;
@@ -21,7 +24,7 @@ import java.util.List;
  * Controller điều phối nghiệp vụ Lập hóa đơn và Thanh toán (UC014, UC015 - Tiếp nhận viên).
  * Tuân thủ kiến trúc: UI → Controller → DAO, không có SQL trong Controller.
  */
-public class LapHoaDonThanhToanController {
+public class LapHoaDonThanhToanBusiness {
 
     private final HoaDonDAO hoaDonDao;
     private final KhuyenMaiDAO khuyenMaiDao;
@@ -29,7 +32,7 @@ public class LapHoaDonThanhToanController {
     private final ChiTietDichVuDAO chiTietDichVuDAO;
     private final ChiTietLinhKienDAO chiTietLinhKienDAO;
 
-    public LapHoaDonThanhToanController() {
+    public LapHoaDonThanhToanBusiness() {
         this.hoaDonDao = new HoaDonDAO();
         this.khuyenMaiDao = new KhuyenMaiDAO();
         this.phieuDao = new PhieuTiepNhanSuaChuaDAO();
@@ -107,6 +110,69 @@ public class LapHoaDonThanhToanController {
     public List<ChiTietLinhKien> layChiTietLinhKien(String maPhieu) {
         if (maPhieu == null || maPhieu.isBlank()) return List.of();
         return chiTietLinhKienDAO.layTheoPhieu(maPhieu.trim());
+    }
+
+    /**
+     * Tính tạm tính tiền dịch vụ, linh kiện, khuyến mãi, thuế VAT và tổng thanh toán
+     * khớp 100% công thức của view {@code vw_HoaDon_TongTien} dưới DB.
+     */
+    public TamTinhHoaDonDTO tinhTamTinhHoaDon(List<ChiTietDichVu> dsDV, List<ChiTietLinhKien> dsLK, KhuyenMai km) {
+        double tongTienDV = 0;
+        if (dsDV != null) {
+            for (ChiTietDichVu ctdv : dsDV) {
+                tongTienDV += ctdv.getDonGia() * ctdv.getSoLuong();
+            }
+        }
+
+        double tongTienLK = 0;
+        if (dsLK != null) {
+            for (ChiTietLinhKien ctlk : dsLK) {
+                tongTienLK += ctlk.getDonGia() * ctlk.getSoLuong();
+            }
+        }
+
+        // Thuế VAT theo luật CarZone: chỉ LK 1.5%, chỉ DV 7%, cả hai 4.5%
+        double tienThue;
+        if (tongTienDV > 0 && tongTienLK > 0) {
+            tienThue = Math.round((tongTienDV + tongTienLK) * 0.045);
+        } else if (tongTienDV > 0) {
+            tienThue = Math.round(tongTienDV * 0.07);
+        } else if (tongTienLK > 0) {
+            tienThue = Math.round(tongTienLK * 0.015);
+        } else {
+            tienThue = 0;
+        }
+
+        double tienGiam = 0;
+        if (km != null) {
+            double tongTienApDung = 0;
+            if (km.apDungTatCa()) {
+                tongTienApDung = tongTienDV + tongTienLK;
+            } else {
+                if (dsDV != null) {
+                    for (ChiTietDichVu ctdv : dsDV) {
+                        DichVu dv = ctdv.getDichVu();
+                        if (dv != null && km.getDichVuApDung().stream()
+                                .anyMatch(dvApDung -> dv.getMaDV().equals(dvApDung.getMaDV()))) {
+                            tongTienApDung += ctdv.getDonGia() * ctdv.getSoLuong();
+                        }
+                    }
+                }
+                if (dsLK != null) {
+                    for (ChiTietLinhKien ctlk : dsLK) {
+                        LinhKien lk = ctlk.getLinhKien();
+                        if (lk != null && km.getLinhKienApDung().stream()
+                                .anyMatch(lkApDung -> lk.getMaLK().equals(lkApDung.getMaLK()))) {
+                            tongTienApDung += ctlk.getDonGia() * ctlk.getSoLuong();
+                        }
+                    }
+                }
+            }
+            tienGiam = Math.round(tongTienApDung * (km.getMucGiamPhanTram() / 100.0));
+        }
+
+        double tongPhaiThu = Math.max(0, tongTienDV + tongTienLK - tienGiam + tienThue);
+        return new TamTinhHoaDonDTO(tongTienDV, tongTienLK, tienGiam, tienThue, tongPhaiThu);
     }
 
     /**

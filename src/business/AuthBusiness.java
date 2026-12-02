@@ -1,4 +1,4 @@
-package controller;
+package business;
 
 import dao.TaiKhoanDAO;
 import dao.QuyenTaiKhoanDAO;
@@ -18,12 +18,12 @@ import java.util.LinkedHashMap;
  * - Cấp quyền và danh sách navigation menu theo role xác thực từ session.
  * - Cung cấp dữ liệu định danh cho Header và xử lý luồng đăng xuất.
  */
-public class AuthController {
+public class AuthBusiness {
 
     private final TaiKhoanDAO taiKhoanDao;
     private final QuyenTaiKhoanDAO quyenTaiKhoanDAO = new QuyenTaiKhoanDAO();
 
-    public AuthController() {
+    public AuthBusiness() {
         this.taiKhoanDao = new TaiKhoanDAO();
     }
 

@@ -1,4 +1,4 @@
-package controller;
+package business;
 
 import dao.DichVuDAO;
 import dao.KhuyenMaiDAO;
@@ -16,14 +16,14 @@ import java.util.List;
 import java.util.Set;
 
 /** Điều phối tra cứu và quản lý khuyến mãi của Chủ cửa hàng. */
-public class KhuyenMaiController {
+public class KhuyenMaiBusiness {
     private final KhuyenMaiDAO khuyenMaiDao;
     private final DichVuDAO dichVuDao;
     private final LinhKienDAO linhKienDao;
 
-    public KhuyenMaiController() { this(new KhuyenMaiDAO(), new DichVuDAO(), new LinhKienDAO()); }
+    public KhuyenMaiBusiness() { this(new KhuyenMaiDAO(), new DichVuDAO(), new LinhKienDAO()); }
 
-    public KhuyenMaiController(KhuyenMaiDAO khuyenMaiDao, DichVuDAO dichVuDao, LinhKienDAO linhKienDao) {
+    public KhuyenMaiBusiness(KhuyenMaiDAO khuyenMaiDao, DichVuDAO dichVuDao, LinhKienDAO linhKienDao) {
         this.khuyenMaiDao = khuyenMaiDao;
         this.dichVuDao = dichVuDao;
         this.linhKienDao = linhKienDao;

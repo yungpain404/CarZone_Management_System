@@ -1,10 +1,10 @@
 package ui;
 
 import backup.AppShutdownManager;
-import controller.AuthController;
-import controller.AuthController.NavigationItem;
-import controller.DashboardController;
-import controller.TraCuuController;
+import business.AuthBusiness;
+import business.AuthBusiness.NavigationItem;
+import business.DashboardBusiness;
+import business.TraCuuBusiness;
 import dto.*;
 import entity.NhanVien;
 import entity.DichVu;
@@ -53,7 +53,7 @@ import java.util.function.Consumer;
  * - Nút Help, Nút About.
  * - Cụm thông tin định danh người dùng: Avatar chữ cái đầu, Họ và tên, Vai trò
  * · Mã NV (Lấy từ Session).
- * - Nút Đăng xuất an toàn (kết nối trực tiếp với AuthController).
+ * - Nút Đăng xuất an toàn (kết nối trực tiếp với AuthBusiness).
  *
  * 2. NAVIGATION (BÊN TRÁI - 240px):
  * - Menu thanh bên (Sidebar) cấp quyền tự động theo vai trò xác thực từ
@@ -136,9 +136,9 @@ public class MainFrame extends JFrame {
 
     // ── Thuộc tính điều khiển ───────────────────────────────────────────────
     private final NhanVien nhanVien;
-    private final AuthController authController = new AuthController();
-    private final DashboardController dashboardController = new DashboardController();
-    private final TraCuuController traCuuController = new TraCuuController();
+    private final AuthBusiness authController = new AuthBusiness();
+    private final DashboardBusiness dashboardController = new DashboardBusiness();
+    private final TraCuuBusiness traCuuController = new TraCuuBusiness();
 
     private CardLayout contentCardLayout;
     private JPanel pnlContentPanel;
@@ -175,7 +175,7 @@ public class MainFrame extends JFrame {
             UserSession.getInstance().batDauPhien(null, this.nhanVien);
         }
 
-        String tenVaiTro = AuthController.layTenVaiTro(this.nhanVien.getVaiTro());
+        String tenVaiTro = AuthBusiness.layTenVaiTro(this.nhanVien.getVaiTro());
         setTitle("CarZone – " + tenVaiTro + " (" + this.nhanVien.getHoTen() + ")");
         setSize(1170, 800);
         setMinimumSize(new Dimension(1024, 700));
@@ -351,7 +351,7 @@ public class MainFrame extends JFrame {
         lblHeaderUserName.setForeground(F_TITLE);
         pnlUserText.add(lblHeaderUserName);
 
-        String roleStr = AuthController.layTenVaiTro(nhanVien.getVaiTro())
+        String roleStr = AuthBusiness.layTenVaiTro(nhanVien.getVaiTro())
                 + " · " + (nhanVien.getMaNV() != null ? nhanVien.getMaNV() : "");
         lblHeaderUserRole = new JLabel(roleStr);
         lblHeaderUserRole.setFont(f(Font.PLAIN, 11));
@@ -2540,8 +2540,8 @@ public class MainFrame extends JFrame {
         main.add(Box.createVerticalStrut(18));
 
         // Load dữ liệu thực từ DB bằng SwingWorker
-        controller.PhieuTiepNhanSuaChuaController ktvController = new controller.PhieuTiepNhanSuaChuaController();
-        controller.PhieuYeuCauNhapLinhKienController ycCtrl = new controller.PhieuYeuCauNhapLinhKienController();
+        business.PhieuTiepNhanSuaChuaBusiness ktvController = new business.PhieuTiepNhanSuaChuaBusiness();
+        business.PhieuYeuCauNhapLinhKienBusiness ycCtrl = new business.PhieuYeuCauNhapLinhKienBusiness();
 
         new SwingWorker<dto.ThongKeKTVData, Void>() {
             @Override
@@ -3220,7 +3220,7 @@ public class MainFrame extends JFrame {
         JPanel content = new JPanel(new BorderLayout(0, 14));
         content.setOpaque(false);
         content.setBorder(new EmptyBorder(18, 0, 0, 0));
-        JLabel intro = new JLabel("Vai trò hiện tại: " + AuthController.layTenVaiTro(nhanVien.getVaiTro()));
+        JLabel intro = new JLabel("Vai trò hiện tại: " + AuthBusiness.layTenVaiTro(nhanVien.getVaiTro()));
         intro.setFont(f(Font.BOLD, 15));
         intro.setForeground(F_TITLE);
         content.add(intro, BorderLayout.NORTH);
@@ -3337,7 +3337,7 @@ public class MainFrame extends JFrame {
         lblDate.setForeground(C_TEXT_SUBTLE);
         pnlRightBadge.add(lblDate);
 
-        JLabel lblBadge = new JLabel(AuthController.layTenVaiTro(nhanVien.getVaiTro()), SwingConstants.CENTER);
+        JLabel lblBadge = new JLabel(AuthBusiness.layTenVaiTro(nhanVien.getVaiTro()), SwingConstants.CENTER);
         lblBadge.setFont(f(Font.BOLD, 11));
         lblBadge.setForeground(C_PRIMARY);
         lblBadge.setBackground(C_PRIMARY_BG);
@@ -3450,7 +3450,7 @@ public class MainFrame extends JFrame {
     }
 
     // ─────────────────────────────────────────────────────────────────────────
-    // XỬ LÝ ĐĂNG XUẤT (AuthController & UserSession)
+    // XỬ LÝ ĐĂNG XUẤT (AuthBusiness & UserSession)
     // ─────────────────────────────────────────────────────────────────────────
     private void xuLyDangXuat() {
         int opt = JOptionPane.showConfirmDialog(this,

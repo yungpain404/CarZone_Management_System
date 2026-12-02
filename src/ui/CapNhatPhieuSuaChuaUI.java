@@ -1,6 +1,6 @@
 package ui;
 
-import controller.PhieuTiepNhanSuaChuaController;
+import business.PhieuTiepNhanSuaChuaBusiness;
 import dto.ChiTietDichVuItem;
 import dto.ChiTietLinhKienItem;
 import dto.PhieuSuaChuaItem;
@@ -31,7 +31,7 @@ public class CapNhatPhieuSuaChuaUI extends JPanel {
     private static final Color BODY = new Color(0x40516A);
     private static final Color SUBTLE = new Color(0x7A889C);
 
-    private final PhieuTiepNhanSuaChuaController controller = new PhieuTiepNhanSuaChuaController();
+    private final PhieuTiepNhanSuaChuaBusiness controller = new PhieuTiepNhanSuaChuaBusiness();
     private final Consumer<Void> onQuayLaiDanhSach;
 
     // 1. Dropdown chọn phiếu

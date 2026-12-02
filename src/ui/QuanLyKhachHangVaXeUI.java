@@ -1,6 +1,6 @@
 package ui;
 
-import controller.KhachHangVaXeController;
+import business.KhachHangVaXeBusiness;
 import entity.KhachHang;
 import entity.Xe;
 import enums.VaiTro;
@@ -24,7 +24,7 @@ import static ui.MainFrame.*;
  */
 public class QuanLyKhachHangVaXeUI extends JPanel {
 
-    private final KhachHangVaXeController controller = new KhachHangVaXeController();
+    private final KhachHangVaXeBusiness controller = new KhachHangVaXeBusiness();
     private static final DecimalFormat INT_FMT = new DecimalFormat("#,###");
 
     // ── Tìm kiếm ─────────────────────────────────────────────────────────────

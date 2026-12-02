@@ -2,9 +2,9 @@ package ui;
 
 import entity.NhanVien;
 import enums.VaiTro;
-import controller.ThongKeDoanhThuController;
-import controller.ThongKeDoanhThuController.BaoCao;
-import controller.ThongKeDoanhThuController.Dong;
+import business.ThongKeDoanhThuBusiness;
+import business.ThongKeDoanhThuBusiness.BaoCao;
+import business.ThongKeDoanhThuBusiness.Dong;
 import com.toedter.calendar.JDateChooser;
 import com.toedter.calendar.JTextFieldDateEditor;
 
@@ -31,14 +31,14 @@ public class ThongKeBaoCaoUI extends JPanel {
     private static final Color TEXT = new Color(0x0F172A), BODY = new Color(0x334155), SUBTLE = new Color(0x64748B), RED = new Color(0xD12929);
     private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("dd/MM/uuuu").withResolverStyle(ResolverStyle.STRICT);
     private final NhanVien nhanVien;
-    private final ThongKeDoanhThuController controller = new ThongKeDoanhThuController();
-    private final JComboBox<String> cboLoai = new JComboBox<>(new String[]{ThongKeDoanhThuController.DOANH_THU, ThongKeDoanhThuController.XE_PHIEU, ThongKeDoanhThuController.DICH_VU_LINH_KIEN});
+    private final ThongKeDoanhThuBusiness controller = new ThongKeDoanhThuBusiness();
+    private final JComboBox<String> cboLoai = new JComboBox<>(new String[]{ThongKeDoanhThuBusiness.DOANH_THU, ThongKeDoanhThuBusiness.XE_PHIEU, ThongKeDoanhThuBusiness.DICH_VU_LINH_KIEN});
     private final JDateChooser dcTuNgay = createDateChooser(164), dcDenNgay = createDateChooser(164);
     private final JButton btnXem = new JButton("Xem");
     private final JButton btnXuat = new JButton("Xuất báo cáo");
     private final JLabel lblError = label("", 12, RED, Font.PLAIN);
     private final JPanel reportContent = new JPanel(new BorderLayout(0, 12));
-    private String loai = ThongKeDoanhThuController.DOANH_THU;
+    private String loai = ThongKeDoanhThuBusiness.DOANH_THU;
     private BaoCao baoCao;
     private boolean loading;
 
@@ -175,9 +175,9 @@ public class ThongKeBaoCaoUI extends JPanel {
         JPanel charts = new JPanel(new GridLayout(1, 2, 16, 0)); charts.setOpaque(false);
         charts.setAlignmentX(Component.LEFT_ALIGNMENT);
         charts.add(buildChartCard());
-        charts.add(loai.equals(ThongKeDoanhThuController.DOANH_THU) ? buildPaymentCard() : buildInsightCard());
+        charts.add(loai.equals(ThongKeDoanhThuBusiness.DOANH_THU) ? buildPaymentCard() : buildInsightCard());
         body.add(charts); body.add(leftGap(16));
-        if (loai.equals(ThongKeDoanhThuController.DOANH_THU)) {
+        if (loai.equals(ThongKeDoanhThuBusiness.DOANH_THU)) {
             body.add(buildInsightCard()); body.add(leftGap(16));
         }
         body.add(buildSummary()); body.add(leftGap(16));
@@ -189,9 +189,9 @@ public class ThongKeBaoCaoUI extends JPanel {
     private JComponent buildSummary() {
         JPanel card=cardPanel(); card.setLayout(new BorderLayout(0,12)); card.add(label("Tổng hợp trong kỳ",16,TEXT,Font.BOLD),BorderLayout.NORTH);
         JPanel row=new JPanel(new GridLayout(1,3,12,0)); row.setOpaque(false);
-        if(loai.equals(ThongKeDoanhThuController.DOANH_THU)){
+        if(loai.equals(ThongKeDoanhThuBusiness.DOANH_THU)){
             row.add(metric("Tổng thu",money(baoCao.tongThu),BODY)); row.add(metric("Hoàn tiền",money(baoCao.hoanTien),RED)); row.add(metric("Sau hoàn",money(baoCao.doanhThuThuan),PRIMARY));
-        } else if(loai.equals(ThongKeDoanhThuController.XE_PHIEU)){
+        } else if(loai.equals(ThongKeDoanhThuBusiness.XE_PHIEU)){
             row.add(metric("Xe tiếp nhận",String.valueOf(baoCao.xe),BODY)); row.add(metric("Phiếu sửa chữa",String.valueOf(baoCao.soLuong),BODY)); row.add(metric("Đã hoàn tất",String.valueOf(baoCao.hoanTat),PRIMARY));
         } else {
             row.add(metric("Mặt hàng có sử dụng",String.valueOf(baoCao.soLuong),BODY)); row.add(metric("Dịch vụ",String.valueOf(baoCao.rows.stream().filter(d->d.cells[0].equals("Dịch vụ")).count()),PRIMARY)); row.add(metric("Linh kiện",String.valueOf(baoCao.rows.stream().filter(d->d.cells[0].equals("Linh kiện")).count()),PRIMARY));
@@ -204,9 +204,9 @@ public class ThongKeBaoCaoUI extends JPanel {
 
     private JComponent buildChartCard(){
         JPanel p=cardPanel(); p.setLayout(new BorderLayout(0,10));
-        String title=loai.equals(ThongKeDoanhThuController.DOANH_THU)?"Doanh thu sau hoàn trong kỳ (triệu VNĐ)":loai.equals(ThongKeDoanhThuController.XE_PHIEU)?"Phiếu theo trạng thái":"Dịch vụ và linh kiện sử dụng nhiều";
+        String title=loai.equals(ThongKeDoanhThuBusiness.DOANH_THU)?"Doanh thu sau hoàn trong kỳ (triệu VNĐ)":loai.equals(ThongKeDoanhThuBusiness.XE_PHIEU)?"Phiếu theo trạng thái":"Dịch vụ và linh kiện sử dụng nhiều";
         p.add(label(title,16,TEXT,Font.BOLD),BorderLayout.NORTH);
-        p.add(new BarChart(baoCao.chartLabels,baoCao.chartValues,loai.equals(ThongKeDoanhThuController.DOANH_THU)),BorderLayout.CENTER);
+        p.add(new BarChart(baoCao.chartLabels,baoCao.chartValues,loai.equals(ThongKeDoanhThuBusiness.DOANH_THU)),BorderLayout.CENTER);
         return p;
     }
     private JComponent buildPaymentCard(){
@@ -241,8 +241,8 @@ public class ThongKeBaoCaoUI extends JPanel {
         return p;
     }
 
-    private String[] reportColumns(){return loai.equals(ThongKeDoanhThuController.DOANH_THU)?new String[]{"Ngày / kỳ","Số HĐ","Tiền mặt","Chuyển khoản","Tổng thu","Hoàn tiền","Sau hoàn"}:
-            loai.equals(ThongKeDoanhThuController.XE_PHIEU)?new String[]{"Trạng thái phiếu","Số phiếu","Số xe"}:new String[]{"Loại","Mã","Tên dịch vụ / linh kiện","Số phiếu","Số lượng","Thành tiền (VNĐ)"};}
+    private String[] reportColumns(){return loai.equals(ThongKeDoanhThuBusiness.DOANH_THU)?new String[]{"Ngày / kỳ","Số HĐ","Tiền mặt","Chuyển khoản","Tổng thu","Hoàn tiền","Sau hoàn"}:
+            loai.equals(ThongKeDoanhThuBusiness.XE_PHIEU)?new String[]{"Trạng thái phiếu","Số phiếu","Số xe"}:new String[]{"Loại","Mã","Tên dịch vụ / linh kiện","Số phiếu","Số lượng","Thành tiền (VNĐ)"};}
     private JComponent buildTableCard(){JPanel p=cardPanel();p.setLayout(new BorderLayout(0,0));String[] columns=reportColumns();
         DefaultTableModel m=new DefaultTableModel(columns,0){@Override public boolean isCellEditable(int row,int column){return false;}};
         for(Dong d:baoCao.rows)m.addRow(d.cells);
@@ -251,7 +251,7 @@ public class ThongKeBaoCaoUI extends JPanel {
         JScrollPane scroll=new JScrollPane(table);scroll.setBorder(BorderFactory.createLineBorder(BORDER));scroll.getViewport().setBackground(WHITE);
         scroll.setPreferredSize(new Dimension(880,Math.min(330,34+table.getRowHeight()*(m.getRowCount()+1))));p.add(scroll,BorderLayout.CENTER);
         JPanel footer=new JPanel(new BorderLayout());
-        if(loai.equals(ThongKeDoanhThuController.DOANH_THU)) footer.add(label("Doanh thu sau hoàn không phải lợi nhuận",12,SUBTLE,Font.PLAIN),BorderLayout.EAST);p.add(footer,BorderLayout.SOUTH);return p;}
+        if(loai.equals(ThongKeDoanhThuBusiness.DOANH_THU)) footer.add(label("Doanh thu sau hoàn không phải lợi nhuận",12,SUBTLE,Font.PLAIN),BorderLayout.EAST);p.add(footer,BorderLayout.SOUTH);return p;}
 
     private void capNhatTrangThaiXuat(){
         boolean current=baoCao!=null&&!loading&&baoCao.loai.equals(loai);

@@ -1,4 +1,4 @@
-package controller;
+package business;
 
 import dao.DashboardDAO;
 import dto.ChuCuaHangDashboardData;
@@ -16,15 +16,15 @@ import java.util.List;
  * Controller điều phối số liệu hiển thị cho Dashboard theo từng vai trò.
  * Ủy quyền truy vấn dữ liệu cho {@link DashboardDAO}, không chứa SQL trực tiếp.
  */
-public class DashboardController {
+public class DashboardBusiness {
 
     private final DashboardDAO dashboardDao;
 
-    public DashboardController() {
+    public DashboardBusiness() {
         this(new DashboardDAO());
     }
 
-    public DashboardController(DashboardDAO dashboardDao) {
+    public DashboardBusiness(DashboardDAO dashboardDao) {
         this.dashboardDao = dashboardDao;
     }
 
@@ -106,7 +106,7 @@ public class DashboardController {
                         List.<Object[]>of(new Object[] {
                                 "Phân hệ " + navId + " đang kết nối cơ sở dữ liệu thời gian thực.",
                                 "Tài khoản đang đăng nhập: " + nhanVien.getHoTen() + " ("
-                                        + AuthController.layTenVaiTro(nhanVien.getVaiTro()) + ")"
+                                        + AuthBusiness.layTenVaiTro(nhanVien.getVaiTro()) + ")"
                         }),
                         null
                 );
@@ -116,7 +116,7 @@ public class DashboardController {
                     Object rawRole = row[4];
                     if (rawRole instanceof String vtStr) {
                         VaiTro vt = VaiTro.valueOf(vtStr);
-                        row[4] = AuthController.layTenVaiTro(vt);
+                        row[4] = AuthBusiness.layTenVaiTro(vt);
                     }
                 }
             }

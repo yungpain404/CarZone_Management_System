@@ -1,7 +1,7 @@
 package ui;
 
-import controller.LinhKienController;
-import controller.PhieuYeuCauNhapLinhKienController;
+import business.LinhKienBusiness;
+import business.PhieuYeuCauNhapLinhKienBusiness;
 import entity.LinhKien;
 import entity.PhieuYeuCauNhapLinhKien;
 
@@ -35,8 +35,8 @@ public class QuanLyLinhKienUI extends JPanel {
     private static final Color SUBTLE = new Color(0x6B7D98);
     private static final Color RED = new Color(0xDC2626);
 
-    private final LinhKienController controller = new LinhKienController();
-    private final PhieuYeuCauNhapLinhKienController yeuCauController = new PhieuYeuCauNhapLinhKienController();
+    private final LinhKienBusiness controller = new LinhKienBusiness();
+    private final PhieuYeuCauNhapLinhKienBusiness yeuCauController = new PhieuYeuCauNhapLinhKienBusiness();
     private final JTextField txtTimKiem = new JTextField();
     private final JComboBox<String> cboKinhDoanh = new JComboBox<>(new String[]{"Tất cả", "Đang kinh doanh", "Ngừng kinh doanh"});
     private final JComboBox<String> cboTonKho = new JComboBox<>(new String[]{"Tất cả", "Còn hàng", "Hết hàng"});
@@ -278,13 +278,13 @@ public class QuanLyLinhKienUI extends JPanel {
     }
 
     private class LinhKienFormDialog extends JDialog{
-        private final LinhKienController formController;private final LinhKien existing;private final boolean adding;
+        private final LinhKienBusiness formController;private final LinhKien existing;private final boolean adding;
         private final JTextField txtTen=new JTextField();private final JComboBox<String> cboDonVi=new JComboBox<>(new String[]{"Cái","Bộ","Lít","Chai","Bình","Gói","Chiếc"});
         private final JSpinner spnDonGia=new JSpinner(new SpinnerNumberModel(150000d,1d,9999999999d,1000d));
         private final JSpinner spnTon=new JSpinner(new SpinnerNumberModel(0,0,Integer.MAX_VALUE,1));
         private final JCheckBox chkKinhDoanh=new JCheckBox("Đang kinh doanh",true);private final JLabel lblError=label("",12,RED,Font.PLAIN);
         private final JButton btnSave=button("Lưu",true);private final JButton btnCancel=button("Hủy",false);private LinhKien saved;private boolean saving;
-        LinhKienFormDialog(Window owner,LinhKienController controller,LinhKien existing,String code){
+        LinhKienFormDialog(Window owner,LinhKienBusiness controller,LinhKien existing,String code){
             super(owner,existing==null?"CarZone — Thêm linh kiện":"CarZone — Sửa linh kiện",ModalityType.APPLICATION_MODAL);
             this.formController=controller;this.existing=existing;this.adding=existing==null;setDefaultCloseOperation(DISPOSE_ON_CLOSE);
             setContentPane(buildForm(code));pack();setSize(680,550);setMinimumSize(new Dimension(620,510));setLocationRelativeTo(owner);bind();SwingUtilities.invokeLater(()->txtTen.requestFocusInWindow());

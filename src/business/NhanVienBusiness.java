@@ -1,4 +1,4 @@
-package controller;
+package business;
 
 import dao.NhanVienDAO;
 import entity.NhanVien;
@@ -9,14 +9,14 @@ import java.time.LocalDate;
 import java.util.List;
 
 /** Điều phối tra cứu và cập nhật hồ sơ nhân viên, chỉ dành cho Chủ cửa hàng. */
-public class NhanVienController {
+public class NhanVienBusiness {
     private final NhanVienDAO dao;
 
-    public NhanVienController() {
+    public NhanVienBusiness() {
         this(new NhanVienDAO());
     }
 
-    public NhanVienController(NhanVienDAO dao) {
+    public NhanVienBusiness(NhanVienDAO dao) {
         this.dao = dao;
     }
 

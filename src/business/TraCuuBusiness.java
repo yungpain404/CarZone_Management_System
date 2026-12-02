@@ -1,4 +1,4 @@
-package controller;
+package business;
 
 import dao.DichVuDAO;
 import dao.LinhKienDAO;
@@ -21,16 +21,16 @@ import java.util.List;
  * - Tiếp nhận viên: Không tra cứu được linh kiện và lịch sử sửa chữa (tra cứu: Dịch vụ, Khách hàng, Lịch sử tiếp nhận).
  * - Kỹ thuật viên: Không xem được khách hàng và lịch sử tiếp nhận (tra cứu: Dịch vụ, Linh kiện, Lịch sử sửa chữa).
  */
-public class TraCuuController {
+public class TraCuuBusiness {
     private final DichVuDAO dichVuDao;
     private final LinhKienDAO linhKienDao;
     private final TraCuuDAO traCuuDao;
 
-    public TraCuuController() {
+    public TraCuuBusiness() {
         this(new DichVuDAO(), new LinhKienDAO(), new TraCuuDAO());
     }
 
-    public TraCuuController(DichVuDAO dichVuDao, LinhKienDAO linhKienDao, TraCuuDAO traCuuDao) {
+    public TraCuuBusiness(DichVuDAO dichVuDao, LinhKienDAO linhKienDao, TraCuuDAO traCuuDao) {
         this.dichVuDao = dichVuDao;
         this.linhKienDao = linhKienDao;
         this.traCuuDao = traCuuDao;

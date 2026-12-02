@@ -1,6 +1,6 @@
 package ui;
 
-import controller.TaoPhieuDoiTraController;
+import business.TaoPhieuDoiTraBusiness;
 import entity.*;
 import enums.HuongXuLyDoiTra;
 import enums.VaiTro;
@@ -33,7 +33,7 @@ import static ui.MainFrame.*;
  */
 public class TaoPhieuDoiTraUI extends JPanel {
 
-    private final TaoPhieuDoiTraController controller = new TaoPhieuDoiTraController();
+    private final TaoPhieuDoiTraBusiness controller = new TaoPhieuDoiTraBusiness();
     private final DecimalFormat moneyFmt = new DecimalFormat("#,### đ");
     private final SimpleDateFormat dateFmt = new SimpleDateFormat("dd/MM/yyyy HH:mm");
 
@@ -424,7 +424,7 @@ public class TaoPhieuDoiTraUI extends JPanel {
     public static class ChiTietPhieuDoiTraModalDialog extends JDialog {
 
         private final PhieuDoiTra phieuDT;
-        private final TaoPhieuDoiTraController controller = new TaoPhieuDoiTraController();
+        private final TaoPhieuDoiTraBusiness controller = new TaoPhieuDoiTraBusiness();
         private final DecimalFormat moneyFmt = new DecimalFormat("#,### đ");
         private final SimpleDateFormat dateFmt = new SimpleDateFormat("dd/MM/yyyy HH:mm");
 
@@ -666,15 +666,14 @@ public class TaoPhieuDoiTraUI extends JPanel {
                     try {
                         List<ChiTietDoiTra> ds = get();
                         modelChiTiet.setRowCount(0);
-                        double tongHoan = 0;
+                        double tongHoan = controller.tinhTienHoanTra(ds);
                         int stt = 1;
                         for (ChiTietDoiTra ct : ds) {
                             String phanLoai = ct.getMaDV() != null ? "Dịch vụ" : "Linh kiện";
                             String ma = ct.getMaDV() != null ? ct.getMaDV() : ct.getMaLK();
                             String ten = ct.getTenHangMuc() != null ? ct.getTenHangMuc() : ma;
                             String dvt = ct.getDonViTinh() != null ? ct.getDonViTinh() : "--";
-                            double thanhTienHoan = ct.getHuongXuLy() == HuongXuLyDoiTra.HOAN_TIEN ? (ct.getSoLuong() * ct.getDonGia()) : 0.0;
-                            tongHoan += thanhTienHoan;
+                            double thanhTienHoan = controller.tinhThanhTienHoanTra(ct);
 
                             modelChiTiet.addRow(new Object[]{
                                     stt++,
@@ -732,7 +731,7 @@ public class TaoPhieuDoiTraUI extends JPanel {
     // ─────────────────────────────────────────────────────────────────────────
     public static class TaoPhieuDoiTraModalDialog extends JDialog {
 
-        private final TaoPhieuDoiTraController controller = new TaoPhieuDoiTraController();
+        private final TaoPhieuDoiTraBusiness controller = new TaoPhieuDoiTraBusiness();
         private final DecimalFormat moneyFmt = new DecimalFormat("#,### đ");
         private final SimpleDateFormat dateFmt = new SimpleDateFormat("dd/MM/yyyy HH:mm");
 
@@ -1284,11 +1283,10 @@ public class TaoPhieuDoiTraUI extends JPanel {
 
         private void capNhatBangDoiTra() {
             modelBangDT.setRowCount(0);
-            double tongHoan = 0;
+            double tongHoan = controller.tinhTienHoanTra(dsChiTietDoiTra);
             for (int i = 0; i < dsChiTietDoiTra.size(); i++) {
                 ChiTietDoiTra ct = dsChiTietDoiTra.get(i);
-                double tt = ct.getHuongXuLy() == HuongXuLyDoiTra.HOAN_TIEN ? (ct.getDonGia() * ct.getSoLuong()) : 0.0;
-                tongHoan += tt;
+                double tt = controller.tinhThanhTienHoanTra(ct);
 
                 String loai = ct.getMaDV() != null ? "Dịch vụ" : "Linh kiện";
                 String ma = ct.getMaDV() != null ? ct.getMaDV() : ct.getMaLK();

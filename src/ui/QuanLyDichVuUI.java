@@ -1,6 +1,6 @@
 package ui;
 
-import controller.DichVuController;
+import business.DichVuBusiness;
 import entity.DichVu;
 
 import javax.swing.*;
@@ -31,7 +31,7 @@ public class QuanLyDichVuUI extends JPanel {
     private static final Color SUBTLE = new Color(0x6B7D98);
     private static final Color RED = new Color(0xDC2626);
 
-    private final DichVuController controller = new DichVuController();
+    private final DichVuBusiness controller = new DichVuBusiness();
     private final JTextField txtTimKiem = new JTextField();
     private final JComboBox<String> cboTrangThai = new JComboBox<>(new String[]{"Tất cả", "Đang cung cấp", "Ngừng cung cấp"});
     private final JButton btnTim = button("Tìm kiếm", true);
@@ -486,7 +486,7 @@ public class QuanLyDichVuUI extends JPanel {
         private final boolean adding;
         private final String code;
         private final DichVu existing;
-        private final DichVuController formController;
+        private final DichVuBusiness formController;
         private final JTextField txtTen = new JTextField();
         private final JComboBox<String> cboDonVi = new JComboBox<>(new String[]{"Lần", "Gói", "Chiếc", "Giờ", "Bộ"});
         private final JSpinner spnDonGia = new JSpinner(new SpinnerNumberModel(150000d, 1d, 9999999999d, 1000d));
@@ -498,7 +498,7 @@ public class QuanLyDichVuUI extends JPanel {
         private DichVu savedService;
         private boolean saving;
 
-        DichVuFormDialog(Window owner, DichVuController controller, DichVu existing, String code) {
+        DichVuFormDialog(Window owner, DichVuBusiness controller, DichVu existing, String code) {
             super(owner, existing == null ? "CarZone — Thêm dịch vụ" : "CarZone — Sửa dịch vụ", ModalityType.APPLICATION_MODAL);
             this.adding = existing == null; this.existing = existing; this.code = code; this.formController = controller;
             setDefaultCloseOperation(DISPOSE_ON_CLOSE);

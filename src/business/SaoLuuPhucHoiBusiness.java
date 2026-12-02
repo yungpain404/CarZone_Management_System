@@ -1,4 +1,4 @@
-package controller;
+package business;
 
 import audit.AuditLogger;
 import backup.BackupResult;
@@ -16,7 +16,7 @@ import java.util.List;
  * Controller điều phối nghiệp vụ Sao lưu & Phục hồi CSDL cho Chủ cửa hàng.
  * Kiểm tra quyền trước khi ủy quyền xuống tầng hạ tầng/dữ liệu ({@link BackupService}).
  */
-public class SaoLuuPhucHoiController {
+public class SaoLuuPhucHoiBusiness {
 
     private static void yeuCauChuCuaHang() {
         if (UserSession.getInstance().getVaiTro() != VaiTro.CHU_CUA_HANG) {

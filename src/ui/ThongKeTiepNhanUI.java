@@ -1,6 +1,6 @@
 package ui;
 
-import controller.ThongKeTiepNhanController;
+import business.ThongKeTiepNhanBusiness;
 import dto.DoiTraRow;
 import dto.PhieuRow;
 import dto.PhieuTonDongRow;
@@ -35,7 +35,7 @@ import static ui.MainFrame.*;
  */
 public class ThongKeTiepNhanUI extends JPanel {
 
-    private final ThongKeTiepNhanController controller = new ThongKeTiepNhanController();
+    private final ThongKeTiepNhanBusiness controller = new ThongKeTiepNhanBusiness();
     private static final DecimalFormat PCT_FMT = new DecimalFormat("#,##0.00");
     private static final DecimalFormat INT_FMT = new DecimalFormat("#,###");
 

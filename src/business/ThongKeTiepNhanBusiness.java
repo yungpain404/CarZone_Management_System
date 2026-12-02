@@ -1,4 +1,4 @@
-package controller;
+package business;
 
 import dao.ThongKeTiepNhanDAO;
 import dto.DoiTraRow;
@@ -18,11 +18,11 @@ import java.util.Date;
  * TNV tự động bị giới hạn theo mã nhân viên của mình (maNVTiepNhan = session.maNV).
  * Quản lý / Chủ cửa hàng được quyền xem toàn bộ gara.
  */
-public class ThongKeTiepNhanController {
+public class ThongKeTiepNhanBusiness {
 
     private final ThongKeTiepNhanDAO thongKeDao;
 
-    public ThongKeTiepNhanController() {
+    public ThongKeTiepNhanBusiness() {
         this.thongKeDao = new ThongKeTiepNhanDAO();
     }
 

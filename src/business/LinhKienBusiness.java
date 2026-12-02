@@ -1,4 +1,4 @@
-package controller;
+package business;
 
 import dao.LinhKienDAO;
 import entity.LinhKien;
@@ -8,11 +8,11 @@ import session.UserSession;
 import java.util.List;
 
 /** Điều phối tra cứu và cập nhật danh mục linh kiện, chỉ dành cho Chủ cửa hàng. */
-public class LinhKienController {
+public class LinhKienBusiness {
     private final LinhKienDAO dao;
 
-    public LinhKienController() { this(new LinhKienDAO()); }
-    public LinhKienController(LinhKienDAO dao) { this.dao = dao; }
+    public LinhKienBusiness() { this(new LinhKienDAO()); }
+    public LinhKienBusiness(LinhKienDAO dao) { this.dao = dao; }
 
     public List<LinhKien> timKiem(String tuKhoa, Boolean dangKinhDoanh, Boolean conTon) {
         yeuCauChuCuaHang();

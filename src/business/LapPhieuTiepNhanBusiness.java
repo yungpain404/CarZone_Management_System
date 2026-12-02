@@ -1,4 +1,4 @@
-package controller;
+package business;
 
 import dao.ChiTietDichVuDAO;
 import dao.ChiTietLinhKienDAO;
@@ -18,7 +18,7 @@ import java.util.List;
 /**
  * Controller điều phối nghiệp vụ Quản lý & Lập phiếu tiếp nhận – sửa chữa (UC010, UC011 - Tiếp nhận viên).
  */
-public class LapPhieuTiepNhanController {
+public class LapPhieuTiepNhanBusiness {
 
     private final KhachHangDAO khachHangDao;
     private final XeDAO xeDao;
@@ -28,7 +28,7 @@ public class LapPhieuTiepNhanController {
     private final ChiTietDichVuDAO chiTietDichVuDao;
     private final ChiTietLinhKienDAO chiTietLinhKienDao;
 
-    public LapPhieuTiepNhanController() {
+    public LapPhieuTiepNhanBusiness() {
         this.khachHangDao = new KhachHangDAO();
         this.xeDao = new XeDAO();
         this.dichVuDao = new DichVuDAO();

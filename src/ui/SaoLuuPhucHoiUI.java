@@ -4,7 +4,7 @@ import backup.BackupResult;
 import backup.BackupType;
 import backup.BanSaoLuuItem;
 import backup.RestoreResult;
-import controller.SaoLuuPhucHoiController;
+import business.SaoLuuPhucHoiBusiness;
 import session.UserSession;
 import ui.MainFrame.AlertTriangleIcon;
 import ui.MainFrame.BackupIcon;
@@ -54,7 +54,7 @@ public class SaoLuuPhucHoiUI extends JPanel {
 
     private static final SimpleDateFormat DATE_FMT = new SimpleDateFormat("dd/MM/yyyy HH:mm:ss");
 
-    private final SaoLuuPhucHoiController controller = new SaoLuuPhucHoiController();
+    private final SaoLuuPhucHoiBusiness controller = new SaoLuuPhucHoiBusiness();
     private final DefaultTableModel modelHistory;
     private final JTable tblHistory;
     private final JComboBox<BackupType> cboType;

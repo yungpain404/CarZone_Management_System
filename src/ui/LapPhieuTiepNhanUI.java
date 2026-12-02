@@ -1,6 +1,6 @@
 package ui;
 
-import controller.LapPhieuTiepNhanController;
+import business.LapPhieuTiepNhanBusiness;
 import entity.*;
 import enums.TrangThaiPhieu;
 import session.UserSession;
@@ -28,7 +28,7 @@ import static ui.MainFrame.*;
  */
 public class LapPhieuTiepNhanUI extends JPanel {
 
-    private final LapPhieuTiepNhanController controller = new LapPhieuTiepNhanController();
+    private final LapPhieuTiepNhanBusiness controller = new LapPhieuTiepNhanBusiness();
     private final SimpleDateFormat timeFmt = new SimpleDateFormat("dd/MM/yyyy HH:mm");
     private final DecimalFormat moneyFmt = new DecimalFormat("#,### đ");
 

@@ -1,4 +1,4 @@
-package controller;
+package business;
 
 import dao.DichVuDAO;
 import entity.DichVu;
@@ -8,14 +8,14 @@ import session.UserSession;
 import java.util.List;
 
 /** Điều phối tra cứu và cập nhật dịch vụ, chỉ dành cho Chủ cửa hàng. */
-public class DichVuController {
+public class DichVuBusiness {
     private final DichVuDAO dao;
 
-    public DichVuController() {
+    public DichVuBusiness() {
         this(new DichVuDAO());
     }
 
-    public DichVuController(DichVuDAO dao) {
+    public DichVuBusiness(DichVuDAO dao) {
         this.dao = dao;
     }
 

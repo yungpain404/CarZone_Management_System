@@ -1,4 +1,4 @@
-package controller;
+package business;
 
 import dao.HoaDonDAO;
 import dao.PhieuDoiTraDAO;
@@ -14,6 +14,7 @@ import entity.ChiTietLinhKien;
 import entity.HoaDon;
 import entity.NhanVien;
 import entity.PhieuDoiTra;
+import enums.HuongXuLyDoiTra;
 import enums.TrangThaiThanhToan;
 import enums.VaiTro;
 import session.UserSession;
@@ -27,14 +28,14 @@ import java.util.List;
  * Controller điều phối nghiệp vụ Quản lý & Tạo phiếu đổi trả (UC012 - Tiếp nhận viên).
  * Kiểm tra hóa đơn đã thanh toán và còn trong vòng 7 ngày trước khi cho phép đổi trả.
  */
-public class TaoPhieuDoiTraController {
+public class TaoPhieuDoiTraBusiness {
 
     private final HoaDonDAO hoaDonDao;
     private final PhieuDoiTraDAO phieuDoiTraDao;
     private final ChiTietDichVuDAO chiTietDichVuDAO;
     private final ChiTietLinhKienDAO chiTietLinhKienDAO;
 
-    public TaoPhieuDoiTraController() {
+    public TaoPhieuDoiTraBusiness() {
         this.hoaDonDao = new HoaDonDAO();
         this.phieuDoiTraDao = new PhieuDoiTraDAO();
         this.chiTietDichVuDAO = new ChiTietDichVuDAO();
@@ -186,6 +187,26 @@ public class TaoPhieuDoiTraController {
     public List<PhieuDoiTra> timKiemPhieuDoiTra(String tuKhoa) {
         String maNV = UserSession.getInstance().getNhanVien().getMaNV();
         return phieuDoiTraDao.timKiem(tuKhoa, maNV);
+    }
+
+    /** Tính thành tiền hoàn trả của một dòng chi tiết đổi trả (chỉ tính mục HOAN_TIEN). */
+    public double tinhThanhTienHoanTra(ChiTietDoiTra ct) {
+        if (ct == null || ct.getHuongXuLy() != HuongXuLyDoiTra.HOAN_TIEN) {
+            return 0.0;
+        }
+        return ct.getSoLuong() * ct.getDonGia();
+    }
+
+    /** Tính tổng tiền hoàn trả từ danh sách chi tiết đổi trả. */
+    public double tinhTienHoanTra(List<ChiTietDoiTra> dsChiTiet) {
+        if (dsChiTiet == null || dsChiTiet.isEmpty()) {
+            return 0.0;
+        }
+        double tong = 0.0;
+        for (ChiTietDoiTra ct : dsChiTiet) {
+            tong += tinhThanhTienHoanTra(ct);
+        }
+        return tong;
     }
 
     /**

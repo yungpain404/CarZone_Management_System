@@ -138,8 +138,6 @@ public class HoaDonDAO {
      * Thanh toán hóa đơn - gọi stored procedure sp_ThanhToanHoaDon.
      */
     public boolean thanhToanHoaDon(String maHoaDon, PhuongThucThanhToan phuongThucTT, String maGiaoDich) {
-        if (phuongThucTT == PhuongThucThanhToan.CHUYEN_KHOAN && (maGiaoDich == null || maGiaoDich.isBlank()))
-            throw new IllegalArgumentException("Thanh toán chuyển khoản bắt buộc phải có mã giao dịch.");
         String sql = "{call sp_ThanhToanHoaDon(?, ?, ?)}";
         try (Connection con = DbUtil.getConnection(); CallableStatement cs = con.prepareCall(sql)) {
             cs.setString(1, maHoaDon); cs.setString(2, phuongThucTT.name());

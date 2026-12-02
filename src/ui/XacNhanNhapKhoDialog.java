@@ -1,6 +1,6 @@
 package ui;
 
-import controller.PhieuYeuCauNhapLinhKienController;
+import business.PhieuYeuCauNhapLinhKienBusiness;
 import entity.PhieuYeuCauNhapLinhKien;
 
 import javax.swing.*;
@@ -23,7 +23,7 @@ public class XacNhanNhapKhoDialog extends JDialog {
     private static final Color SUBTLE = new Color(0x6B7D98);
     private static final Color RED = new Color(0xDC2626);
 
-    private final PhieuYeuCauNhapLinhKienController controller;
+    private final PhieuYeuCauNhapLinhKienBusiness controller;
     private final PhieuYeuCauNhapLinhKien request;
     private final JSpinner spnReceived;
     private final JTextField txtAfter = readOnlyField();
@@ -36,7 +36,7 @@ public class XacNhanNhapKhoDialog extends JDialog {
     private boolean saving;
 
     public XacNhanNhapKhoDialog(Window owner, PhieuYeuCauNhapLinhKien request,
-                                PhieuYeuCauNhapLinhKienController controller) {
+                                PhieuYeuCauNhapLinhKienBusiness controller) {
         super(owner, "CarZone — Xác nhận nhập kho", ModalityType.APPLICATION_MODAL);
         this.request = request;
         this.controller = controller;

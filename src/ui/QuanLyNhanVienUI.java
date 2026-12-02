@@ -1,6 +1,6 @@
 package ui;
 
-import controller.NhanVienController;
+import business.NhanVienBusiness;
 import entity.NhanVien;
 import entity.TaiKhoan;
 import enums.VaiTro;
@@ -42,7 +42,7 @@ public class QuanLyNhanVienUI extends JPanel {
     private static final Color RED = new Color(0xCA4850);
     private static final DateTimeFormatter DATE_FORMAT = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
-    private final NhanVienController controller = new NhanVienController();
+    private final NhanVienBusiness controller = new NhanVienBusiness();
     private final JTextField txtTimKiem = new JTextField();
     private final JComboBox<String> cboVaiTro = new JComboBox<>(new String[]{
             "Tất cả", "Chủ cửa hàng", "Tiếp nhận viên", "Kỹ thuật viên"});
@@ -435,7 +435,7 @@ public class QuanLyNhanVienUI extends JPanel {
     private class NhanVienFormDialog extends JDialog {
         private final boolean adding;
         private final NhanVien existing;
-        private final NhanVienController formController;
+        private final NhanVienBusiness formController;
         private final JTextField txtMa = new JTextField();
         private final JComboBox<VaiTro> cboRole = new JComboBox<>(VaiTro.values());
         private final JTextField txtTen = new JTextField();
@@ -452,7 +452,7 @@ public class QuanLyNhanVienUI extends JPanel {
         private NhanVien savedEmployee;
         private boolean saving;
 
-        NhanVienFormDialog(Window owner, NhanVienController controller, NhanVien existing) {
+        NhanVienFormDialog(Window owner, NhanVienBusiness controller, NhanVien existing) {
             super(owner, existing == null ? "CarZone — Thêm hồ sơ nhân viên" : "CarZone — Sửa hồ sơ nhân viên", ModalityType.APPLICATION_MODAL);
             this.adding = existing == null; this.existing = existing; this.formController = controller;
             setDefaultCloseOperation(DISPOSE_ON_CLOSE); setContentPane(buildForm());
