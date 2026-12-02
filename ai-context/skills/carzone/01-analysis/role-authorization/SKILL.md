@@ -1,6 +1,6 @@
 ---
 name: role-authorization
-description: Dùng khi thêm hoặc sửa chức năng có phân quyền, menu theo vai trò, hoặc dữ liệu chỉ được xem theo nhân viên trong CarZone. Bao gồm kiểm tra quyền ở UI, controller và database, không chỉ ẩn nút.
+description: Dùng khi thêm hoặc sửa chức năng có phân quyền, menu theo vai trò, hoặc dữ liệu chỉ được xem theo nhân viên trong CarZone. Bao gồm kiểm tra quyền ở UI, business và database, không chỉ ẩn nút.
 ---
 
 # Phân quyền theo vai trò
@@ -13,7 +13,7 @@ Bảo đảm mỗi hành động chỉ được thực hiện bởi đúng vai t
 
 - `enums.VaiTro`
 - `session.UserSession`
-- `controller.AuthController.layDanhSachNavigationTheoRole`
+- `business.AuthBusiness.layDanhSachNavigationTheoRole`
 - `ai-context/skills/carzone/ROLE_USECASE_MATRIX.md`
 - Trigger/procedure trong V1
 
@@ -25,7 +25,7 @@ Bảo đảm mỗi hành động chỉ được thực hiện bởi đúng vai t
    - TNV: bản ghi có `maNVTiepNhan`/`maNV` là của mình.
    - KTV: bản ghi có `maNVKyThuat`/`maNVLap` là của mình.
 3. Thiết kế chặn ở UI: ẩn menu/nút, không mở trang.
-4. Thiết kế chặn ở controller: đọc `UserSession`, trả lỗi nếu sai vai trò hoặc sai chủ sở hữu.
+4. Thiết kế chặn ở `business`: đọc `UserSession`, trả lỗi nếu sai vai trò hoặc sai chủ sở hữu.
 5. Thiết kế chặn ở DAO: thêm điều kiện `maNV` vào query cho TNV/KTV.
 6. Đối chiếu trigger/procedure: không thiết kế luồng mà DB chắc chắn chặn.
 7. Viết test quyền cho từng vai trò, gồm cả trường hợp cố tình gọi sai.

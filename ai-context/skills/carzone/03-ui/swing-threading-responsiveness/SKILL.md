@@ -9,7 +9,7 @@ description: Dùng khi màn hình Swing gọi database, tìm kiếm, tải bản
 
 - Mọi thao tác UI chạy trên EDT.
 - Mọi tác vụ I/O/DB chạy ngoài EDT.
-- Không gọi `DbUtil`, DAO, controller có truy vấn trên EDT.
+- Không gọi `DbUtil`, DAO trực tiếp, hoặc `business` có truy vấn trên EDT.
 - Dùng `SwingWorker<T, V>` cho tác vụ nền.
 
 ## Mẫu
@@ -18,7 +18,7 @@ description: Dùng khi màn hình Swing gọi database, tìm kiếm, tải bản
 new SwingWorker<List<XxxRow>, Void>() {
     @Override
     protected List<XxxRow> doInBackground() throws Exception {
-        return controller.layDanhSach(...);
+        return xxxBusiness.layDanhSach(...);
     }
 
     @Override

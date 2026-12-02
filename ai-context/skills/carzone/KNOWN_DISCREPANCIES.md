@@ -78,10 +78,10 @@ Mỗi mục ghi: hiện tượng, nguồn, cách xử lý. Không tự chọn b�
 - Hệ quả: có thể vào giao diện quản trị mà không xác thực.
 - Xử lý: bỏ fallback, chuyển về `DangNhapUI`; chỉ mở khung chính khi `UserSession.daDangNhap()`.
 
-## D14 — UI/controller truy vấn SQL trực tiếp
+## D14 — UI/controller truy vấn SQL trực tiếp (Đã xử lý 02/12/2026 trên `refactor/three-tier`)
 
-- `DashboardUI` và `DashboardController` có câu SQL trực tiếp; trái kiến trúc `ui -> controller -> dao`.
-- Xử lý: chuyển query sang DAO mới (ví dụ `DashboardDao`/các DAO nghiệp vụ), controller chỉ điều phối. Không nhân rộng mẫu này.
+- Trước đây `MainFrame` và `DashboardController` có câu SQL trực tiếp; `ThongTinCaNhanUI` và `YeuCauLinhKienKTVUI` gọi DAO trực tiếp.
+- Đã xử lý: tách toàn bộ SQL sang `DashboardDAO`, dọn SQL/`DbUtil`/DAO khỏi `ui`, chuyển tầng giữa thành `business` (`*Business`) và tách DTO sang `src/dto/`. Không nhân rộng mẫu cũ.
 
 ## D15 — Hard-code username `sa`
 

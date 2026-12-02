@@ -30,7 +30,7 @@ Ký hiệu: `F` = toàn bộ, `O` = chỉ dữ liệu của mình/được giao,
 Quyền phải được kiểm tra ở ba tầng, không chỉ ẩn nút:
 
 1. **UI**: chỉ hiển thị menu/nút được phép; không phải lớp bảo vệ duy nhất.
-2. **Controller**: đọc `UserSession.getInstance().getVaiTro()` và `getMaNV()`; từ chối nếu không đúng vai trò hoặc không phải chủ sở hữu.
+2. **Business**: đọc `UserSession.getInstance().getVaiTro()` và `getMaNV()`; từ chối nếu không đúng vai trò hoặc không phải chủ sở hữu.
 3. **Database**: trigger/procedure là chốt cuối; không bỏ qua bằng câu SQL khác.
 
 Không nhận vai trò từ tham số UI, không đọc role từ biến toàn cục tự tạo, không dùng nhân viên mặc định khi chưa đăng nhập.

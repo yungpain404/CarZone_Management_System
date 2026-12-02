@@ -64,12 +64,12 @@ Xuất danh sách file:
 
 ```text
 src/entity/...              (chỉ sửa nếu thiếu trường/hành vi)
-src/dao/XxxDao.java         (mới/sửa)
-src/dao/impl/XxxDaoImpl.java
-src/controller/XxxController.java
+src/dto/...                 (DTO độc lập nếu cần)
+src/dao/XxxDAO.java         (mới/sửa, JDBC thuần duy nhất)
+src/business/XxxBusiness.java
 src/ui/XxxUI.java
 src/enums/...               (chỉ khi có trạng thái mới, cần duyệt)
-infra/database/.../V3__...  (chỉ khi schema thật sự đổi)
+infra/database/.../V...     (chỉ khi schema thật sự đổi)
 ```
 
 Ghi rõ:
@@ -100,15 +100,14 @@ Nếu chưa mở được Figma, dừng và xin ảnh/mô tả. Không tự sán
 
 Thứ tự an toàn:
 
-1. Entity/enum (nếu cần).
-2. DAO interface.
-3. DAO impl + mapping + procedure.
-4. Controller + quyền + validate + dịch lỗi.
-5. UI + luồng sự kiện + `SwingWorker`.
-6. Đăng ký menu/trang.
-7. Test.
+1. Entity/enum/DTO (nếu cần).
+2. DAO (`src/dao/*DAO.java`) + mapping + procedure.
+3. Business (`src/business/*Business.java`) + quyền + validate + tính toán + dịch lỗi.
+4. UI (`src/ui/*UI.java`) + luồng sự kiện + `SwingWorker`.
+5. Đăng ký menu/trang.
+6. Biên dịch (`mvn -q compile`) và test.
 
-Không viết UI trước khi chốt hợp đồng controller/DAO.
+Không viết UI trước khi chốt hợp đồng Business/DAO.
 
 ### Bước 8 — Kiểm thử
 
@@ -129,7 +128,7 @@ Nếu chưa chạy được test, ghi rõ "chưa chạy" và lý do. Không ghi 
 Dùng `05-quality/code-review-completion`. Kiểm tra:
 
 - Đúng UC, đúng quyền, đúng luật.
-- Không SQL trong UI/controller.
+- Không SQL trong UI/`business`.
 - Không sinh mã/không cập nhật tồn kho ở Java.
 - Không mock, không nhân viên mặc định.
 - Resource JDBC đóng đúng.
@@ -162,7 +161,7 @@ Dừng và hỏi nếu:
 - UC không có trong tài liệu hoặc trái DB.
 - Quyền của vai trò chưa rõ.
 - Cần đổi schema/migration cũ.
-- Cần thêm thư viện/ORM/service layer.
+- Cần thêm thư viện/ORM/tái tạo `service` hay `controller`.
 - Cần đổi công thức tiền, thuế, khuyến mại, bảo hành.
 - Figma không truy cập được.
 - Phát hiện dữ liệu thật bị ảnh hưởng.

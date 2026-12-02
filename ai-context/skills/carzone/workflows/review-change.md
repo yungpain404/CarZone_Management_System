@@ -28,11 +28,10 @@ Nếu chưa cấu hình surefire JUnit 5, ghi rõ và không tuyên bố test đ
 
 ## 3. Kiểm tra kiến trúc
 
-- [ ] UI không có SQL, không gọi `DbUtil`, không xử lý nghiệp vụ.
-- [ ] Controller không có SQL; chỉ điều phối DAO, kiểm quyền, validate, dịch lỗi.
-- [ ] DAO interface không có SQL.
-- [ ] DAO impl dùng `PreparedStatement`, `try-with-resources`.
-- [ ] Không thêm service layer, Hibernate/JPA, thư viện mới.
+- [ ] UI không có SQL, không gọi `DbUtil`, không gọi DAO, không xử lý/tính toán nghiệp vụ.
+- [ ] Business (`src/business/`) không có SQL/`DbUtil`, không import Swing/AWT/UI; chỉ điều phối DAO, kiểm quyền, validate, tính toán nghiệp vụ, dịch lỗi.
+- [ ] DAO (`src/dao/*DAO.java`) dùng `PreparedStatement`, `try-with-resources`, không chứa inner DTO công khai.
+- [ ] Không tái tạo `service`, `controller`, `dao.impl`, Hibernate/JPA, hoặc thêm thư viện mới.
 - [ ] Entity vẫn là POJO; ngày/tiền theo đúng kiểu hiện có (`Date`/`LocalDate`, `double`).
 - [ ] Không hard-code mã, mật khẩu, chuỗi kết nối.
 
@@ -40,7 +39,7 @@ Nếu chưa cấu hình surefire JUnit 5, ghi rõ và không tuyên bố test đ
 
 - [ ] Vai trò lấy từ `UserSession`, không từ tham số UI.
 - [ ] Menu/nút ẩn đúng vai trò.
-- [ ] Controller chặn lại, không chỉ ẩn nút.
+- [ ] Business chặn lại, không chỉ ẩn nút.
 - [ ] Dữ liệu TNV/KTV được lọc theo `maNV`.
 - [ ] Không có nhân viên mặc định/fallback khi chưa đăng nhập.
 - [ ] DB trigger/procedure vẫn là chốt cuối.

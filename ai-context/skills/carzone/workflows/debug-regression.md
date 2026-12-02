@@ -19,13 +19,13 @@ Không sửa code khi chưa tái hiện được hoặc chưa hiểu luồng.
 Đi theo luồng:
 
 ```text
-UI -> controller -> DAO interface -> DAO impl -> SQL/procedure/trigger -> DB
+UI -> business -> DAO -> SQL/procedure/trigger -> DB
 ```
 
 Câu hỏi:
 
 - Lỗi ở hiển thị hay dữ liệu?
-- Controller có bị gọi không?
+- `*Business` có bị gọi không?
 - DAO có chạy không?
 - SQL có trả dòng nào không?
 - Trigger/procedure có chặn không?
@@ -38,7 +38,7 @@ Nếu dashboard trống: kiểm tra tên cột trước. Các lỗi đã biết:
 - `getVaiTro()` và `getMaNV()` có đúng người không?
 - Có đang dùng nhân viên mặc định `CCH001` không?
 - Query có lọc `maNV` không?
-- UI có ẩn nút nhưng controller vẫn cho qua không?
+- UI có ẩn nút nhưng `business` vẫn cho qua không?
 
 ## 4. Kiểm tra DB
 

@@ -52,36 +52,38 @@ CarZone/
 │       ├── fly_way_migrations/V2__update_KhachHang_Entity.sql
 │       └── seed/CarZone_Demo.sql
 └── src/
-    ├── app/          # Main.java, Test.java
+    ├── app/          # App.java (entry point)
+    ├── audit/        # AuditStatementProxy, PhatHienHanhViPhiLy, PinVerificationManager, PinUiHandler
+    ├── backup/       # BackupService, BackupScheduler, AppShutdownManager
+    ├── business/     # Tầng Business Logic (*Business: AuthBusiness, DashboardBusiness, LapHoaDonThanhToanBusiness, ...)
     ├── connectDB/    # DatabaseConfig, DbUtil
-    ├── controller/   # AuthController, DangNhapController, DashboardController
-    ├── dao/          # interface DAO
-    ├── dao/impl/     # JDBC implementation
-    ├── entity/       # POJO
+    ├── dao/          # DAO JDBC thuần đơn nhất (*DAO.java, không interface/dao.impl)
+    ├── dto/          # DTO độc lập giữa DAO, Business và UI
+    ├── entity/       # POJO thuần
     ├── enums/        # trạng thái, vai trò
     ├── session/      # UserSession Singleton
-    └── ui/           # DangNhapUI, DashboardUI, KhoiDongUI, MainFrame
+    └── ui/           # DangNhapUI, MainFrame, SwingPinUiHandler, *UI
 ```
 
-## 5. Kiến trúc mục tiêu
+## 5. Kiến trúc mục tiêu (3-Layer: Presentation → Business Logic → Data)
 
 Luồng phụ thuộc một chiều:
 
 ```text
-ui -> controller -> dao (interface) -> dao.impl -> entity/enums
-                                  \-> connectDB.DbUtil
-session <- controller/ui (chỉ đọc thông tin phiên)
+ui -> business -> dao -> entity/dto/enums
+                    \-> connectDB.DbUtil
+session <- business / ui (chỉ đọc thông tin phiên)
 ```
 
-- `ui`: dựng giao diện, bắt sự kiện, gọi controller. Không SQL, không nghiệp vụ, không mock dữ liệu. Việc nặng chạy qua `SwingWorker`.
-- `controller`: kiểm tra quyền từ `UserSession`, validate sớm, điều phối DAO, dịch lỗi DB sang thông báo tiếng Việt, trả DTO/kết quả cho UI.
-- `dao`: interface nghiệp vụ, không SQL.
-- `dao.impl`: JDBC, `PreparedStatement`, `try-with-resources`, mapping ResultSet, gọi procedure.
+- `ui`: dựng giao diện, bắt sự kiện, gọi `*Business`. Không SQL, không `DbUtil`, không gọi DAO, không tự tính tiền/nghiệp vụ, không mock dữ liệu. Việc nặng chạy qua `SwingWorker`.
+- `business`: kiểm tra quyền từ `UserSession`, validate sớm, tính toán nghiệp vụ (tạm tính hóa đơn, hoàn tiền, thống kê...), điều phối DAO, dịch lỗi DB sang thông báo tiếng Việt, trả DTO/kết quả cho UI. Không import Swing/AWT/UI hay SQL/`DbUtil`.
+- `dao`: lớp JDBC thuần duy nhất cho mỗi bảng/nhóm (`*DAO.java`), `PreparedStatement`, `try-with-resources`, mapping ResultSet, gọi procedure.
+- `dto`: DTO độc lập truyền dữ liệu giữa các tầng.
 - `entity`: POJO, validate trong setter thường, có `setXxxRaw` cho DAO.
-- `enums`: `VaiTro`, `TrangThaiPhieu`, `TrangThaiThanhToan`, `TrangThaiYeuCau`, `PhuongThucThanhToan`, `HuongXuLyDoiTra`.
-- `session.UserSession`: Singleton giữ `TaiKhoan`, `NhanVien`, thời điểm đăng nhập.
+- `enums`: `VaiTro`, `TrangThaiPhieu`, `TrangThaiThanhToan`, `TrangThaiYeuCau`, `PhuongThucThanhToan`, `HuongXuLyDoiTra`, `CheDoTruyCap`.
+- `session.UserSession`: Singleton giữ `TaiKhoan`, `NhanVien`, cấu hình quyền, thời điểm đăng nhập.
 
-Không có `service` layer. Không tạo lại `service` nếu chưa được duyệt. Controller hiện tại có thể đang chứa SQL (`DashboardController`); đó là nợ kỹ thuật cần chuyển về DAO, không phải chuẩn để noi theo.
+Đã bỏ hoàn toàn `service`, `controller` và `dao.impl` (sau đợt chuẩn hóa 3 tầng 02/12/2026 trên `refactor/three-tier`). Không tạo lại các cấu trúc cũ này.
 
 ## 6. Quy ước code
 

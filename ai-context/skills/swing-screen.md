@@ -1,6 +1,6 @@
 ---
 name: swing-screen
-description: Dùng khi tạo hoặc sửa một màn hình/form Java Swing trong package ui của CarZone. Không dùng cho logic controller/dao.
+description: Dùng khi tạo hoặc sửa một màn hình/form Java Swing trong package ui của CarZone. Không dùng cho logic business/dao.
 ---
 
 # Kỹ năng và Quy chuẩn xây dựng Giao diện Swing (CarZone UI)
@@ -144,7 +144,7 @@ Mỗi màn hình/form tương tác phải triển khai đầy đủ các bước
    - Nhấn `Enter` ở ô trên tự động chuyển sang ô dưới.
    - Nhấn `Enter` ở ô cuối cùng tự động kích hoạt nút hành động chính (Đăng nhập / Lưu / Xác nhận).
 3. **Phản hồi lỗi thời gian thực**:
-   - Validate sớm các trường bắt buộc / định dạng tại tầng UI trước khi gọi Controller.
+   - Validate sớm định dạng hiển thị cơ bản tại UI trước khi gọi lớp `business` (nhưng mọi luật/tính toán nghiệp vụ phải nằm trong `business`).
    - Hiển thị lỗi trên khung thông báo đỏ/hồng chuẩn Figma (ví dụ: `pnlError`).
    - Lắng nghe sự kiện gõ phím (`DocumentListener`): Khi người dùng bắt đầu chỉnh sửa lại, tự động ẩn thông báo lỗi cũ để giao diện sạch sẽ.
 4. **Trạng thái đang xử lý (Loading State) & Chống spam click**:
@@ -152,8 +152,8 @@ Mỗi màn hình/form tương tác phải triển khai đầy đủ các bước
    - Đổi nhãn nút sang trạng thái đang chạy (ví dụ: `"Đang đăng nhập…"`, `"Đang lưu…"`).
    - Cập nhật thông điệp tiến trình trên Status Bar bên dưới.
 5. **Xử lý bất đồng bộ bằng `SwingWorker`**:
-   - Tác vụ gọi Controller / DB / mã hóa bắt buộc chạy trong `doInBackground()` của `SwingWorker`.
-   - Tuyệt đối không gọi tác vụ nặng trực tiếp trên Event Dispatch Thread (EDT) làm treo giao diện.
+   - Tác vụ gọi `business` / mã hóa bắt buộc chạy trong `doInBackground()` của `SwingWorker`.
+   - Tuyệt đối không gọi trực tiếp `dao.*`, `DbUtil`, viết SQL hoặc chạy tác vụ nặng trên Event Dispatch Thread (EDT).
 6. **Hỗ trợ đầy đủ các nút phụ trợ**:
    - Nút `Help`: Modal hướng dẫn định dạng mã, quy ước nghiệp vụ của màn hình.
    - Nút `About`: Modal thông tin phần mềm CarZone.
