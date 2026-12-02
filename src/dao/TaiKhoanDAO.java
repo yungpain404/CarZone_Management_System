@@ -22,6 +22,11 @@ import java.util.List;
  */
 public class TaiKhoanDAO {
 
+    /** Kiểm tra kết nối tới cơ sở dữ liệu. */
+    public boolean isDatabaseOnline() {
+        return DbUtil.isDatabaseOnline();
+    }
+
     /** Tìm hồ sơ nhân viên và trạng thái cấp tài khoản theo từ khóa. */
     public List<NhanVien> timKiemHoSo(String tuKhoa) {
         if (tuKhoa == null || tuKhoa.isBlank()) return List.of();

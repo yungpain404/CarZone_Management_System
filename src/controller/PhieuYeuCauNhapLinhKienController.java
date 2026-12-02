@@ -1,6 +1,8 @@
 package controller;
 
+import dao.LinhKienDAO;
 import dao.PhieuYeuCauNhapLinhKienDAO;
+import entity.LinhKien;
 import entity.NhanVien;
 import entity.PhieuYeuCauNhapLinhKien;
 import enums.TrangThaiYeuCau;
@@ -13,9 +15,14 @@ import java.util.List;
 /** Điều phối tra cứu và xử lý yêu cầu nhập linh kiện của Chủ cửa hàng. */
 public class PhieuYeuCauNhapLinhKienController {
     private final PhieuYeuCauNhapLinhKienDAO dao;
+    private final LinhKienDAO linhKienDao;
 
-    public PhieuYeuCauNhapLinhKienController() { this(new PhieuYeuCauNhapLinhKienDAO()); }
-    public PhieuYeuCauNhapLinhKienController(PhieuYeuCauNhapLinhKienDAO dao) { this.dao = dao; }
+    public PhieuYeuCauNhapLinhKienController() { this(new PhieuYeuCauNhapLinhKienDAO(), new LinhKienDAO()); }
+    public PhieuYeuCauNhapLinhKienController(PhieuYeuCauNhapLinhKienDAO dao) { this(dao, new LinhKienDAO()); }
+    public PhieuYeuCauNhapLinhKienController(PhieuYeuCauNhapLinhKienDAO dao, LinhKienDAO linhKienDao) {
+        this.dao = dao;
+        this.linhKienDao = linhKienDao;
+    }
 
     public List<PhieuYeuCauNhapLinhKien> timKiem(String tuKhoa, TrangThaiYeuCau trangThai) {
         yeuCauChuCuaHang();
@@ -55,6 +62,12 @@ public class PhieuYeuCauNhapLinhKienController {
     // ─────────────────────────────────────────────────────────────────────────
     // NGHIỆP VỤ CỦA KỸ THUẬT VIÊN
     // ─────────────────────────────────────────────────────────────────────────
+
+    /** Danh sách linh kiện đang kinh doanh để Kỹ thuật viên chọn khi lập yêu cầu. */
+    public List<LinhKien> layDanhMucLinhKienHoatDong() {
+        yeuCauKyThuatVien();
+        return linhKienDao.timKiem(null, true, null);
+    }
 
     /** Dự đoán trước mã yêu cầu tiếp theo sẽ được sinh. */
     public String layMaYeuCauTiepTheo() {

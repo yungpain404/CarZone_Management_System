@@ -1,7 +1,10 @@
 package ui;
 
-import audit.AuditLogger;
-import backup.*;
+import backup.BackupResult;
+import backup.BackupType;
+import backup.BanSaoLuuItem;
+import backup.RestoreResult;
+import controller.SaoLuuPhucHoiController;
 import session.UserSession;
 import ui.MainFrame.AlertTriangleIcon;
 import ui.MainFrame.BackupIcon;
@@ -51,6 +54,7 @@ public class SaoLuuPhucHoiUI extends JPanel {
 
     private static final SimpleDateFormat DATE_FMT = new SimpleDateFormat("dd/MM/yyyy HH:mm:ss");
 
+    private final SaoLuuPhucHoiController controller = new SaoLuuPhucHoiController();
     private final DefaultTableModel modelHistory;
     private final JTable tblHistory;
     private final JComboBox<BackupType> cboType;
@@ -481,7 +485,7 @@ public class SaoLuuPhucHoiUI extends JPanel {
         new SwingWorker<List<BanSaoLuuItem>, Void>() {
             @Override
             protected List<BanSaoLuuItem> doInBackground() {
-                return BackupService.getInstance().layDanhSachBanSaoLuu();
+                return controller.layDanhSachBanSaoLuu();
             }
 
             @Override
@@ -509,7 +513,7 @@ public class SaoLuuPhucHoiUI extends JPanel {
                                 item.getLoaiHienThi(),
                                 item.tenTep() != null ? item.tenTep() : "—",
                                 item.thoiDiemTao() != null ? DATE_FMT.format(item.thoiDiemTao()) : "—",
-                                AuditLogger.formatDungLuong(item.dungLuongBytes()),
+                                controller.dinhDangDungLuong(item.dungLuongBytes()),
                                 item.nguoiThucHien() != null ? item.nguoiThucHien() : "Tự động"
                         });
                     }
@@ -525,7 +529,7 @@ public class SaoLuuPhucHoiUI extends JPanel {
                             + (lastLog != null ? DATE_FMT.format(lastLog.thoiDiemTao()) : "Chưa có")
                             + "</b></font></html>");
 
-                    boolean schedulerRunning = BackupScheduler.getInstance().dangChay();
+                    boolean schedulerRunning = controller.dangChayLichTuDong();
                     if (schedulerRunning) {
                         lblStatusDot.setIcon(new DotIcon(C_SUCCESS, 6));
                         lblStatusQuartz.setText("Đang hoạt động");
@@ -576,7 +580,7 @@ public class SaoLuuPhucHoiUI extends JPanel {
         new SwingWorker<BackupResult, Void>() {
             @Override
             protected BackupResult doInBackground() {
-                return BackupService.getInstance().thucHienSaoLuuThuCong(finalType, ghiChu);
+                return controller.thucHienSaoLuuThuCong(finalType, ghiChu);
             }
 
             @Override
@@ -590,7 +594,7 @@ public class SaoLuuPhucHoiUI extends JPanel {
                         JOptionPane.showMessageDialog(SaoLuuPhucHoiUI.this,
                                 "<html><b>Sao lưu " + finalType.getTenHienThi() + " thành công!</b><br><br>"
                                         + "• Tệp: <code>" + result.fileName() + "</code><br>"
-                                        + "• Dung lượng: <b>" + AuditLogger.formatDungLuong(result.sizeBytes())
+                                        + "• Dung lượng: <b>" + controller.dinhDangDungLuong(result.sizeBytes())
                                         + "</b><br>"
                                         + "• Thời gian thực thi: <b>" + result.durationMs() + " ms</b></html>",
                                 "Thông báo thành công", JOptionPane.INFORMATION_MESSAGE);
@@ -835,7 +839,7 @@ public class SaoLuuPhucHoiUI extends JPanel {
         new SwingWorker<RestoreResult, Void>() {
             @Override
             protected RestoreResult doInBackground() {
-                return BackupService.getInstance().thucHienPhucHoi(duongDanBak);
+                return controller.thucHienPhucHoi(duongDanBak);
             }
 
             @Override

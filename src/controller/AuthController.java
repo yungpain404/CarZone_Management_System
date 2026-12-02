@@ -1,6 +1,5 @@
 package controller;
 
-import connectDB.DbUtil;
 import dao.TaiKhoanDAO;
 import dao.QuyenTaiKhoanDAO;
 import dto.CauHinhQuyen;
@@ -114,7 +113,7 @@ public class AuthController {
         }
 
         // 2. Kiểm tra trạng thái kết nối CSDL thực tế
-        if (!DbUtil.isDatabaseOnline()) {
+        if (!taiKhoanDao.isDatabaseOnline()) {
             return new KetQuaXacThuc(false, "Không thể kết nối đến cơ sở dữ liệu SQL Server. Vui lòng kiểm tra Docker.",
                     null);
         }
@@ -160,6 +159,38 @@ public class AuthController {
         }
 
         return new KetQuaXacThuc(true, "Chào mừng " + nhanVien.getHoTen() + "!", nhanVien);
+    }
+
+    /** Kiểm tra kết nối CSDL qua tầng DAO (phục vụ màn hình khởi động). */
+    public boolean kiemTraKetNoiCSDL() {
+        return taiKhoanDao.isDatabaseOnline();
+    }
+
+    /** Đổi mật khẩu cho tài khoản đang đăng nhập (kiểm tra đầu vào, đối chiếu mật khẩu cũ, băm SHA-256 và lưu DAO). */
+    public void doiMatKhau(String matKhauCu, String matKhauMoi, String xacNhanMatKhauMoi) {
+        String username = UserSession.getInstance().getTenDangNhap();
+        if (username == null || username.isBlank() || "Chưa có tài khoản".equals(username)) {
+            throw new IllegalStateException("Tài khoản hiện tại chưa được cấp quyền đăng nhập.");
+        }
+        if (matKhauCu == null || matKhauCu.isBlank() || matKhauMoi == null || matKhauMoi.isBlank()) {
+            throw new IllegalArgumentException("Vui lòng nhập đầy đủ mật khẩu.");
+        }
+        if (matKhauMoi.length() < 6) {
+            throw new IllegalArgumentException("Mật khẩu mới phải có ít nhất 6 ký tự.");
+        }
+        if (!matKhauMoi.equals(xacNhanMatKhauMoi)) {
+            throw new IllegalArgumentException("Xác nhận mật khẩu mới không khớp.");
+        }
+
+        TaiKhoan tk = taiKhoanDao.timTheoTenDangNhap(username);
+        if (tk == null || !tk.khopMatKhau(matKhauCu)) {
+            throw new IllegalArgumentException("Mật khẩu hiện tại không chính xác.");
+        }
+
+        tk.setMatKhau(matKhauMoi);
+        if (!taiKhoanDao.capNhatMatKhau(username, tk.getMatKhau())) {
+            throw new RuntimeException("Không thể cập nhật mật khẩu trong cơ sở dữ liệu.");
+        }
     }
 
     /**

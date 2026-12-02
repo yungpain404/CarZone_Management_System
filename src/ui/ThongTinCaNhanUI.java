@@ -1,11 +1,8 @@
 package ui;
 
-import connectDB.DbUtil;
 import controller.AuthController;
 import controller.AuthController.NavigationItem;
-import dao.TaiKhoanDAO;
 import entity.NhanVien;
-import entity.TaiKhoan;
 import enums.VaiTro;
 import session.UserSession;
 
@@ -13,8 +10,6 @@ import javax.swing.*;
 import javax.swing.border.EmptyBorder;
 import javax.swing.table.DefaultTableModel;
 import java.awt.*;
-import java.sql.Connection;
-import java.sql.PreparedStatement;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 
@@ -40,7 +35,6 @@ public class ThongTinCaNhanUI extends JPanel {
     private static final DateTimeFormatter LOCAL_DATE_FMT = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
     private final AuthController authController = new AuthController();
-    private final TaiKhoanDAO taiKhoanDao = new TaiKhoanDAO();
 
     public ThongTinCaNhanUI() {
         setLayout(new BorderLayout());
@@ -233,37 +227,11 @@ public class ThongTinCaNhanUI extends JPanel {
             String newPass = new String(pfNew.getPassword()).trim();
             String confirmPass = new String(pfConfirm.getPassword()).trim();
 
-            if (oldPass.isEmpty() || newPass.isEmpty()) {
-                JOptionPane.showMessageDialog(this, "Vui lòng nhập đầy đủ mật khẩu.", "Lỗi", JOptionPane.ERROR_MESSAGE);
-                return;
-            }
-            if (newPass.length() < 6) {
-                JOptionPane.showMessageDialog(this, "Mật khẩu mới phải có ít nhất 6 ký tự.", "Lỗi", JOptionPane.ERROR_MESSAGE);
-                return;
-            }
-            if (!newPass.equals(confirmPass)) {
-                JOptionPane.showMessageDialog(this, "Xác nhận mật khẩu mới không khớp.", "Lỗi", JOptionPane.ERROR_MESSAGE);
-                return;
-            }
-
             try {
-                TaiKhoan tk = taiKhoanDao.timTheoTenDangNhap(username);
-                if (tk == null || !tk.khopMatKhau(oldPass)) {
-                    JOptionPane.showMessageDialog(this, "Mật khẩu hiện tại không chính xác.", "Lỗi", JOptionPane.ERROR_MESSAGE);
-                    return;
-                }
-
-                // Cập nhật mật khẩu băm SHA-256
-                tk.setMatKhau(newPass);
-                String sql = "UPDATE TaiKhoan SET matKhau = ? WHERE tenDangNhap = ?";
-                try (Connection con = DbUtil.getConnection();
-                     PreparedStatement ps = con.prepareStatement(sql)) {
-                    ps.setString(1, tk.getMatKhau());
-                    ps.setString(2, username);
-                    ps.executeUpdate();
-                }
-
+                authController.doiMatKhau(oldPass, newPass, confirmPass);
                 JOptionPane.showMessageDialog(this, "Đổi mật khẩu thành công!", "Thông báo", JOptionPane.INFORMATION_MESSAGE);
+            } catch (IllegalArgumentException | IllegalStateException ex) {
+                JOptionPane.showMessageDialog(this, ex.getMessage(), "Lỗi", JOptionPane.ERROR_MESSAGE);
             } catch (Exception ex) {
                 JOptionPane.showMessageDialog(this, "Lỗi cập nhật mật khẩu: " + ex.getMessage(), "Lỗi", JOptionPane.ERROR_MESSAGE);
             }

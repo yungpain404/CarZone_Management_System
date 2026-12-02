@@ -1,15 +1,11 @@
 package ui;
 
-import connectDB.DbUtil;
 import backup.AppShutdownManager;
-import java.sql.Connection;
-import java.sql.PreparedStatement;
-import java.sql.ResultSet;
 import controller.AuthController;
 import controller.AuthController.NavigationItem;
 import controller.DashboardController;
-import controller.DashboardController.*;
 import controller.TraCuuController;
+import dto.*;
 import entity.NhanVien;
 import entity.DichVu;
 import entity.LinhKien;
@@ -1070,7 +1066,7 @@ public class MainFrame extends JFrame {
         }
 
         /** Một dòng dữ liệu trong bảng "Yêu cầu chờ duyệt". */
-        private JPanel taoHangYeuCau(DashboardController.YeuCauRow r, boolean coVienDuoi) {
+        private JPanel taoHangYeuCau(YeuCauRow r, boolean coVienDuoi) {
             JPanel row = new JPanel(new GridBagLayout());
             row.setOpaque(false);
             row.setBorder(BorderFactory.createCompoundBorder(
@@ -1173,7 +1169,7 @@ public class MainFrame extends JFrame {
             return card;
         }
 
-        private JPanel taoHangHetHang(DashboardController.LinhKienHetHangRow r) {
+        private JPanel taoHangHetHang(LinhKienHetHangRow r) {
             JPanel item = new JPanel();
             item.setLayout(new BoxLayout(item, BoxLayout.Y_AXIS));
             item.setOpaque(false);
@@ -3418,152 +3414,13 @@ public class MainFrame extends JFrame {
             }
         };
 
-        if (!DbUtil.isDatabaseOnline()) {
-            model.setColumnIdentifiers(new String[] { "Thông báo" });
-            model.addRow(new Object[] { "Không thể kết nối đến cơ sở dữ liệu. Vui lòng kiểm tra Docker SQL Server." });
-            return model;
+        PhanHeBangData data = dashboardController.layDuLieuBangTheoPhanHe(navId, nhanVien);
+        model.setColumnIdentifiers(data.columns());
+        for (Object[] row : data.rows()) {
+            model.addRow(row);
         }
-
-        try (Connection con = DbUtil.getConnection()) {
-            switch (navId) {
-                case "NAV_QUAN_LY_DICH_VU" -> {
-                    model.setColumnIdentifiers(new String[] { "STT", "Mã DV", "Tên dịch vụ sửa chữa", "Đơn vị tính",
-                            "Đơn giá (VNĐ)", "Trạng thái" });
-                    String sql = "SELECT maDV, tenDV, donViTinh, donGia, dangCungCap FROM DichVu ORDER BY maDV";
-                    try (PreparedStatement ps = con.prepareStatement(sql);
-                            ResultSet rs = ps.executeQuery()) {
-                        int stt = 1;
-                        while (rs.next()) {
-                            model.addRow(new Object[] {
-                                    stt++, rs.getString("maDV"), rs.getString("tenDV"), rs.getString("donViTinh"),
-                                    MONEY_FMT.format(rs.getDouble("donGia")),
-                                    rs.getBoolean("dangCungCap") ? "Đang cung cấp" : "Tạm ngưng"
-                            });
-                        }
-                    }
-                }
-                case "NAV_LINH_KIEN_KHO" -> {
-                    model.setColumnIdentifiers(new String[] { "STT", "Mã LK", "Tên linh kiện", "Đơn vị tính",
-                            "Đơn giá (VNĐ)", "Tồn kho", "Trạng thái" });
-                    String sql = "SELECT maLK, tenLK, donViTinh, donGia, soLuongTon, dangKinhDoanh FROM LinhKien ORDER BY maLK";
-                    try (PreparedStatement ps = con.prepareStatement(sql);
-                            ResultSet rs = ps.executeQuery()) {
-                        int stt = 1;
-                        while (rs.next()) {
-                            int ton = rs.getInt("soLuongTon");
-                            boolean kd = rs.getBoolean("dangKinhDoanh");
-                            model.addRow(new Object[] {
-                                    stt++, rs.getString("maLK"), rs.getString("tenLK"), rs.getString("donViTinh"),
-                                    MONEY_FMT.format(rs.getDouble("donGia")), ton,
-                                    kd ? (ton > 0 ? "Còn hàng" : "Hết hàng") : "Ngừng kinh doanh"
-                            });
-                        }
-                    }
-                }
-                case "NAV_KHACH_HANG_XE" -> {
-                    model.setColumnIdentifiers(new String[] { "STT", "Mã KH", "Họ và tên khách hàng", "Số điện thoại",
-                            "Ghi chú", "Hạng thành viên" });
-                    String sql = "SELECT TOP 50 maKH, hoTen, soDienThoai, ghiChu, thanhVienThanThiet FROM KhachHang ORDER BY maKH";
-                    try (PreparedStatement ps = con.prepareStatement(sql);
-                            ResultSet rs = ps.executeQuery()) {
-                        int stt = 1;
-                        while (rs.next()) {
-                            String gc = rs.getString("ghiChu");
-                            boolean tv = rs.getBoolean("thanhVienThanThiet");
-                            model.addRow(new Object[] {
-                                    stt++, rs.getString("maKH"), rs.getString("hoTen"), rs.getString("soDienThoai"),
-                                    gc != null ? gc : "—",
-                                    tv ? "Thân thiết" : "Tiêu chuẩn"
-                            });
-                        }
-                    }
-                }
-                case "NAV_PHIEU_TIEP_NHAN", "NAV_PHIEU_PHAN_CONG", "NAV_CAP_NHAT_SUA_CHUA" -> {
-                    model.setColumnIdentifiers(new String[] { "STT", "Mã phiếu", "Biển số xe", "Thời gian tiếp nhận",
-                            "Yêu cầu sửa chữa", "KTV phụ trách", "Trạng thái" });
-                    String sql = "SELECT TOP 50 p.maPhieu, x.bienSoXe, p.ngayGioTiepNhan, p.yeuCauBanDau, nv.hoTen AS tenKtv, p.trangThai "
-                            +
-                            "FROM PhieuTiepNhanSuaChua p " +
-                            "LEFT JOIN Xe x ON p.maXe = x.maXe " +
-                            "LEFT JOIN NhanVien nv ON p.maNVSuaChua = nv.maNV " +
-                            "ORDER BY p.ngayGioTiepNhan DESC";
-                    try (PreparedStatement ps = con.prepareStatement(sql);
-                            ResultSet rs = ps.executeQuery()) {
-                        int stt = 1;
-                        while (rs.next()) {
-                            String bienSo = rs.getString("bienSoXe");
-                            if (bienSo == null)
-                                bienSo = "N/A";
-                            java.sql.Timestamp tg = rs.getTimestamp("ngayGioTiepNhan");
-                            String gio = tg != null ? DATE_FMT.format(tg) : "N/A";
-                            String ktv = rs.getString("tenKtv");
-                            if (ktv == null)
-                                ktv = "Chưa phân công";
-                            model.addRow(new Object[] {
-                                    stt++, rs.getString("maPhieu"), bienSo, gio, rs.getString("yeuCauBanDau"), ktv,
-                                    rs.getString("trangThai")
-                            });
-                        }
-                    }
-                }
-                case "NAV_HOA_DON", "NAV_THONG_KE" -> {
-                    model.setColumnIdentifiers(new String[] { "STT", "Mã HĐ", "Mã phiếu sửa", "Thời gian lập",
-                            "Phương thức", "Tổng tiền thanh toán (VNĐ)", "Trạng thái" });
-                    String sql = "SELECT TOP 50 h.maHoaDon, h.maPhieu, h.ngayLap, h.phuongThucTT, v.tongThanhToan, h.trangThaiThanhToan "
-                            +
-                            "FROM HoaDon h " +
-                            "LEFT JOIN vw_HoaDon_TongTien v ON h.maHoaDon = v.maHoaDon " +
-                            "ORDER BY h.ngayLap DESC";
-                    try (PreparedStatement ps = con.prepareStatement(sql);
-                            ResultSet rs = ps.executeQuery()) {
-                        int stt = 1;
-                        while (rs.next()) {
-                            java.sql.Timestamp ngay = rs.getTimestamp("ngayLap");
-                            String ngayStr = ngay != null ? DATE_FMT.format(ngay) : "N/A";
-                            String pt = rs.getString("phuongThucTT");
-                            model.addRow(new Object[] {
-                                    stt++, rs.getString("maHoaDon"), rs.getString("maPhieu"), ngayStr,
-                                    pt != null ? pt : "TIEN_MAT",
-                                    MONEY_FMT.format(rs.getDouble("tongThanhToan")), rs.getString("trangThaiThanhToan")
-                            });
-                        }
-                    }
-                }
-                case "NAV_NHAN_VIEN", "NAV_TAI_KHOAN" -> {
-                    model.setColumnIdentifiers(new String[] { "STT", "Mã NV", "Họ và tên", "Số điện thoại", "Vai trò",
-                            "Ngày vào làm", "Tài khoản" });
-                    String sql = "SELECT maNV, hoTen, soDienThoai, vaiTro, ngayVaoLam FROM NhanVien ORDER BY maNV";
-                    try (PreparedStatement ps = con.prepareStatement(sql);
-                            ResultSet rs = ps.executeQuery()) {
-                        int stt = 1;
-                        while (rs.next()) {
-                            java.sql.Date nvl = rs.getDate("ngayVaoLam");
-                            String ngay = nvl != null ? nvl.toLocalDate().format(LOCAL_DATE_FMT) : "N/A";
-                            String vtStr = rs.getString("vaiTro");
-                            VaiTro vt = vtStr != null ? VaiTro.valueOf(vtStr) : null;
-                            model.addRow(new Object[] {
-                                    stt++, rs.getString("maNV"), rs.getString("hoTen"), rs.getString("soDienThoai"),
-                                    AuthController.layTenVaiTro(vt), ngay, rs.getString("maNV")
-                            });
-                        }
-                    }
-                }
-                default -> {
-                    model.setColumnIdentifiers(new String[] { "Thông tin phân hệ", "Ghi chú" });
-                    model.addRow(new Object[] {
-                            "Phân hệ " + navId + " đang kết nối cơ sở dữ liệu thời gian thực.",
-                            "Tài khoản đang đăng nhập: " + nhanVien.getHoTen() + " ("
-                                    + AuthController.layTenVaiTro(nhanVien.getVaiTro()) + ")"
-                    });
-                }
-            }
-        } catch (Exception e) {
-            model.setColumnIdentifiers(new String[] { "Lỗi truy vấn CSDL" });
-            model.addRow(new Object[] { e.getMessage() });
-        }
-
-        if (model.getRowCount() == 0) {
-            model.addRow(new Object[] { "Chưa có dữ liệu nào trong cơ sở dữ liệu." });
+        if (model.getRowCount() == 0 && data.emptyMessage() != null) {
+            model.addRow(new Object[] { data.emptyMessage() });
         }
 
         return model;

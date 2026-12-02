@@ -3,7 +3,6 @@ package ui;
 import com.toedter.calendar.JDateChooser;
 import com.toedter.calendar.JTextFieldDateEditor;
 import controller.PhieuYeuCauNhapLinhKienController;
-import dao.LinhKienDAO;
 import entity.LinhKien;
 import entity.PhieuYeuCauNhapLinhKien;
 import enums.TrangThaiYeuCau;
@@ -38,7 +37,6 @@ public class YeuCauLinhKienKTVUI extends JPanel {
     private static final SimpleDateFormat DATE_FORMAT = new SimpleDateFormat("dd/MM/yyyy HH:mm");
 
     private final PhieuYeuCauNhapLinhKienController controller = new PhieuYeuCauNhapLinhKienController();
-    private final LinhKienDAO linhKienDao = new LinhKienDAO();
 
     // Section 1: Lịch sử yêu cầu của tôi
     private final JTextField txtTimKiem = new JTextField();
@@ -484,7 +482,7 @@ public class YeuCauLinhKienKTVUI extends JPanel {
         new SwingWorker<List<LinhKien>, Void>() {
             @Override
             protected List<LinhKien> doInBackground() {
-                return linhKienDao.timKiem(null, true, null);
+                return controller.layDanhMucLinhKienHoatDong();
             }
 
             @Override
