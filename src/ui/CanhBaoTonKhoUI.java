@@ -31,7 +31,7 @@ public class CanhBaoTonKhoUI extends JPanel {
     private final YeuCauNhapHang_Business yeuCauBusiness = new YeuCauNhapHang_Business();
     private final JTextField txtTimKiem = new JTextField();
     private final JComboBox<String> cboMucCanhBao = new JComboBox<>(new String[]{
-            "Tất cả cảnh báo (<5)", "Sắp hết hàng (1–4)", "Hết hàng (0)"});
+            "Tất cả linh kiện", "Cần nhập hàng (tồn dưới mức cảnh báo)", "Đủ hàng"});
     private final JButton btnTim = button("Tìm kiếm", true);
     private final JButton btnLamMoi = button("Làm mới", false);
     private final JLabel lblError = label("", 12, RED, Font.PLAIN);
@@ -41,7 +41,7 @@ public class CanhBaoTonKhoUI extends JPanel {
     private final JPanel pnlResults = new JPanel(new BorderLayout());
     private final JPanel pnlDetails = new JPanel(new BorderLayout());
     private final DefaultTableModel model = new DefaultTableModel(new Object[]{
-            "Mã linh kiện", "Tên linh kiện", "Đơn vị", "Tồn hiện tại", "Cảnh báo", "Giá bán (VNĐ)", "Trạng thái kinh doanh"
+            "Mã linh kiện", "Tên linh kiện", "Đơn vị", "Tồn hiện tại", "Mức cảnh báo", "Cảnh báo", "Giá bán (VNĐ)", "Trạng thái kinh doanh"
     }, 0) {
         @Override public boolean isCellEditable(int row, int column) { return false; }
     };
@@ -246,7 +246,7 @@ public class CanhBaoTonKhoUI extends JPanel {
             DecimalFormat money = new DecimalFormat("#,##0");
             for (LinhKien item : results) {
                 model.addRow(new Object[]{item.getMaLK(), item.getTenLK(), item.getDonViTinh(), item.getSoLuongTon(),
-                        stockAlertText(item.getSoLuongTon()), money.format(item.getDonGia()),
+                        item.getMucCanhBao(), stockAlertText(item.getSoLuongTon(), item.getMucCanhBao()), money.format(item.getDonGia()),
                         item.isDangKinhDoanh() ? "Đang kinh doanh" : "Ngừng kinh doanh"});
             }
         }
@@ -276,6 +276,7 @@ public class CanhBaoTonKhoUI extends JPanel {
         addDetail(grid, "Đơn vị tính", item.getDonViTinh());
         addDetail(grid, "Giá bán", new DecimalFormat("#,##0").format(item.getDonGia()) + " VNĐ");
         addDetail(grid, "Tồn kho", item.getSoLuongTon() + " " + item.getDonViTinh());
+        addDetail(grid, "Mức cảnh báo", String.valueOf(item.getMucCanhBao()));
         card.add(grid, BorderLayout.CENTER);
         JComponent loading = emptyMessage("Đang tải lịch sử email và yêu cầu nhập hàng…");
         card.add(loading, BorderLayout.SOUTH);
@@ -780,8 +781,8 @@ public class CanhBaoTonKhoUI extends JPanel {
     private void showError(String text) { lblError.setText(text); }
     private void clearError() { lblError.setText(""); }
 
-    private static String stockAlertText(int stock) {
-        return stock == 0 ? "Hết hàng" : stock < 5 ? "Sắp hết hàng" : "Đủ hàng";
+    private static String stockAlertText(int stock, int mucCanhBao) {
+        return stock == 0 ? "Hết hàng" : stock < mucCanhBao ? "Sắp hết hàng" : "Đủ hàng";
     }
 
     private static DefaultTableCellRenderer rowRenderer() {

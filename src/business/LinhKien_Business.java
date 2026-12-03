@@ -36,16 +36,18 @@ public class LinhKien_Business {
         return dao.layMaTiepTheo();
     }
 
-    public LinhKien them(String tenLK, double donGia, String donViTinh, int soLuongTon, boolean dangKinhDoanh) {
+    public LinhKien them(String tenLK, double donGia, String donViTinh, int soLuongTon, int mucCanhBao, boolean dangKinhDoanh) {
         yeuCauChuCuaHang();
-        LinhKien linhKien = taoDuLieuHopLe(null, tenLK, donGia, donViTinh, dangKinhDoanh);
+        if (mucCanhBao <= 0) throw new IllegalArgumentException("Mức cảnh báo phải lớn hơn 0.");
+        LinhKien linhKien = taoDuLieuHopLe(null, tenLK, donGia, donViTinh, mucCanhBao, dangKinhDoanh);
         linhKien.setSoLuongTon(soLuongTon);
         return dao.them(linhKien);
     }
 
-    public LinhKien capNhat(String maLK, String tenLK, double donGia, String donViTinh, boolean dangKinhDoanh) {
+    public LinhKien capNhat(String maLK, String tenLK, double donGia, String donViTinh, int mucCanhBao, boolean dangKinhDoanh) {
         yeuCauChuCuaHang();
-        LinhKien linhKien = taoDuLieuHopLe(maLK, tenLK, donGia, donViTinh, dangKinhDoanh);
+        if (mucCanhBao <= 0) throw new IllegalArgumentException("Mức cảnh báo phải lớn hơn 0.");
+        LinhKien linhKien = taoDuLieuHopLe(maLK, tenLK, donGia, donViTinh, mucCanhBao, dangKinhDoanh);
         if (!dao.capNhat(linhKien)) throw new IllegalArgumentException("Linh kiện không còn tồn tại trong cơ sở dữ liệu.");
         return dao.timTheoMa(maLK);
     }
@@ -61,12 +63,13 @@ public class LinhKien_Business {
     }
 
     private static LinhKien taoDuLieuHopLe(String maLK, String tenLK, double donGia, String donViTinh,
-                                          boolean dangKinhDoanh) {
+                                           int mucCanhBao, boolean dangKinhDoanh) {
         LinhKien linhKien = new LinhKien();
         if (maLK != null) linhKien.setMaLK(maLK);
         linhKien.setTenLK(tenLK == null ? null : tenLK.trim());
         linhKien.setDonGia(donGia);
         linhKien.setDonViTinh(donViTinh == null ? null : donViTinh.trim());
+        linhKien.setMucCanhBao(mucCanhBao);
         linhKien.setDangKinhDoanh(dangKinhDoanh);
         return linhKien;
     }

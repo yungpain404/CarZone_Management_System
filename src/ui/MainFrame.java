@@ -548,15 +548,15 @@ public class MainFrame extends JFrame {
         switch (index) {
             case 0 -> {
                 moPageTheoNavigation("NAV_YC_LINH_KIEN");
-                if (canhBaoTonKhoCCHUI != null) canhBaoTonKhoCCHUI.locTuDashboard("Sắp hết hàng (1–4)");
+                if (canhBaoTonKhoCCHUI != null) canhBaoTonKhoCCHUI.locTuDashboard("Cần nhập hàng (tồn dưới mức cảnh báo)");
             }
             case 1 -> {
                 moPageTheoNavigation("NAV_YC_LINH_KIEN");
-                if (canhBaoTonKhoCCHUI != null) canhBaoTonKhoCCHUI.locTuDashboard("Hết hàng (0)");
+                if (canhBaoTonKhoCCHUI != null) canhBaoTonKhoCCHUI.locTuDashboard("Cần nhập hàng (tồn dưới mức cảnh báo)");
             }
             case 2 -> {
                 moPageTheoNavigation("NAV_YC_LINH_KIEN");
-                if (canhBaoTonKhoCCHUI != null) canhBaoTonKhoCCHUI.locTuDashboard("Tất cả cảnh báo (<5)");
+                if (canhBaoTonKhoCCHUI != null) canhBaoTonKhoCCHUI.locTuDashboard("Cần nhập hàng (tồn dưới mức cảnh báo)");
             }
             case 3 -> {
                 moPageTheoNavigation("NAV_TAI_KHOAN");
@@ -830,8 +830,8 @@ public class MainFrame extends JFrame {
             pnlKpi.setAlignmentX(Component.CENTER_ALIGNMENT);
             pnlKpi.setMaximumSize(new Dimension(Integer.MAX_VALUE, Integer.MAX_VALUE));
 
-            pnlKpi.add(taoTheKpi(0, "Sắp hết hàng (1–4)", "illustration_stock.png"));
-            pnlKpi.add(taoTheKpi(1, "Hết hàng (0)", "illustration_alert.png"));
+            pnlKpi.add(taoTheKpi(0, "Sắp hết hàng", "illustration_stock.png"));
+            pnlKpi.add(taoTheKpi(1, "Hết hàng", "illustration_alert.png"));
             pnlKpi.add(taoTheKpi(2, "Cần kiểm tra tồn kho", "illustration_request.png"));
             pnlKpi.add(taoTheKpi(3, "Hồ sơ chưa có tài khoản", "illustration_staff.png"));
             add(pnlKpi);

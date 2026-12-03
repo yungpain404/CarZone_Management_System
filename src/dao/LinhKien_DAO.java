@@ -30,20 +30,20 @@ public class LinhKien_DAO {
     public List<LinhKien> timKiemTheoTinhTrangTonKho(String tuKhoa, Boolean dangKinhDoanh, String tinhTrangTonKho) {
         int trangThai = switch (tinhTrangTonKho == null ? "Tất cả" : tinhTrangTonKho) {
             case "Còn hàng" -> 1;
-            case "Sắp hết hàng", "Sắp hết hàng (1–4)" -> 2;
-            case "Hết hàng", "Hết hàng (0)" -> 0;
-            case "Tất cả cảnh báo (<5)" -> 3;
+            case "Sắp hết hàng" -> 2;
+            case "Hết hàng" -> 0;
+            case "Tất cả cảnh báo" -> 3;
             default -> -1;
         };
         return timKiemTheoTinhTrangTonKho(tuKhoa, dangKinhDoanh, trangThai);
     }
 
     private List<LinhKien> timKiemTheoTinhTrangTonKho(String tuKhoa, Boolean dangKinhDoanh, int tinhTrangTonKho) {
-        String sql = "SELECT maLK, tenLK, donGia, donViTinh, soLuongTon, dangKinhDoanh FROM LinhKien "
+        String sql = "SELECT maLK, tenLK, donGia, donViTinh, soLuongTon, mucCanhBao, dangKinhDoanh FROM LinhKien "
                 + "WHERE (? IS NULL OR maLK LIKE ? OR tenLK LIKE ?) "
                 + "AND (? = -1 OR CAST(dangKinhDoanh AS INT) = ?) "
-                + "AND (? = -1 OR (? = 3 AND soLuongTon < 5) "
-                + "OR (? = 2 AND soLuongTon BETWEEN 1 AND 4) "
+                + "AND (? = -1 OR (? = 3 AND soLuongTon < mucCanhBao) "
+                + "OR (? = 2 AND soLuongTon BETWEEN 1 AND mucCanhBao - 1) "
                 + "OR (? <> 2 AND CASE WHEN soLuongTon > 0 THEN 1 ELSE 0 END = ?)) "
                 + "ORDER BY tenLK, maLK";
         String pattern = tuKhoa == null || tuKhoa.isBlank() ? null : "%" + tuKhoa.trim() + "%";
@@ -64,7 +64,7 @@ public class LinhKien_DAO {
     }
 
     public LinhKien timTheoMa(String maLK) {
-        String sql = "SELECT maLK, tenLK, donGia, donViTinh, soLuongTon, dangKinhDoanh FROM LinhKien WHERE maLK=?";
+        String sql = "SELECT maLK, tenLK, donGia, donViTinh, soLuongTon, mucCanhBao, dangKinhDoanh FROM LinhKien WHERE maLK=?";
         try (Connection con = DbUtil.getConnection(); PreparedStatement ps = con.prepareStatement(sql)) {
             ps.setString(1, maLK);
             try (ResultSet rs = ps.executeQuery()) { return rs.next() ? mapRow(rs) : null; }
@@ -86,14 +86,15 @@ public class LinhKien_DAO {
     }
 
     public LinhKien them(LinhKien linhKien) {
-        String sql = "{call sp_ThemLinhKien(?, ?, ?, ?, ?, ?)}";
+        String sql = "{call sp_ThemLinhKien(?, ?, ?, ?, ?, ?, ?)}";
         try (Connection con = DbUtil.getConnection(); CallableStatement cs = con.prepareCall(sql)) {
             cs.setNString(1, linhKien.getTenLK());
             cs.setDouble(2, linhKien.getDonGia());
             cs.setNString(3, linhKien.getDonViTinh());
             cs.setInt(4, linhKien.getSoLuongTon());
             cs.setBoolean(5, linhKien.isDangKinhDoanh());
-            cs.registerOutParameter(6, Types.VARCHAR);
+            cs.setInt(6, linhKien.getMucCanhBao());
+            cs.registerOutParameter(7, Types.VARCHAR);
             cs.execute();
             String maLK = cs.getString(6);
             if (maLK == null) throw new IllegalStateException("Cơ sở dữ liệu không trả mã linh kiện.");
@@ -104,11 +105,12 @@ public class LinhKien_DAO {
     }
 
     public boolean capNhat(LinhKien linhKien) {
-        String sql = "UPDATE LinhKien SET tenLK=?, donGia=?, donViTinh=?, dangKinhDoanh=? WHERE maLK=?";
+        String sql = "UPDATE LinhKien SET tenLK=?, donGia=?, donViTinh=?, mucCanhBao=?, dangKinhDoanh=? WHERE maLK=?";
         try (Connection con = DbUtil.getConnection(); PreparedStatement ps = con.prepareStatement(sql)) {
             ps.setNString(1, linhKien.getTenLK()); ps.setDouble(2, linhKien.getDonGia());
-            ps.setNString(3, linhKien.getDonViTinh()); ps.setBoolean(4, linhKien.isDangKinhDoanh());
-            ps.setString(5, linhKien.getMaLK());
+            ps.setNString(3, linhKien.getDonViTinh()); ps.setInt(4, linhKien.getMucCanhBao());
+            ps.setBoolean(5, linhKien.isDangKinhDoanh());
+            ps.setString(6, linhKien.getMaLK());
             return ps.executeUpdate() > 0;
         } catch (SQLException e) {
             throw loiGhi("cập nhật", e);
@@ -141,7 +143,8 @@ public class LinhKien_DAO {
         LinhKien lk = new LinhKien();
         lk.setMaLK(rs.getString("maLK")); lk.setTenLK(rs.getString("tenLK"));
         lk.setDonGia(rs.getDouble("donGia")); lk.setDonViTinh(rs.getString("donViTinh"));
-        lk.setSoLuongTon(rs.getInt("soLuongTon")); lk.setDangKinhDoanh(rs.getBoolean("dangKinhDoanh"));
+        lk.setSoLuongTon(rs.getInt("soLuongTon")); lk.setMucCanhBao(rs.getInt("mucCanhBao"));
+        lk.setDangKinhDoanh(rs.getBoolean("dangKinhDoanh"));
         return lk;
     }
 

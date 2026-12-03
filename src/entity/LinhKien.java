@@ -8,6 +8,7 @@ public class LinhKien {
     private double donGia;
     private String donViTinh;
     private int soLuongTon;
+    private int mucCanhBao;
     private boolean dangKinhDoanh;
 
     public LinhKien() {
@@ -17,13 +18,14 @@ public class LinhKien {
         setMaLK(maLK);
     }
 
-    public LinhKien(String maLK, String tenLK, double donGia, String donViTinh, int soLuongTon, boolean dangKinhDoanh) {
+    public LinhKien(String maLK, String tenLK, double donGia, String donViTinh, int soLuongTon, int mucCanhBao, boolean dangKinhDoanh) {
         this();
         setMaLK(maLK);
         setTenLK(tenLK);
         setDonGia(donGia);
         setDonViTinh(donViTinh);
         setSoLuongTon(soLuongTon);
+        setMucCanhBao(mucCanhBao);
         this.dangKinhDoanh = dangKinhDoanh;
     }
 
@@ -45,6 +47,17 @@ public class LinhKien {
 
     public int getSoLuongTon() {
         return soLuongTon;
+    }
+
+    public int getMucCanhBao() {
+        return mucCanhBao;
+    }
+
+    public void setMucCanhBao(int mucCanhBao) {
+        if (mucCanhBao <= 0) {
+            throw new IllegalArgumentException("Mức cảnh báo phải lớn hơn 0.");
+        }
+        this.mucCanhBao = mucCanhBao;
     }
 
     public boolean isDangKinhDoanh() {
@@ -101,6 +114,6 @@ public class LinhKien {
     }
 
     @Override public String toString() {
-        return "LinhKien [" + "maLK=" + maLK + ", " + "tenLK=" + tenLK + ", " + "donGia=" + donGia + ", " + "donViTinh=" + donViTinh + ", " + "soLuongTon=" + soLuongTon + ", " + "dangKinhDoanh=" + dangKinhDoanh + "]";
+        return "LinhKien [" + "maLK=" + maLK + ", " + "tenLK=" + tenLK + ", " + "donGia=" + donGia + ", " + "donViTinh=" + donViTinh + ", " + "soLuongTon=" + soLuongTon + ", " + "mucCanhBao=" + mucCanhBao + ", " + "dangKinhDoanh=" + dangKinhDoanh + "]";
     }
 }

@@ -47,7 +47,7 @@ public class QuanLyLinhKienUI extends JPanel {
     private final JLabel lblError = label("", 12, RED, Font.PLAIN);
     private final JPanel pnlKetQua = new JPanel(new BorderLayout());
     private final DefaultTableModel model = new DefaultTableModel(
-            new Object[]{"Mã linh kiện", "Tên linh kiện", "Đơn vị", "Giá bán (VNĐ)", "Tồn", "Tình trạng tồn kho", "Trạng thái kinh doanh"}, 0) {
+            new Object[]{"Mã linh kiện", "Tên linh kiện", "Đơn vị", "Giá bán (VNĐ)", "Tồn", "Mức cảnh báo", "Tình trạng tồn kho", "Trạng thái kinh doanh"}, 0) {
         @Override public boolean isCellEditable(int row, int column) { return false; }
     };
     private final JTable table = new JTable(model);
@@ -192,7 +192,7 @@ public class QuanLyLinhKienUI extends JPanel {
             empty.add(label("Không tìm thấy linh kiện phù hợp.",13,SUBTLE,Font.PLAIN));card.add(empty,BorderLayout.CENTER);
         }
         DecimalFormat money=new DecimalFormat("#,##0");
-        for(LinhKien lk:ketQua)model.addRow(new Object[]{lk.getMaLK(),lk.getTenLK(),lk.getDonViTinh(),money.format(lk.getDonGia()),lk.getSoLuongTon(),tinhTrangTonKho(lk.getSoLuongTon()),lk.isDangKinhDoanh()?"Đang kinh doanh":"Ngừng kinh doanh"});
+        for(LinhKien lk:ketQua)model.addRow(new Object[]{lk.getMaLK(),lk.getTenLK(),lk.getDonViTinh(),money.format(lk.getDonGia()),lk.getSoLuongTon(),lk.getMucCanhBao(),tinhTrangTonKho(lk.getSoLuongTon(),lk.getMucCanhBao()),lk.isDangKinhDoanh()?"Đang kinh doanh":"Ngừng kinh doanh"});
         if(!ketQua.isEmpty())table.setRowSelectionInterval(0,0);
         pnlKetQua.revalidate();pnlKetQua.repaint();capNhatNut();
     }
@@ -232,7 +232,7 @@ public class QuanLyLinhKienUI extends JPanel {
         btnTim.setEnabled(!busy&&hasCriteria);btnLamMoi.setEnabled(!busy);btnThem.setEnabled(!busy);if(btnTimAction!=null)btnTimAction.setEnabled(!busy&&hasCriteria);capNhatNut();lblStatus.setText(busy?"Đang xử lý…":(daTimKiem?ketQua.size()+" linh kiện":""));
     }
     private void capNhatNut(){LinhKien current=selected();boolean enabled=current!=null&&!dangXuLy;btnSua.setEnabled(enabled);btnXoa.setEnabled(enabled);btnTrangThai.setEnabled(enabled);btnTrangThai.setText(current!=null&&!current.isDangKinhDoanh()?"Kinh doanh lại":"Ngừng kinh doanh");btnTrangThai.setForeground(current!=null&&!current.isDangKinhDoanh()?PRIMARY:RED);}
-    private static String tinhTrangTonKho(int soLuongTon){return soLuongTon==0?"Hết hàng":soLuongTon<5?"Sắp hết hàng":"Còn hàng";}
+    private static String tinhTrangTonKho(int soLuongTon,int mucCanhBao){return soLuongTon==0?"Hết hàng":soLuongTon<mucCanhBao?"Sắp hết hàng":"Còn hàng";}
     private void showWorkerError(String title,Exception ex){Throwable cause=ex instanceof ExecutionException&&ex.getCause()!=null?ex.getCause():ex;showError(cause.getMessage()==null?"Hãy thử lại hoặc kiểm tra kết nối cơ sở dữ liệu.":cause.getMessage());lblStatus.setText(title);}
     private void showError(String text){lblError.setText(text==null?"Có lỗi khi xử lý linh kiện.":text);}private void clearError(){lblError.setText("");}
 
@@ -261,6 +261,7 @@ public class QuanLyLinhKienUI extends JPanel {
         private final JTextField txtTen=new JTextField();private final JComboBox<String> cboDonVi=new JComboBox<>(new String[]{"Cái","Bộ","Lít","Chai","Bình","Gói","Chiếc"});
         private final JSpinner spnDonGia=new JSpinner(new SpinnerNumberModel(150000d,1d,9999999999d,1000d));
         private final JSpinner spnTon=new JSpinner(new SpinnerNumberModel(0,0,Integer.MAX_VALUE,1));
+        private final JSpinner spnMucCanhBao=new JSpinner(new SpinnerNumberModel(5,1,Integer.MAX_VALUE,1));
         private final JCheckBox chkKinhDoanh=new JCheckBox("Đang kinh doanh",true);private final JLabel lblError=label("",12,RED,Font.PLAIN);
         private final JButton btnSave=button("Lưu",true);private final JButton btnCancel=button("Hủy",false);private LinhKien saved;private boolean saving;
         LinhKienFormDialog(Window owner,LinhKien_Business controller,LinhKien existing,String code){
@@ -280,6 +281,7 @@ public class QuanLyLinhKienUI extends JPanel {
             UIInputRules.restrictIntegerSpinner(spnDonGia);UIInputRules.restrictIntegerSpinner(spnTon);
             addField(fields,g,"Đơn giá bán * (VNĐ)",spnDonGia,1,2,1);
             addField(fields,g,adding?"Tồn ban đầu * (≥ 0)":"Tồn kho hiện tại",spnTon,0,3,1);
+            addField(fields,g,"Mức cảnh báo (*)",spnMucCanhBao,1,3,1);
             if(!adding)spnTon.setEnabled(false);
             chkKinhDoanh.setOpaque(false);chkKinhDoanh.setFont(new Font("SansSerif",Font.PLAIN,13));g.gridx=0;g.gridy=4;g.gridwidth=2;g.weightx=1;g.insets=new Insets(0,0,0,0);fields.add(chkKinhDoanh,g);
             if(!adding)populate();else spnTon.setValue(0);
@@ -292,7 +294,7 @@ public class QuanLyLinhKienUI extends JPanel {
             field.setPreferredSize(new Dimension(230,42));field.setBorder(BorderFactory.createCompoundBorder(new RoundedBorder(new Color(0xC9D5E5),10),new EmptyBorder(0,10,0,10)));
             GridBagConstraints g=(GridBagConstraints)base.clone();g.gridx=x;g.gridy=y;g.gridwidth=width;g.weightx=width==2?1:0.5;g.insets=new Insets(0,0,12,12);wrapper.add(field,BorderLayout.CENTER);panel.add(wrapper,g);
         }
-        private void populate(){txtTen.setText(existing.getTenLK());cboDonVi.setSelectedItem(existing.getDonViTinh());spnDonGia.setValue(existing.getDonGia());spnTon.setValue(existing.getSoLuongTon());chkKinhDoanh.setSelected(existing.isDangKinhDoanh());}
+        private void populate(){txtTen.setText(existing.getTenLK());cboDonVi.setSelectedItem(existing.getDonViTinh());spnDonGia.setValue(existing.getDonGia());spnTon.setValue(existing.getSoLuongTon());spnMucCanhBao.setValue(existing.getMucCanhBao());chkKinhDoanh.setSelected(existing.isDangKinhDoanh());}
         private void bind(){
             btnSave.addActionListener(e->save());btnCancel.addActionListener(e->dispose());txtTen.addActionListener(e->cboDonVi.requestFocusInWindow());
             spnDonGia.addKeyListener(new KeyAdapter(){@Override public void keyPressed(KeyEvent e){if(e.getKeyCode()==KeyEvent.VK_ENTER)spnTon.requestFocusInWindow();}});
@@ -302,8 +304,8 @@ public class QuanLyLinhKienUI extends JPanel {
         }
         private void save(){
             if(saving)return;String name=txtTen.getText().trim();Object unitObj=cboDonVi.getEditor().getItem();String unit=unitObj==null?"":unitObj.toString().trim();
-            double price;int initialStock;
-            try{spnDonGia.commitEdit();price=((Number)spnDonGia.getValue()).doubleValue();spnTon.commitEdit();initialStock=((Number)spnTon.getValue()).intValue();}
+            double price;int initialStock;int mucCanhBao;
+            try{spnDonGia.commitEdit();price=((Number)spnDonGia.getValue()).doubleValue();spnTon.commitEdit();initialStock=((Number)spnTon.getValue()).intValue();spnMucCanhBao.commitEdit();mucCanhBao=((Number)spnMucCanhBao.getValue()).intValue();}
             catch(java.text.ParseException ex){showError("Đơn giá hoặc số lượng tồn không hợp lệ.");return;}
             if(name.isEmpty()){showError("Tên linh kiện không được để trống.");txtTen.requestFocusInWindow();return;}
             if(!UIInputRules.isCatalogName(name)){showError("Tên linh kiện chỉ gồm chữ, số, khoảng trắng và dấu câu thông dụng (tối đa 100 ký tự).");txtTen.requestFocusInWindow();return;}
@@ -311,13 +313,14 @@ public class QuanLyLinhKienUI extends JPanel {
             if(!UIInputRules.isUnit(unit)){showError("Đơn vị tính chỉ gồm chữ cái, tối đa 20 ký tự.");cboDonVi.requestFocusInWindow();return;}
             if(price<=0){showError("Đơn giá phải lớn hơn 0.");spnDonGia.requestFocusInWindow();return;}
             if(initialStock<0){showError("Tồn ban đầu không được âm.");spnTon.requestFocusInWindow();return;}
+            if(mucCanhBao<=0){showError("Mức cảnh báo phải lớn hơn 0.");spnMucCanhBao.requestFocusInWindow();return;}
             boolean active=chkKinhDoanh.isSelected();setSaving(true);
             new SwingWorker<LinhKien,Void>(){
-                @Override protected LinhKien doInBackground(){return adding?formController.them(name,price,unit,initialStock,active):formController.capNhat(existing.getMaLK(),name,price,unit,active);}
+                @Override protected LinhKien doInBackground(){return adding?formController.them(name,price,unit,initialStock,mucCanhBao,active):formController.capNhat(existing.getMaLK(),name,price,unit,mucCanhBao,active);}
                 @Override protected void done(){try{saved=get();dispose();}catch(Exception ex){setSaving(false);Throwable cause=ex.getCause()==null?ex:ex.getCause();showError(cause.getMessage());}}
             }.execute();
         }
-        private void setSaving(boolean value){saving=value;btnSave.setEnabled(!value);btnCancel.setEnabled(!value);txtTen.setEnabled(!value);cboDonVi.setEnabled(!value);spnDonGia.setEnabled(!value);if(adding)spnTon.setEnabled(!value);chkKinhDoanh.setEnabled(!value);btnSave.setText(value?"Đang lưu…":"Lưu");}
+        private void setSaving(boolean value){saving=value;btnSave.setEnabled(!value);btnCancel.setEnabled(!value);txtTen.setEnabled(!value);cboDonVi.setEnabled(!value);spnDonGia.setEnabled(!value);if(adding)spnTon.setEnabled(!value);spnMucCanhBao.setEnabled(!value);chkKinhDoanh.setEnabled(!value);btnSave.setText(value?"Đang lưu…":"Lưu");}
         private void showError(String text){lblError.setText(text==null?"Không thể lưu linh kiện.":text);}
         private void setLength(JTextField field,int max){((AbstractDocument)field.getDocument()).setDocumentFilter(new LengthFilter(max));}
     }

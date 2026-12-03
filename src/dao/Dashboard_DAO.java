@@ -35,9 +35,9 @@ public class Dashboard_DAO {
 
         try (Connection con = DbUtil.getConnection()) {
             String sqlDemTonKho = "SELECT " +
-                    "SUM(CASE WHEN soLuongTon BETWEEN 1 AND 4 THEN 1 ELSE 0 END) AS linhKienSapHet, " +
+                    "SUM(CASE WHEN soLuongTon BETWEEN 1 AND mucCanhBao - 1 THEN 1 ELSE 0 END) AS linhKienSapHet, " +
                     "SUM(CASE WHEN soLuongTon = 0 THEN 1 ELSE 0 END) AS linhKienHetHang, " +
-                    "COUNT(*) AS linhKienCanhBao FROM LinhKien WHERE soLuongTon < 5 AND dangKinhDoanh = 1";
+                    "COUNT(*) AS linhKienCanhBao FROM LinhKien WHERE soLuongTon < mucCanhBao AND dangKinhDoanh = 1";
             try (PreparedStatement ps = con.prepareStatement(sqlDemTonKho);
                  ResultSet rs = ps.executeQuery()) {
                 if (rs.next()) {
@@ -47,16 +47,17 @@ public class Dashboard_DAO {
                 }
             }
 
-            String sqlLk = "SELECT TOP 5 maLK, tenLK, donViTinh, soLuongTon " +
+            String sqlLk = "SELECT TOP 5 maLK, tenLK, donViTinh, soLuongTon, mucCanhBao " +
                            "FROM LinhKien " +
-                           "WHERE soLuongTon < 5 AND dangKinhDoanh = 1 ORDER BY soLuongTon, tenLK";
+                           "WHERE soLuongTon < mucCanhBao AND dangKinhDoanh = 1 ORDER BY soLuongTon, tenLK";
             try (PreparedStatement ps = con.prepareStatement(sqlLk);
                  ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
                     int stock = rs.getInt("soLuongTon");
+                    int mucCanhBao = rs.getInt("mucCanhBao");
                     themDong(data, "danhSachCanhBaoTon", dong("maLinhKien", rs.getString("maLK"),
                             "tenLinhKien", rs.getString("tenLK"), "donVi", rs.getString("donViTinh"),
-                            "soLuongTon", stock, "mucCanhBao", stock == 0 ? "Hết hàng" : "Sắp hết hàng"));
+                            "soLuongTon", stock, "mucCanhBao", stock == 0 ? "Hết hàng" : stock < mucCanhBao ? "Sắp hết hàng" : "Đủ hàng"));
                 }
             }
 
