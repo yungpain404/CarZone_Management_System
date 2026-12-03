@@ -5,14 +5,14 @@ Nguồn: báo cáo `Nhom01_v3_ApplicationDevelopment.docx`, bảng Q&A, và migr
 ## 1. Vai trò và quyền
 | Vai trò (`VaiTro`) | Được làm | Không được |
 |---|---|---|
-| `CHU_CUA_HANG` (duy nhất 1 người, DB có chỉ mục unique) | CRUD dịch vụ, linh kiện, tài khoản/nhân viên, khuyến mãi; duyệt yêu cầu nhập linh kiện và nhập kho; xem báo cáo doanh thu, lịch sử; **toàn quyền quản trị Sao lưu & Phục hồi CSDL** (thủ công, phục hồi chuỗi liên hoàn, cấu hình & chạy tiến trình tự động Quartz/kết ca) | |
+| `CHU_CUA_HANG` (duy nhất 1 người, DB có chỉ mục unique) | CRUD dịch vụ, linh kiện, tài khoản/nhân viên, khuyến mãi; tự theo dõi cảnh báo tồn kho; xem báo cáo doanh thu, lịch sử; **toàn quyền quản trị Sao lưu & Phục hồi CSDL** (thủ công, phục hồi chuỗi liên hoàn, cấu hình & chạy tiến trình tự động Quartz/kết ca) | |
 | `TIEP_NHAN_VIEN` | Quản lý khách hàng, xe, phiếu sửa chữa, hóa đơn, thanh toán, phiếu đổi trả; tra cứu lịch sử; xem thống kê phiếu lập/đổi trả **của mình** | Sửa dịch vụ/linh kiện do kỹ thuật viên ghi; truy cập chức năng Sao lưu & Phục hồi CSDL |
-| `KY_THUAT_VIEN` | Xem/cập nhật phiếu **được giao**; tạo yêu cầu nhập linh kiện; xử lý đổi trả; tra cứu; xem thống kê dịch vụ/linh kiện đã sửa **của mình** | Xem phiếu người khác; xem số liệu người khác; truy cập chức năng Sao lưu & Phục hồi CSDL |
+| `KY_THUAT_VIEN` | Xem/cập nhật phiếu **được giao**; tra cứu; xem thống kê dịch vụ/linh kiện đã sửa **của mình** | Gửi yêu cầu nhập linh kiện; xem phiếu người khác; xem số liệu người khác; truy cập chức năng Sao lưu & Phục hồi CSDL |
 
 ## 2. Máy trạng thái
 - Phiếu sửa chữa (`TrangThaiPhieu`): `CHO_SUA → DANG_SUA ⇄ CHO_LINH_KIEN`, và `DANG_SUA → HOAN_TAT`. Phiếu `HOAN_TAT` bị khóa (không thêm/sửa/xóa dịch vụ, linh kiện). Không tồn tại trạng thái "Mới phân công" (phiếu phân công cho KTV ban đầu có trạng thái là `CHO_SUA`). KPI "Phiếu cần hoàn thành" = `Tổng phiếu được giao - Phiếu đã hoàn tất`. Form cập nhật phiếu sửa chữa lọc bỏ hoàn toàn các phiếu `HOAN_TAT`.
 - Hóa đơn (`TrangThaiThanhToan`): `CHUA_THANH_TOAN → DA_THANH_TOAN`. Đã thanh toán thì không sửa, không xóa. `thoiGianThanhToan` và `phuongThucTT` chỉ có khi đã thanh toán.
-- Yêu cầu nhập linh kiện (`TrangThaiYeuCau`): tạo ở `CHO_DUYET → DA_DUYET | TU_CHOI`; `DA_DUYET → DA_NHAP_KHO`. Khi xác nhận nhập, Chủ cửa hàng ghi số lượng thực nhận (> 0, được phép khác số lượng yêu cầu); trigger cộng đúng số thực nhận vào tồn kho.
+- Cảnh báo tồn kho: Chủ cửa hàng tự kiểm tra linh kiện đang kinh doanh có tồn dưới 5; tồn 1–4 là sắp hết, tồn 0 là hết hàng. Chủ cửa hàng tạo yêu cầu nhập trực tiếp bằng số lượng/email nhà cung cấp; 10 email gần đây được gợi ý từ lịch sử yêu cầu. Chỉ yêu cầu đã gửi thành công qua SMTP mới cho phép xác nhận nhập kho. Xác nhận ghi số thực nhận riêng và trigger DB cộng đúng số đó một lần.
 - `PhuongThucThanhToan`: `TIEN_MAT`, `CHUYEN_KHOAN`. `HuongXuLyDoiTra`: `DOI_MOI`, `HOAN_TIEN`, `SUA_LAI_MIEN_PHI`.
 
 ## 3. Mã tự sinh
@@ -21,13 +21,12 @@ Nguồn: báo cáo `Nhom01_v3_ApplicationDevelopment.docx`, bảng Q&A, và migr
 | Phiếu sửa chữa | `PSC` + ddMMyyyy + `A`/`P` + 3 số | PSC23092026A001 |
 | Hóa đơn | `HD` + ddMMyyyy + `A`/`P` + 3 số (A: trước 12h, P: từ 12h) | HD23092026A001 |
 | Phiếu đổi trả | `PDT` + ddMMyyyy + `A`/`P` + 2 số | PDT23092026A01 |
-| Yêu cầu nhập linh kiện | `PYC` + ddMMyyyy + `A`/`P` + 2 số | PYC23092026A01 |
 | Khuyến mãi | `KM` + đúng 3 số (DB: `CK_KhuyenMai_Ma`, mặc định lấy từ `seq_KhuyenMai`; entity đang cho `KM\d{3,}`) | KM001 |
 | Dịch vụ / Linh kiện | `DV`/`LK` + ≥ 5 số (`^DV\d{5,}$`, `^LK\d{5,}$`) | DV00001 |
 | Khách hàng | `KH` + 6 số | KH000001 |
 | Nhân viên / tên đăng nhập | `CCH`/`TNV`/`KTV` + 3 số | KTV003 |
 
-Hiện V1 sinh mã theo ngày/ca và theo vai trò bằng stored procedure (`sp_LapHoaDon`, `sp_LapPhieuTiepNhan`, `sp_LapPhieuDoiTra`, `sp_TaoYeuCauNhapLinhKien`, `sp_ThemNhanVien`, `sp_TaoTaiKhoan`), tối đa 999 mã/ca (hóa đơn, phiếu), 99 (đổi trả, yêu cầu).
+Ứng dụng dùng stored procedure để sinh mã cho hóa đơn, phiếu tiếp nhận, phiếu đổi trả, nhân viên, tài khoản và yêu cầu nhập hàng của Chủ cửa hàng.
 
 ## 4. Công thức
 - `thanhTien` dịch vụ = `soLuong × donGiaThucHien`; linh kiện = `soLuong × donGiaXuat` (giá chụp tại thời điểm ghi nhận).

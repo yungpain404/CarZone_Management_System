@@ -4,7 +4,7 @@ Cập nhật lần cuối: 30/10/2026. Tài liệu này là bản đồ ngữ c�
 
 ## 1. Bài toán
 
-CarZone là phần mềm desktop nội bộ cho gara ô tô, ba vai trò: Chủ cửa hàng (`CHU_CUA_HANG`), Tiếp nhận viên (`TIEP_NHAN_VIEN`), Kỹ thuật viên (`KY_THUAT_VIEN`). Phạm vi nghiệp vụ: khách hàng và xe, tiếp nhận/sửa chữa, linh kiện và tồn kho, yêu cầu nhập linh kiện, khuyến mại, hóa đơn/thanh toán, đổi trả/bảo hành, tra cứu và thống kê.
+CarZone là phần mềm desktop nội bộ cho gara ô tô, ba vai trò: Chủ cửa hàng (`CHU_CUA_HANG`), Tiếp nhận viên (`TIEP_NHAN_VIEN`), Kỹ thuật viên (`KY_THUAT_VIEN`). Phạm vi nghiệp vụ: khách hàng và xe, tiếp nhận/sửa chữa, linh kiện và tồn kho, khuyến mại, hóa đơn/thanh toán, đổi trả/bảo hành, tra cứu và thống kê. Chủ cửa hàng theo dõi cảnh báo dưới 5, gửi yêu cầu nhập đến email nhà cung cấp, chọn nhanh email gần đây và xác nhận số hàng thực nhận; KTV không tạo yêu cầu.
 
 ## 2. Thứ tự ưu tiên nguồn sự thật
 
@@ -136,12 +136,7 @@ CHO_LINH_KIEN -> DANG_SUA
 HOAN_TAT -> (không chuyển tiếp)
 ```
 
-Máy trạng thái yêu cầu nhập linh kiện:
-
-```text
-CHO_DUYET -> DA_DUYET | TU_CHOI
-DA_DUYET -> DA_NHAP_KHO
-```
+Chủ cửa hàng có thể tạo yêu cầu nhập trực tiếp từ cảnh báo tồn kho, gửi tới email nhà cung cấp qua Gmail SMTP, chọn nhanh email trong lịch sử gần đây và xác nhận số lượng thực nhận khi hàng đến. Kỹ thuật viên không tạo yêu cầu. Migration V9 mở rộng bảng hiện có, giữ nguyên lịch sử và các migration V1–V8.
 
 ## 9. Ràng buộc và mã định danh
 
@@ -155,7 +150,6 @@ DA_DUYET -> DA_NHAP_KHO
 | Phiếu sửa chữa | `PSC` + ddMMyyyy + `A/P` + 3 số | `sp_LapPhieuTiepNhan` |
 | Hóa đơn | `HD` + ddMMyyyy + `A/P` + 3 số | `sp_LapHoaDon` |
 | Phiếu đổi trả | `PDT` + ddMMyyyy + `A/P` + 2 số | `sp_LapPhieuDoiTra` |
-| Yêu cầu nhập | `PYC` + ddMMyyyy + `A/P` + 2 số | `sp_TaoYeuCauNhapLinhKien` |
 
 Ràng buộc dữ liệu đáng nhớ:
 

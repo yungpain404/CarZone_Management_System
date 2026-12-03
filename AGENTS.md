@@ -135,7 +135,7 @@ Mỗi skill là một tệp Markdown thường (có phần đầu `name`/`descri
   - Các ô input, combobox, info cell dùng `RoundedLineBorder` (arc 10px) kết hợp padding trong để giao diện mềm mại, không vuông vức thô cứng.
   - Trạng thái công việc/yêu cầu hiển thị bằng `StatusBadgeRenderer` dạng pill bo góc mềm (Hoàn tất: xanh lá `#ECFDF5`, Đang sửa: xanh dương `#EFF6FF`, Chờ linh kiện: cam nhạt `#FFFBEB`, Mới: xám `#F1F5F9`).
 - **Quy tắc Chống cắt chữ / mất chữ (Anti-clipping - BẮT BUỘC)**:
-  - **Sidebar Navigation**: Bề rộng Sidebar tối thiểu **`256px`** (Figma 83:7716). Nút điều hướng kích thước **`236×48px`** (chiều cao 48–52px). Vùng văn bản HTML tối thiểu **`width: 172px`** với `line-height: 1.2` để tiêu đề dài (ví dụ: *"Yêu cầu cập nhật linh kiện"*, *"Cập nhật phiếu sửa chữa"*, *"Lập phiếu tiếp nhận – sửa chữa"*, *"Hồ sơ khách hàng và xe"*) hiển thị trọn vẹn, tuyệt đối không bị ngắt thành *"Yêu cầu cậ..."*, *"Yêu cầu sử..."*, v.v.
+  - **Sidebar Navigation**: Bề rộng Sidebar tối thiểu **`256px`** (Figma 83:7716). Nút điều hướng kích thước **`236×48px`** (chiều cao 48–52px). Vùng văn bản HTML tối thiểu **`width: 172px`** với `line-height: 1.2` để tiêu đề dài (ví dụ: *"Cảnh báo tồn kho"*, *"Cập nhật phiếu sửa chữa"*, *"Lập phiếu tiếp nhận – sửa chữa"*, *"Hồ sơ khách hàng và xe"*) hiển thị trọn vẹn.
   - **Nút bấm (`RoundedButton`)**: Lớp `RoundedButton` BẮT BUỘC override `getPreferredSize()` và `getMinimumSize()` tự động đo đạc độ dài chữ thực tế bằng `FontMetrics.stringWidth(getText()) + iconWidth + 34px padding`. Tuyệt đối không đặt `setPreferredSize` quá hẹp khiến chữ bị cắt cụt thành dấu `...` (ví dụ: nút *"Cập nhật phiếu sửa chữa"* tối thiểu `220px`, *"Quay lại danh sách"* tối thiểu `180px`, *"Xem chi tiết yêu cầu"* tối thiểu `180px`, *"Xem thống kê"* tối thiểu `140px`).
   - **Tab tiêu đề (`JTabbedPane`)**: Để tự động co giãn theo text Tiếng Việt có dấu, không fix cứng kích thước tab.
   - **Ô chọn ngày (`JDateChooser`)**: Tuyệt đối không cho nhập tay từ bàn phím (`editor.setEditable(false)`), bắt buộc người dùng chọn trên popup lịch. Editor bên trong BẮT BUỘC có `EmptyBorder(0, 10, 0, 2)` (lề trái tối thiểu 10px) và bề rộng chooser tối thiểu **`170px`** để góc bo tròn (arc 10px) không bao giờ che khuất chữ số đầu tiên (ví dụ `26/10/2026`).
@@ -165,7 +165,7 @@ Mỗi skill là một tệp Markdown thường (có phần đầu `name`/`descri
   - Thống kê sửa chữa (Figma `172-5247`): 4 thẻ KPI năng suất, 2 thẻ phụ, biểu đồ cột 7 ngày, biểu đồ donut trạng thái, bảng chi tiết phiếu kèm badge và xuất CSV UTF-8 BOM.
   - Phiếu được phân công (Figma `50-701`): Lọc phiếu, toolbar tác vụ, bảng phiếu phân công, khối chi tiết chỉ đọc footer.
   - Cập nhật phiếu sửa chữa (Figma `50-787`): Chọn phiếu, 6 ô chỉ đọc, khối cập nhật dịch vụ, khối cập nhật linh kiện (kho tự động trừ/cộng tồn qua trigger DB), chuyển trạng thái công việc (`CHO_SUA` -> `DANG_SUA` ⇄ `CHO_LINH_KIEN` -> `HOAN_TAT`).
-  - Yêu cầu cập nhật linh kiện (Figma `50-922`): Lịch sử yêu cầu kèm 4 chip bộ lọc nhanh, form tạo yêu cầu gọi `sp_TaoYeuCauNhapLinhKien`, chi tiết phản hồi chỉ đọc.
+  - Chủ cửa hàng theo dõi cảnh báo tồn kho trên trang **Cảnh báo tồn kho**; tồn 1–4 là sắp hết, tồn 0 là hết hàng. Chủ cửa hàng có thể gửi yêu cầu nhập tới email nhà cung cấp, chọn email gần đây và xác nhận số thực nhận sau khi gửi thành công; Kỹ thuật viên không gửi yêu cầu. Trang cảnh báo chỉ tải sau khi bấm Tìm kiếm.
 - **Luồng Use Case hoàn chỉnh**:
   - Tự động focus ô nhập đầu tiên khi mở màn hình.
   - Hỗ trợ phím `Enter` (chuyển ô tiếp theo, Enter ô cuối để submit).

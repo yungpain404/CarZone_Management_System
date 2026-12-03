@@ -28,9 +28,6 @@ public class Dashboard_Business {
 
     public Map<String, Object> layDataChuCuaHang() throws SQLException {
         Map<String, Object> data = dashboardDao.layDataChuCuaHang();
-        data.put("tongYeuCauTheoDoi", intValue(data, "yeuCauChoDuyet") + intValue(data, "yeuCauDaDuyet")
-                + intValue(data, "yeuCauTuChoi") + intValue(data, "yeuCauDaNhapKho"));
-        data.put("choXacNhanNhapKho", data.get("yeuCauDaDuyet"));
         double[] doanhThuKhungGio = (double[]) data.get("doanhThuKhungGio");
 
         List<Object[]> hoaDonTrongNgay = dashboardDao.layHoaDonThanhToanTrongNgay();
@@ -102,8 +99,6 @@ public class Dashboard_Business {
 
     @SuppressWarnings("unchecked")
     private static List<Object[]> rows(Map<String, Object> data) { return (List<Object[]>) data.get("rows"); }
-
-    private static int intValue(Map<String, Object> data, String key) { return ((Number) data.get(key)).intValue(); }
 
     private static double doubleValue(Map<String, Object> data, String key) { return ((Number) data.get(key)).doubleValue(); }
 

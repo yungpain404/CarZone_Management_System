@@ -34,69 +34,29 @@ public class Dashboard_DAO {
         }
 
         try (Connection con = DbUtil.getConnection()) {
-            String sqlLk = "SELECT TOP 3 lk.maLK, lk.tenLK, lk.donViTinh, lk.soLuongTon, COUNT(*) OVER() AS tongHetHang, " +
-                           "       (SELECT TOP 1 yc.maYeuCau FROM PhieuYeuCauNhapLinhKien yc " +
-                           "        WHERE yc.maLK = lk.maLK AND yc.trangThai = 'CHO_DUYET' ORDER BY yc.ngayTao DESC) AS ycChoDuyet " +
-                           "FROM LinhKien lk " +
-                           "WHERE lk.soLuongTon < 5 AND lk.dangKinhDoanh = 1 " +
-                           "ORDER BY lk.tenLK";
+            String sqlDemTonKho = "SELECT " +
+                    "SUM(CASE WHEN soLuongTon BETWEEN 1 AND 4 THEN 1 ELSE 0 END) AS linhKienSapHet, " +
+                    "SUM(CASE WHEN soLuongTon = 0 THEN 1 ELSE 0 END) AS linhKienHetHang, " +
+                    "COUNT(*) AS linhKienCanhBao FROM LinhKien WHERE soLuongTon < 5 AND dangKinhDoanh = 1";
+            try (PreparedStatement ps = con.prepareStatement(sqlDemTonKho);
+                 ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) {
+                    data.put("linhKienSapHet", rs.getInt("linhKienSapHet"));
+                    data.put("linhKienHetHang", rs.getInt("linhKienHetHang"));
+                    data.put("linhKienCanhBao", rs.getInt("linhKienCanhBao"));
+                }
+            }
+
+            String sqlLk = "SELECT TOP 5 maLK, tenLK, donViTinh, soLuongTon " +
+                           "FROM LinhKien " +
+                           "WHERE soLuongTon < 5 AND dangKinhDoanh = 1 ORDER BY soLuongTon, tenLK";
             try (PreparedStatement ps = con.prepareStatement(sqlLk);
                  ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
-                    String ma = rs.getString("maLK");
-                    String ten = rs.getString("tenLK");
-                    String dvt = rs.getString("donViTinh");
-                    String yc = rs.getString("ycChoDuyet");
-                    String ghiChu = (yc != null) ? (yc + " đang chờ duyệt") : "Chưa có yêu cầu nhập kho";
-                    data.put("linhKienHetHang", rs.getInt("tongHetHang"));
-                    themDong(data, "danhSachHetHang", dong("tenLinhKien", ten, "donVi", dvt,
-                            "maLinhKien", ma, "ghiChuYeuCau", ghiChu, "soLuongTon", rs.getInt("soLuongTon")));
-                }
-            }
-
-            String sqlDemYc = "SELECT trangThai, COUNT(*) FROM PhieuYeuCauNhapLinhKien GROUP BY trangThai";
-            try (PreparedStatement ps = con.prepareStatement(sqlDemYc);
-                 ResultSet rs = ps.executeQuery()) {
-                while (rs.next()) {
-                    String tt = rs.getString(1);
-                    int count = rs.getInt(2);
-                    if ("CHO_DUYET".equals(tt)) data.put("yeuCauChoDuyet", count);
-                    else if ("DA_DUYET".equals(tt)) data.put("yeuCauDaDuyet", count);
-                    else if ("TU_CHOI".equals(tt)) data.put("yeuCauTuChoi", count);
-                    else if ("DA_NHAP_KHO".equals(tt)) data.put("yeuCauDaNhapKho", count);
-                }
-            }
-
-            String sqlYc = "SELECT TOP 5 yc.maYeuCau, yc.ngayTao, nv.hoTen, " +
-                           "       lk.tenLK, lk.maLK, lk.donViTinh, yc.soLuongYeuCau, lk.soLuongTon " +
-                           "FROM PhieuYeuCauNhapLinhKien yc " +
-                           "LEFT JOIN NhanVien nv ON yc.maNVLap = nv.maNV " +
-                           "LEFT JOIN LinhKien lk ON yc.maLK = lk.maLK " +
-                           "WHERE yc.trangThai = 'CHO_DUYET' " +
-                           "ORDER BY yc.ngayTao DESC";
-            try (PreparedStatement ps = con.prepareStatement(sqlYc);
-                 ResultSet rs = ps.executeQuery()) {
-                while (rs.next()) {
-                    String ma = rs.getString("maYeuCau");
-                    Timestamp ngayTao = rs.getTimestamp("ngayTao");
-                    String ngay = ngayTao != null ? DATE_FMT.format(ngayTao) : "Hôm nay";
-                    String ktv = rs.getString("hoTen");
-                    if (ktv == null) ktv = "N/A";
-                    String tenLk = rs.getString("tenLK");
-                    if (tenLk == null) tenLk = "Chưa rõ linh kiện";
-                    String maLk = rs.getString("maLK");
-                    if (maLk == null) maLk = "—";
-                    String dvt = rs.getString("donViTinh");
-                    if (dvt == null) dvt = "";
-                    int soLuongYeuCau = rs.getInt("soLuongYeuCau");
-                    int tonKho = rs.getInt("soLuongTon");
-                    boolean tonNull = rs.wasNull();
-                    boolean tonThieu = tonNull || tonKho <= 0;
-
-                    themDong(data, "danhSachYeuCau", dong("maYeuCau", ma, "ngayTao", ngay, "ktvLap", ktv,
-                            "linhKien", tenLk, "maLinhKien", maLk,
-                            "soLuongYeuCau", soLuongYeuCau + (dvt.isEmpty() ? "" : " " + dvt),
-                            "tonKho", (tonNull ? 0 : tonKho) + (dvt.isEmpty() ? "" : " " + dvt), "tonKhoHet", tonThieu));
+                    int stock = rs.getInt("soLuongTon");
+                    themDong(data, "danhSachCanhBaoTon", dong("maLinhKien", rs.getString("maLK"),
+                            "tenLinhKien", rs.getString("tenLK"), "donVi", rs.getString("donViTinh"),
+                            "soLuongTon", stock, "mucCanhBao", stock == 0 ? "Hết hàng" : "Sắp hết hàng"));
                 }
             }
 
@@ -507,15 +467,14 @@ public class Dashboard_DAO {
 
     private static Map<String, Object> taoDuLieuChuCuaHang() {
         Map<String, Object> data = new LinkedHashMap<>();
-        String[] ints = {"yeuCauChoDuyet", "yeuCauDaDuyet", "yeuCauTuChoi", "yeuCauDaNhapKho", "tongYeuCauTheoDoi", "choXacNhanNhapKho", "linhKienHetHang", "hoSoChuaCoTaiKhoan", "soHoaDonThanhToan"};
+        String[] ints = {"linhKienSapHet", "linhKienCanhBao", "linhKienHetHang", "hoSoChuaCoTaiKhoan", "soHoaDonThanhToan"};
         String[] amounts = {"doanhThuSauHoan", "tongThu", "hoanTien", "doanhThuChuyenKhoan", "doanhThuTienMat"};
         for (String key : ints) data.put(key, 0);
         for (String key : amounts) data.put(key, 0.0);
         data.put("ngayBaoCao", "");
         data.put("doanhThuKhungGio", new double[] {0, 0, 0, 0});
         data.put("nhanKhungGio", new String[] {"08–10", "10–12", "13–15", "15–18"});
-        data.put("danhSachYeuCau", new ArrayList<Map<String, Object>>());
-        data.put("danhSachHetHang", new ArrayList<Map<String, Object>>());
+        data.put("danhSachCanhBaoTon", new ArrayList<Map<String, Object>>());
         return data;
     }
 

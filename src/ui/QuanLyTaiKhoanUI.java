@@ -136,7 +136,8 @@ public class QuanLyTaiKhoanUI extends JPanel {
 
     private void lamMoi() {
         txtTimKiem.setText(""); ketQua.clear(); daTimKiem = false; model.setRowCount(0);
-        lblStatus.setText(""); capNhatNut(); txtTimKiem.requestFocusInWindow();
+        lblStatus.setText(""); capNhatNut();
+        txtTimKiem.requestFocusInWindow();
     }
 
     private void hienThi(List<NhanVien> rows) {

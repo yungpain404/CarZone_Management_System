@@ -31,9 +31,25 @@ final class GmailSmtpSender {
     boolean isConfigured() { return validAddress(username) && nonBlank(appPassword); }
 
     void sendRecoveryCode(String recipient, String code) {
+        sendText(recipient, "Mã xác thực khôi phục mật khẩu CarZone", "Mã xác thực của bạn là: " + code
+                + "\r\n\r\nMã có hiệu lực trong 5 phút. Không chia sẻ mã này cho người khác.\r\n"
+                + "Nếu bạn không yêu cầu đặt lại mật khẩu, hãy bỏ qua email này.");
+    }
+
+    void sendSupplierOrder(String recipient, String requestCode, String partCode, String partName,
+                           int quantity, String unit) {
+        String body = "Kính gửi Nhà cung cấp,\r\n\r\nCarZone gửi yêu cầu đặt hàng linh kiện sau:\r\n"
+                + "Mã yêu cầu: " + requestCode + "\r\nMã linh kiện: " + partCode + "\r\n"
+                + "Tên linh kiện: " + partName + "\r\nSố lượng: " + quantity + " " + unit + "\r\n\r\n"
+                + "Vui lòng phản hồi và giao hàng theo yêu cầu này.\r\nCarZone";
+        sendText(recipient, "Yêu cầu nhập hàng CarZone " + requestCode, body);
+    }
+
+    private void sendText(String recipient, String subjectText, String body) {
         if (!isConfigured()) throw new IllegalStateException("Gmail SMTP chưa được cấu hình.");
-        if (!validAddress(username) || !validAddress(recipient) || recipient.contains("\r") || recipient.contains("\n"))
-            throw new IllegalArgumentException("Địa chỉ email hồ sơ không hợp lệ.");
+        if (!validAddress(username) || !validAddress(recipient) || recipient.contains("\r") || recipient.contains("\n")
+                || subjectText.contains("\r") || subjectText.contains("\n"))
+            throw new IllegalArgumentException("Địa chỉ email không hợp lệ.");
         try (Socket socket = new Socket()) {
             socket.connect(new InetSocketAddress(HOST, 587), 10_000);
             socket.setSoTimeout(15_000);
@@ -56,10 +72,7 @@ final class GmailSmtpSender {
             command(reader, writer, "RCPT TO:<" + recipient.strip() + ">", 250, 251);
             command(reader, writer, "DATA", 354);
 
-            String subject = b64("Mã xác thực khôi phục mật khẩu CarZone");
-            String body = "Mã xác thực của bạn là: " + code + "\r\n\r\n"
-                    + "Mã có hiệu lực trong 5 phút. Không chia sẻ mã này cho người khác.\r\n"
-                    + "Nếu bạn không yêu cầu đặt lại mật khẩu, hãy bỏ qua email này.";
+            String subject = b64(subjectText);
             String message = "From: CarZone <" + username.strip() + ">\r\n"
                     + "To: <" + recipient.strip() + ">\r\n"
                     + "Subject: =?UTF-8?B?" + subject + "?=\r\n"

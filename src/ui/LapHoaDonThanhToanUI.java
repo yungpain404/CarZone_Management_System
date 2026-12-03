@@ -371,15 +371,15 @@ public class LapHoaDonThanhToanUI extends JPanel {
         btnTim.setFont(f(Font.PLAIN, 12));
         btnTim.setForeground(C_TEXT_MAIN);
         btnTim.setPreferredSize(new Dimension(90, 36));
-        btnTim.setEnabled(false);
+        btnTim.setEnabled(cboLocPhuongThuc.getSelectedIndex() >= 0);
         txtTimKiemLichSu.getDocument().addDocumentListener(new javax.swing.event.DocumentListener() {
-            private void update() { btnTim.setEnabled(!txtTimKiemLichSu.getText().isBlank() || cboLocPhuongThuc.getSelectedIndex() > 0); }
+            private void update() { btnTim.setEnabled(!txtTimKiemLichSu.getText().isBlank() || cboLocPhuongThuc.getSelectedIndex() >= 0); }
             public void insertUpdate(javax.swing.event.DocumentEvent e) { update(); }
             public void removeUpdate(javax.swing.event.DocumentEvent e) { update(); }
             public void changedUpdate(javax.swing.event.DocumentEvent e) { update(); }
         });
         cboLocPhuongThuc.addActionListener(e -> btnTim.setEnabled(
-                !txtTimKiemLichSu.getText().isBlank() || cboLocPhuongThuc.getSelectedIndex() > 0));
+                !txtTimKiemLichSu.getText().isBlank() || cboLocPhuongThuc.getSelectedIndex() >= 0));
         btnTim.addActionListener(e -> locTab2());
         left.add(btnTim);
 
@@ -600,11 +600,6 @@ public class LapHoaDonThanhToanUI extends JPanel {
             default -> null;
         };
 
-        if (kw.isBlank() && pt == null) {
-            xoaKetQuaTab2();
-            return;
-        }
-
         lblSoLuongLichSu.setText("Đang lọc...");
         new SwingWorker<List<HoaDon>, Void>() {
             @Override
@@ -680,8 +675,6 @@ public class LapHoaDonThanhToanUI extends JPanel {
                 if (tabbedPane.getSelectedIndex() == 0) {
                     if (txtTimKiemChoTT.getText().isBlank()) xoaKetQuaTab1();
                     else locTab1();
-                } else if (txtTimKiemLichSu.getText().isBlank() && cboLocPhuongThuc.getSelectedIndex() == 0) {
-                    xoaKetQuaTab2();
                 } else {
                     locTab2();
                 }

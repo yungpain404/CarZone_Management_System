@@ -34,10 +34,12 @@ import java.text.Normalizer;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.ArrayList;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Consumer;
 
 public class MainFrame extends JFrame {
@@ -107,9 +109,11 @@ public class MainFrame extends JFrame {
     private CardLayout contentCardLayout;
     private JPanel pnlContentPanel;
     private final Map<String, JButton> mapNavButtons = new HashMap<>();
+    private final Map<String, JComponent> pageComponents = new HashMap<>();
+    private final Set<String> visitedNavIds = new HashSet<>(Set.of("NAV_DASHBOARD"));
     private String activeNavId = "NAV_DASHBOARD";
     private CapNhatPhieuSuaChuaUI capNhatPhieuUI;
-    private XuLyYeuCauLinhKienUI xuLyYeuCauCCHUI;
+    private CanhBaoTonKhoUI canhBaoTonKhoCCHUI;
     private QuanLyDichVuUI quanLyDichVuCCHUI;
     private QuanLyLinhKienUI quanLyLinhKienCCHUI;
     private QuanLyTaiKhoanUI quanLyTaiKhoanCCHUI;
@@ -367,7 +371,7 @@ public class MainFrame extends JFrame {
             case "NAV_PHIEU_PHAN_CONG", "NAV_PHIEU_TIEP_NHAN" -> "nav_yeu_cau.png";
             case "NAV_QUAN_LY_DICH_VU", "NAV_CAP_NHAT_SUA_CHUA" -> "nav_dich_vu.png";
             case "NAV_LINH_KIEN_KHO" -> "nav_kho.png";
-            case "NAV_YC_LINH_KIEN" -> "nav_yeu_cau.png";
+            case "NAV_YC_LINH_KIEN" -> "nav_kho.png";
             case "NAV_KHUYEN_MAI", "NAV_DOI_TRA" -> "nav_khuyen_mai.png";
             case "NAV_NHAN_VIEN", "NAV_KHACH_HANG_XE" -> "nav_nhan_vien.png";
             case "NAV_TAI_KHOAN" -> "nav_tai_khoan.png";
@@ -490,6 +494,10 @@ public class MainFrame extends JFrame {
                     "Không đủ quyền", JOptionPane.WARNING_MESSAGE);
             return;
         }
+        if (visitedNavIds.contains(navId)) {
+            resetPageListState(navId);
+        }
+        visitedNavIds.add(navId);
         this.activeNavId = navId;
 
         if (contentCardLayout != null && pnlContentPanel != null) {
@@ -509,19 +517,46 @@ public class MainFrame extends JFrame {
         }
     }
 
+    private void addNavigationPage(String navId, JComponent page) {
+        pageComponents.put(navId, page);
+        pnlContentPanel.add(page, navId);
+    }
+
+    private void resetPageListState(String navId) {
+        JComponent page = pageComponents.get(navId);
+        if (page == null) return;
+        List<AbstractButton> refreshButtons = new ArrayList<>();
+        collectRefreshButtons(page, refreshButtons);
+        for (AbstractButton button : refreshButtons) {
+            if (button.isEnabled()) button.doClick(0);
+        }
+    }
+
+    private void collectRefreshButtons(Container parent, List<AbstractButton> buttons) {
+        for (Component child : parent.getComponents()) {
+            if (child instanceof AbstractButton button) {
+                String text = button.getText();
+                if (text != null && text.toLowerCase(Locale.ROOT).contains("làm mới")) {
+                    buttons.add(button);
+                }
+            }
+            if (child instanceof Container container) collectRefreshButtons(container, buttons);
+        }
+    }
+
     private void moDanhSachTheoKpi(int index) {
         switch (index) {
             case 0 -> {
                 moPageTheoNavigation("NAV_YC_LINH_KIEN");
-                if (xuLyYeuCauCCHUI != null) xuLyYeuCauCCHUI.locTuDashboard("Chờ duyệt");
+                if (canhBaoTonKhoCCHUI != null) canhBaoTonKhoCCHUI.locTuDashboard("Sắp hết hàng (1–4)");
             }
             case 1 -> {
                 moPageTheoNavigation("NAV_YC_LINH_KIEN");
-                if (xuLyYeuCauCCHUI != null) xuLyYeuCauCCHUI.locTuDashboard("Đã duyệt");
+                if (canhBaoTonKhoCCHUI != null) canhBaoTonKhoCCHUI.locTuDashboard("Hết hàng (0)");
             }
             case 2 -> {
-                moPageTheoNavigation("NAV_LINH_KIEN_KHO");
-                if (quanLyLinhKienCCHUI != null) quanLyLinhKienCCHUI.locHetHangTuDashboard();
+                moPageTheoNavigation("NAV_YC_LINH_KIEN");
+                if (canhBaoTonKhoCCHUI != null) canhBaoTonKhoCCHUI.locTuDashboard("Tất cả cảnh báo (<5)");
             }
             case 3 -> {
                 moPageTheoNavigation("NAV_TAI_KHOAN");
@@ -591,59 +626,59 @@ public class MainFrame extends JFrame {
 
         for (NavigationItem item : items) {
             if ("NAV_DASHBOARD".equals(item.getId())) {
-                pnlContentPanel.add(buildRoleDashboardPage(), item.getId());
+                addNavigationPage(item.getId(), buildRoleDashboardPage());
             } else if ("NAV_THONG_KE".equals(item.getId()) && nhanVien.getVaiTro() == VaiTro.CHU_CUA_HANG) {
-                pnlContentPanel.add(new ThongKeDoanhThuUI(nhanVien), item.getId());
+                addNavigationPage(item.getId(), new ThongKeDoanhThuUI(nhanVien));
             } else if ("NAV_THONG_KE".equals(item.getId()) && nhanVien.getVaiTro() != VaiTro.CHU_CUA_HANG) {
                 ThongKeSuaChuaUI thongKeUI = new ThongKeSuaChuaUI();
-                pnlContentPanel.add(thongKeUI, item.getId());
+                addNavigationPage(item.getId(), thongKeUI);
             } else if ("NAV_QUAN_LY_DICH_VU".equals(item.getId()) && nhanVien.getVaiTro() == VaiTro.CHU_CUA_HANG) {
                 quanLyDichVuCCHUI = new QuanLyDichVuUI();
-                pnlContentPanel.add(quanLyDichVuCCHUI, item.getId());
+                addNavigationPage(item.getId(), quanLyDichVuCCHUI);
             } else if ("NAV_LINH_KIEN_KHO".equals(item.getId()) && nhanVien.getVaiTro() == VaiTro.CHU_CUA_HANG) {
                 quanLyLinhKienCCHUI = new QuanLyLinhKienUI();
-                pnlContentPanel.add(quanLyLinhKienCCHUI, item.getId());
+                addNavigationPage(item.getId(), quanLyLinhKienCCHUI);
             } else if ("NAV_YC_LINH_KIEN".equals(item.getId()) && nhanVien.getVaiTro() == VaiTro.CHU_CUA_HANG) {
-                xuLyYeuCauCCHUI = new XuLyYeuCauLinhKienUI();
-                pnlContentPanel.add(xuLyYeuCauCCHUI, item.getId());
+                canhBaoTonKhoCCHUI = new CanhBaoTonKhoUI();
+                addNavigationPage(item.getId(), canhBaoTonKhoCCHUI);
             } else if ("NAV_PHIEU_PHAN_CONG".equals(item.getId())) {
-                pnlContentPanel.add(new PhieuPhanCongUI(maPhieu -> {
+                addNavigationPage(item.getId(), new PhieuPhanCongUI(maPhieu -> {
                     moPageTheoNavigation("NAV_CAP_NHAT_SUA_CHUA");
                     if (capNhatPhieuUI != null) {
                         capNhatPhieuUI.datMaPhieuCanSua(maPhieu);
                     }
-                }), item.getId());
+                }));
             } else if ("NAV_CAP_NHAT_SUA_CHUA".equals(item.getId())) {
                 capNhatPhieuUI = new CapNhatPhieuSuaChuaUI(v -> moPageTheoNavigation("NAV_PHIEU_PHAN_CONG"));
-                pnlContentPanel.add(capNhatPhieuUI, item.getId());
+                addNavigationPage(item.getId(), capNhatPhieuUI);
             } else if ("NAV_KHUYEN_MAI".equals(item.getId()) && nhanVien.getVaiTro() == VaiTro.CHU_CUA_HANG) {
-                pnlContentPanel.add(new QuanLyKhuyenMaiUI(), item.getId());
+                addNavigationPage(item.getId(), new QuanLyKhuyenMaiUI());
             } else if ("NAV_NHAN_VIEN".equals(item.getId()) && nhanVien.getVaiTro() == VaiTro.CHU_CUA_HANG) {
-                pnlContentPanel.add(new QuanLyNhanVienUI(), item.getId());
+                addNavigationPage(item.getId(), new QuanLyNhanVienUI());
             } else if ("NAV_TAI_KHOAN".equals(item.getId()) && nhanVien.getVaiTro() == VaiTro.CHU_CUA_HANG) {
                 quanLyTaiKhoanCCHUI = new QuanLyTaiKhoanUI();
-                pnlContentPanel.add(quanLyTaiKhoanCCHUI, item.getId());
+                addNavigationPage(item.getId(), quanLyTaiKhoanCCHUI);
             } else if ("NAV_SAO_LUU_PHUC_HOI".equals(item.getId()) && nhanVien.getVaiTro() == VaiTro.CHU_CUA_HANG) {
-                pnlContentPanel.add(new SaoLuuPhucHoiUI(), item.getId());
+                addNavigationPage(item.getId(), new SaoLuuPhucHoiUI());
             } else if ("NAV_TRA_CUU".equals(item.getId())) {
                 traCuuUI = new TraCuuUI(nhanVien.getVaiTro());
-                pnlContentPanel.add(traCuuUI, item.getId());
+                addNavigationPage(item.getId(), traCuuUI);
             } else if ("NAV_THONG_TIN_CA_NHAN".equals(item.getId())) {
-                pnlContentPanel.add(new ThongTinCaNhanUI(), item.getId());
+                addNavigationPage(item.getId(), new ThongTinCaNhanUI());
             } else if ("NAV_KHACH_HANG_XE".equals(item.getId())) {
-                pnlContentPanel.add(new QuanLyKhachHangVaXeUI(), item.getId());
+                addNavigationPage(item.getId(), new QuanLyKhachHangVaXeUI());
             } else if ("NAV_PHIEU_TIEP_NHAN".equals(item.getId())) {
                 lapPhieuTiepNhanUI = new LapPhieuTiepNhanUI();
-                pnlContentPanel.add(lapPhieuTiepNhanUI, item.getId());
+                addNavigationPage(item.getId(), lapPhieuTiepNhanUI);
             } else if ("NAV_HOA_DON".equals(item.getId())) {
                 lapHoaDonThanhToanUI = new LapHoaDonThanhToanUI();
-                pnlContentPanel.add(lapHoaDonThanhToanUI, item.getId());
+                addNavigationPage(item.getId(), lapHoaDonThanhToanUI);
             } else if ("NAV_DOI_TRA".equals(item.getId())) {
-                pnlContentPanel.add(new TaoPhieuDoiTraUI(), item.getId());
+                addNavigationPage(item.getId(), new TaoPhieuDoiTraUI());
             } else if ("NAV_THONG_KE_TIEP_NHAN".equals(item.getId())) {
-                pnlContentPanel.add(new ThongKeTiepNhanUI(), item.getId());
+                addNavigationPage(item.getId(), new ThongKeTiepNhanUI());
             } else {
-                pnlContentPanel.add(buildModulePage(item), item.getId());
+                addNavigationPage(item.getId(), buildModulePage(item));
             }
         }
 
@@ -745,8 +780,6 @@ public class MainFrame extends JFrame {
         private final JButton btnLamMoiDashboard = new RoundedButton("Làm mới", 10, C_WHITE,
                 new Color(0xF1F5F9), F_LINE);
         private final JLabel[] kpiSo = new JLabel[4];
-        private final JLabel lblBadgeYeuCau = taoNhan("0 yêu cầu", Font.BOLD, 11, C_PRIMARY);
-        private final JPanel pnlBangYeuCau = new JPanel();
         private final JLabel lblBadgeHetHang = taoNhan("0 mã", Font.BOLD, 11, F_DANGER);
         private final JPanel pnlDanhSachHetHang = new JPanel();
         private final JLabel lblThuThuan = taoNhan("0", Font.BOLD, 29, F_DEEP);
@@ -797,9 +830,9 @@ public class MainFrame extends JFrame {
             pnlKpi.setAlignmentX(Component.CENTER_ALIGNMENT);
             pnlKpi.setMaximumSize(new Dimension(Integer.MAX_VALUE, Integer.MAX_VALUE));
 
-            pnlKpi.add(taoTheKpi(0, "Yêu cầu chờ phê duyệt", "illustration_request.png"));
-            pnlKpi.add(taoTheKpi(1, "Chờ xác nhận nhập kho", "illustration_stock.png"));
-            pnlKpi.add(taoTheKpi(2, "Linh kiện hết hàng", "illustration_alert.png"));
+            pnlKpi.add(taoTheKpi(0, "Sắp hết hàng (1–4)", "illustration_stock.png"));
+            pnlKpi.add(taoTheKpi(1, "Hết hàng (0)", "illustration_alert.png"));
+            pnlKpi.add(taoTheKpi(2, "Cần kiểm tra tồn kho", "illustration_request.png"));
             pnlKpi.add(taoTheKpi(3, "Hồ sơ chưa có tài khoản", "illustration_staff.png"));
             add(pnlKpi);
             add(Box.createVerticalStrut(18));
@@ -808,22 +841,15 @@ public class MainFrame extends JFrame {
             pnlHeadViec.setOpaque(false);
             pnlHeadViec.setAlignmentX(Component.CENTER_ALIGNMENT);
             pnlHeadViec.setMaximumSize(new Dimension(Integer.MAX_VALUE, Integer.MAX_VALUE));
-            pnlHeadViec.add(taoNhan("Công việc cần xử lý", Font.BOLD, 18, F_TITLE), BorderLayout.WEST);
+            pnlHeadViec.add(taoNhan("Cảnh báo tồn kho linh kiện", Font.BOLD, 18, F_TITLE), BorderLayout.WEST);
             add(pnlHeadViec);
             add(Box.createVerticalStrut(12));
 
-            JPanel pnlHangViec = new JPanel(new BorderLayout(16, 0));
+            JPanel pnlHangViec = new JPanel(new BorderLayout());
             pnlHangViec.setOpaque(false);
             pnlHangViec.setAlignmentX(Component.CENTER_ALIGNMENT);
             pnlHangViec.setMaximumSize(new Dimension(Integer.MAX_VALUE, Integer.MAX_VALUE));
-            pnlHangViec.add(taoBangYeuCauChoDuyet(), BorderLayout.CENTER);
-            JPanel cotCanhBao = new JPanel(new BorderLayout());
-            cotCanhBao.setOpaque(false);
-            cotCanhBao.setPreferredSize(new Dimension(310, 0));
-            cotCanhBao.setMinimumSize(new Dimension(310, 0));
-            cotCanhBao.setMaximumSize(new Dimension(310, Integer.MAX_VALUE));
-            cotCanhBao.add(taoCardCanhBaoHetHang(), BorderLayout.NORTH);
-            pnlHangViec.add(cotCanhBao, BorderLayout.EAST);
+            pnlHangViec.add(taoCardCanhBaoHetHang(), BorderLayout.CENTER);
             add(pnlHangViec);
             add(Box.createVerticalStrut(18));
 
@@ -869,133 +895,11 @@ public class MainFrame extends JFrame {
             }
         }
 
-        private JPanel taoBangYeuCauChoDuyet() {
-            RoundedPanel card = new RoundedPanel(C_WHITE, 16, F_LINE, null);
-            card.setLayout(new BoxLayout(card, BoxLayout.Y_AXIS));
-
-            JPanel head = new JPanel(new BorderLayout(0, 0));
-            head.setOpaque(false);
-            head.setAlignmentX(Component.LEFT_ALIGNMENT);
-            head.setBorder(new EmptyBorder(10, 16, 10, 16));
-            head.setMaximumSize(new Dimension(Integer.MAX_VALUE, 40));
-            JPanel left = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 0));
-            left.setOpaque(false);
-            left.add(taoNhan("Yêu cầu chờ duyệt", Font.BOLD, 15, F_TITLE));
-            RoundedPanel badge = new RoundedPanel(F_ACCENT_BG, 6, null, new Insets(4, 9, 4, 9));
-            badge.add(lblBadgeYeuCau);
-            left.add(badge);
-            head.add(left, BorderLayout.WEST);
-            head.add(taoLink("Mở danh sách", 12, C_PRIMARY, C_PRIMARY, "NAV_YC_LINH_KIEN"), BorderLayout.EAST);
-            card.add(head);
-
-            JPanel tieuDeBang = taoTieuDeBangYeuCau();
-            tieuDeBang.setAlignmentX(Component.LEFT_ALIGNMENT);
-            card.add(tieuDeBang);
-
-            pnlBangYeuCau.setLayout(new BoxLayout(pnlBangYeuCau, BoxLayout.Y_AXIS));
-            pnlBangYeuCau.setOpaque(false);
-            pnlBangYeuCau.setAlignmentX(Component.LEFT_ALIGNMENT);
-            pnlBangYeuCau.setMaximumSize(new Dimension(Integer.MAX_VALUE, Integer.MAX_VALUE));
-            card.add(pnlBangYeuCau);
-
-            return card;
-        }
-
-        private JPanel taoTieuDeBangYeuCau() {
-            JPanel row = new JPanel(new GridBagLayout());
-            row.setBackground(F_BG);
-            row.setAlignmentX(Component.LEFT_ALIGNMENT);
-            row.setBorder(new EmptyBorder(7, 16, 7, 16));
-            row.setMaximumSize(new Dimension(Integer.MAX_VALUE, 30));
-
-            GridBagConstraints gc = new GridBagConstraints();
-            gc.gridy = 0;
-            gc.anchor = GridBagConstraints.WEST;
-            gc.fill = GridBagConstraints.VERTICAL;
-            gc.insets = new Insets(0, 0, 0, 10);
-
-            gc.gridx = 0;
-            gc.weightx = 0;
-            gc.fill = GridBagConstraints.NONE;
-            row.add(oCoRong(taoNhan("MÃ / NGÀY TẠO", Font.BOLD, 10, F_DESC), 108), gc);
-            gc.gridx = 1;
-            row.add(oCoRong(taoNhan("KTV LẬP", Font.BOLD, 10, F_DESC), 138), gc);
-            gc.gridx = 2;
-            gc.weightx = 1;
-            gc.fill = GridBagConstraints.HORIZONTAL;
-            row.add(taoNhan("LINH KIỆN", Font.BOLD, 10, F_DESC), gc);
-            gc.gridx = 3;
-            gc.weightx = 0;
-            gc.fill = GridBagConstraints.NONE;
-            row.add(oCoRong(taoNhan("YÊU CẦU", Font.BOLD, 10, F_DESC), 72), gc);
-            gc.gridx = 4;
-            row.add(oCoRong(taoNhan("TỒN KHO", Font.BOLD, 10, F_DESC), 84), gc);
-            return row;
-        }
-
-        private JPanel taoHangYeuCau(Map<String, Object> r, boolean coVienDuoi) {
-            JPanel row = new JPanel(new GridBagLayout());
-            row.setOpaque(false);
-            row.setBorder(BorderFactory.createCompoundBorder(
-                    coVienDuoi ? BorderFactory.createMatteBorder(0, 0, 1, 0, F_LINE)
-                            : BorderFactory.createEmptyBorder(),
-                    new EmptyBorder(8, 16, 8, 16)));
-
-            GridBagConstraints gc = new GridBagConstraints();
-            gc.gridy = 0;
-            gc.anchor = GridBagConstraints.WEST;
-            gc.fill = GridBagConstraints.VERTICAL;
-            gc.insets = new Insets(0, 0, 0, 10);
-
-            gc.gridx = 0;
-            gc.weightx = 0;
-            gc.fill = GridBagConstraints.NONE;
-            JPanel ref = new JPanel();
-            ref.setLayout(new BoxLayout(ref, BoxLayout.Y_AXIS));
-            ref.setOpaque(false);
-            JLabel lblMa = taoNhan(field(r, "maYeuCau"), Font.BOLD, 12, C_PRIMARY);
-            lblMa.setAlignmentX(Component.LEFT_ALIGNMENT);
-            JLabel lblNgayTao = taoNhan(field(r, "ngayTao"), Font.PLAIN, 10, F_DESC);
-            lblNgayTao.setAlignmentX(Component.LEFT_ALIGNMENT);
-            ref.add(lblMa);
-            ref.add(Box.createVerticalStrut(3));
-            ref.add(lblNgayTao);
-            row.add(oCoRong(ref, 108), gc);
-
-            gc.gridx = 1;
-            row.add(oCoRong(taoNhan(field(r, "ktvLap"), Font.PLAIN, 12, F_TITLE), 138), gc);
-
-            gc.gridx = 2;
-            gc.weightx = 1;
-            gc.fill = GridBagConstraints.HORIZONTAL;
-            JPanel lk = new JPanel();
-            lk.setLayout(new BoxLayout(lk, BoxLayout.Y_AXIS));
-            lk.setOpaque(false);
-            JLabel lblTenLk = taoNhan(field(r, "linhKien"), Font.BOLD, 12, F_TITLE);
-            lblTenLk.setAlignmentX(Component.LEFT_ALIGNMENT);
-            JLabel lblMaLk = taoNhan(field(r, "maLinhKien"), Font.PLAIN, 10, F_DESC);
-            lblMaLk.setAlignmentX(Component.LEFT_ALIGNMENT);
-            lk.add(lblTenLk);
-            lk.add(Box.createVerticalStrut(3));
-            lk.add(lblMaLk);
-            row.add(lk, gc);
-
-            gc.gridx = 3;
-            gc.weightx = 0;
-            gc.fill = GridBagConstraints.NONE;
-            row.add(oCoRong(taoNhan(field(r, "soLuongYeuCau"), Font.BOLD, 12, F_TITLE), 72), gc);
-
-            gc.gridx = 4;
-            row.add(oCoRong(taoNhan(field(r, "tonKho"), Font.BOLD, 12, Boolean.TRUE.equals(field(r, "tonKhoHet")) ? F_DANGER : F_LABEL), 84), gc);
-
-            return row;
-        }
-
         private JPanel taoCardCanhBaoHetHang() {
             RoundedPanel card = new RoundedPanel(C_WHITE, 14, F_LINE, new Insets(14, 14, 14, 14));
             card.setLayout(new BoxLayout(card, BoxLayout.Y_AXIS));
-            card.setMinimumSize(new Dimension(310, 0));
-            card.setMaximumSize(new Dimension(310, Integer.MAX_VALUE));
+            card.setMinimumSize(new Dimension(0, 0));
+            card.setMaximumSize(new Dimension(Integer.MAX_VALUE, Integer.MAX_VALUE));
 
             JPanel headRow = new JPanel(new BorderLayout(8, 0));
             headRow.setOpaque(false);
@@ -1005,7 +909,7 @@ public class MainFrame extends JFrame {
             JPanel headLeft = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 0));
             headLeft.setOpaque(false);
             headLeft.add(taoAnh("illustration_alert.png", 22, 22));
-            headLeft.add(taoNhan("Cảnh báo hết hàng", Font.BOLD, 14, F_TITLE));
+            headLeft.add(taoNhan("Linh kiện cần kiểm tra", Font.BOLD, 14, F_TITLE));
             headRow.add(headLeft, BorderLayout.WEST);
 
             RoundedPanel badge = new RoundedPanel(F_DANGER_BG, 6, null, new Insets(3, 8, 3, 8));
@@ -1040,8 +944,10 @@ public class MainFrame extends JFrame {
             JPanel top = new JPanel(new BorderLayout(0, 0));
             top.setOpaque(false);
             top.setMaximumSize(new Dimension(Integer.MAX_VALUE, 18));
-            top.add(taoNhan(field(r, "tenLinhKien"), Font.BOLD, 13, F_TITLE), BorderLayout.WEST);
-            top.add(taoNhan(field(r, "soLuongTon") + " " + field(r, "donVi"), Font.BOLD, 13, F_DANGER), BorderLayout.EAST);
+            top.add(taoNhan(field(r, "maLinhKien") + " · " + field(r, "tenLinhKien"), Font.BOLD, 13, F_TITLE), BorderLayout.WEST);
+            boolean hetHang = "Hết hàng".equals(field(r, "mucCanhBao"));
+            top.add(taoNhan(field(r, "soLuongTon") + " " + field(r, "donVi"), Font.BOLD, 13,
+                    hetHang ? F_DANGER : new Color(0xB45309)), BorderLayout.EAST);
             item.add(top);
             item.setMaximumSize(new Dimension(Integer.MAX_VALUE, item.getPreferredSize().height));
             return item;
@@ -1235,38 +1141,16 @@ public class MainFrame extends JFrame {
                     ? LocalDate.now().format(LOCAL_DATE_FMT)
                     : ngayBaoCao);
 
-            kpiSo[0].setText(String.format("%02d", number(data, "yeuCauChoDuyet")));
-            kpiSo[1].setText(String.format("%02d", number(data, "choXacNhanNhapKho")));
-            kpiSo[2].setText(String.format("%02d", number(data, "linhKienHetHang")));
+            kpiSo[0].setText(String.format("%02d", number(data, "linhKienSapHet")));
+            kpiSo[1].setText(String.format("%02d", number(data, "linhKienHetHang")));
+            kpiSo[2].setText(String.format("%02d", number(data, "linhKienCanhBao")));
             kpiSo[3].setText(String.format("%02d", number(data, "hoSoChuaCoTaiKhoan")));
 
-            lblBadgeYeuCau.setText(number(data, "yeuCauChoDuyet") + " yêu cầu");
-            List<Map<String, Object>> yeuCauRows = mapRows(data, "danhSachYeuCau");
-            pnlBangYeuCau.removeAll();
-            if (yeuCauRows.isEmpty()) {
-                JPanel rowRong = new JPanel(new BorderLayout(0, 0));
-                rowRong.setOpaque(false);
-                rowRong.setAlignmentX(Component.LEFT_ALIGNMENT);
-                rowRong.setBorder(new EmptyBorder(14, 20, 14, 20));
-                rowRong.setMaximumSize(new Dimension(Integer.MAX_VALUE, 44));
-                rowRong.add(taoNhan("Chưa có yêu cầu nào chờ duyệt", Font.PLAIN, 11, F_DESC), BorderLayout.WEST);
-                pnlBangYeuCau.add(rowRong);
-            } else {
-                int n = yeuCauRows.size();
-                for (int i = 0; i < n; i++) {
-                    JPanel row = taoHangYeuCau(yeuCauRows.get(i), i < n - 1);
-                    row.setAlignmentX(Component.LEFT_ALIGNMENT);
-                    pnlBangYeuCau.add(row);
-                }
-            }
-            pnlBangYeuCau.revalidate();
-            pnlBangYeuCau.repaint();
-
-            List<Map<String, Object>> hetHangRows = mapRows(data, "danhSachHetHang");
-            lblBadgeHetHang.setText(number(data, "linhKienHetHang") + " mã");
+            lblBadgeHetHang.setText(number(data, "linhKienCanhBao") + " mã cần kiểm tra");
+            List<Map<String, Object>> hetHangRows = mapRows(data, "danhSachCanhBaoTon");
             pnlDanhSachHetHang.removeAll();
             if (hetHangRows.isEmpty()) {
-                JLabel empty = taoNhan("Hiện không có linh kiện nào bị hết hàng.", Font.PLAIN, 11, F_DESC);
+                JLabel empty = taoNhan("Hiện không có linh kiện nào dưới ngưỡng tồn kho an toàn.", Font.PLAIN, 11, F_DESC);
                 empty.setAlignmentX(Component.LEFT_ALIGNMENT);
                 pnlDanhSachHetHang.add(empty);
             } else {
@@ -1275,9 +1159,9 @@ public class MainFrame extends JFrame {
                     item.setAlignmentX(Component.LEFT_ALIGNMENT);
                     pnlDanhSachHetHang.add(item);
                 }
-                int conLai = number(data, "linhKienHetHang") - hetHangRows.size();
+                int conLai = number(data, "linhKienCanhBao") - hetHangRows.size();
                 if (conLai > 0) {
-                    JLabel more = taoNhan("Còn " + conLai + " mã hết hàng khác", Font.PLAIN, 11, F_DESC);
+                    JLabel more = taoNhan("Còn " + conLai + " linh kiện cần kiểm tra khác", Font.PLAIN, 11, F_DESC);
                     more.setAlignmentX(Component.LEFT_ALIGNMENT);
                     pnlDanhSachHetHang.add(Box.createVerticalStrut(8));
                     pnlDanhSachHetHang.add(more);
@@ -3044,8 +2928,8 @@ public class MainFrame extends JFrame {
         return switch (id) {
             case "NAV_THONG_KE" -> "Xem thống kê và xuất báo cáo hoạt động cửa hàng.";
             case "NAV_QUAN_LY_DICH_VU" -> "Quản lý danh mục, đơn giá và trạng thái cung cấp dịch vụ.";
-            case "NAV_LINH_KIEN_KHO" -> "Quản lý linh kiện, theo dõi tồn kho và xác nhận nhập kho.";
-            case "NAV_YC_LINH_KIEN" -> "Xem, duyệt hoặc từ chối yêu cầu cập nhật linh kiện.";
+            case "NAV_LINH_KIEN_KHO" -> "Quản lý danh mục linh kiện và số lượng tồn kho.";
+            case "NAV_YC_LINH_KIEN" -> "Theo dõi cảnh báo linh kiện sắp hết hoặc đã hết hàng.";
             case "NAV_KHUYEN_MAI" -> "Quản lý các chương trình khuyến mãi của cửa hàng.";
             case "NAV_NHAN_VIEN" -> "Tìm kiếm và quản lý hồ sơ nhân viên.";
             case "NAV_TAI_KHOAN" -> "Tạo tài khoản, đổi mật khẩu và quản lý tài khoản nhân viên.";

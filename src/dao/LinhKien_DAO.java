@@ -23,19 +23,36 @@ public class LinhKien_DAO {
     }
 
     public List<LinhKien> timKiem(String tuKhoa, Boolean dangKinhDoanh, Boolean conTon) {
-        if ((tuKhoa == null || tuKhoa.isBlank()) && dangKinhDoanh == null && conTon == null) return List.of();
+        int tinhTrangTonKho = conTon == null ? -1 : (conTon ? 1 : 0);
+        return timKiemTheoTinhTrangTonKho(tuKhoa, dangKinhDoanh, tinhTrangTonKho);
+    }
+
+    public List<LinhKien> timKiemTheoTinhTrangTonKho(String tuKhoa, Boolean dangKinhDoanh, String tinhTrangTonKho) {
+        int trangThai = switch (tinhTrangTonKho == null ? "Tất cả" : tinhTrangTonKho) {
+            case "Còn hàng" -> 1;
+            case "Sắp hết hàng", "Sắp hết hàng (1–4)" -> 2;
+            case "Hết hàng", "Hết hàng (0)" -> 0;
+            case "Tất cả cảnh báo (<5)" -> 3;
+            default -> -1;
+        };
+        return timKiemTheoTinhTrangTonKho(tuKhoa, dangKinhDoanh, trangThai);
+    }
+
+    private List<LinhKien> timKiemTheoTinhTrangTonKho(String tuKhoa, Boolean dangKinhDoanh, int tinhTrangTonKho) {
         String sql = "SELECT maLK, tenLK, donGia, donViTinh, soLuongTon, dangKinhDoanh FROM LinhKien "
                 + "WHERE (? IS NULL OR maLK LIKE ? OR tenLK LIKE ?) "
                 + "AND (? = -1 OR CAST(dangKinhDoanh AS INT) = ?) "
-                + "AND (? = -1 OR CASE WHEN soLuongTon > 0 THEN 1 ELSE 0 END = ?) "
+                + "AND (? = -1 OR (? = 3 AND soLuongTon < 5) "
+                + "OR (? = 2 AND soLuongTon BETWEEN 1 AND 4) "
+                + "OR (? <> 2 AND CASE WHEN soLuongTon > 0 THEN 1 ELSE 0 END = ?)) "
                 + "ORDER BY tenLK, maLK";
         String pattern = tuKhoa == null || tuKhoa.isBlank() ? null : "%" + tuKhoa.trim() + "%";
         int business = dangKinhDoanh == null ? -1 : (dangKinhDoanh ? 1 : 0);
-        int stock = conTon == null ? -1 : (conTon ? 1 : 0);
+        int stock = tinhTrangTonKho;
         try (Connection con = DbUtil.getConnection(); PreparedStatement ps = con.prepareStatement(sql)) {
             ps.setString(1, pattern); ps.setString(2, pattern); ps.setString(3, pattern);
             ps.setInt(4, business); ps.setInt(5, business);
-            ps.setInt(6, stock); ps.setInt(7, stock);
+            ps.setInt(6, stock); ps.setInt(7, stock); ps.setInt(8, stock); ps.setInt(9, stock); ps.setInt(10, stock);
             try (ResultSet rs = ps.executeQuery()) {
                 List<LinhKien> result = new ArrayList<>();
                 while (rs.next()) result.add(mapRow(rs));

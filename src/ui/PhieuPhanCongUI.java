@@ -69,6 +69,7 @@ public class PhieuPhanCongUI extends JPanel {
 
     private List<Map<String, Object>> listPhieu = new ArrayList<>();
     private Map<String, Object> phieuDangChon = null;
+    private long searchVersion;
 
     public PhieuPhanCongUI(Consumer<String> onMoCapNhat) {
         this.onMoCapNhat = onMoCapNhat;
@@ -236,7 +237,7 @@ public class PhieuPhanCongUI extends JPanel {
     private void bindEvents() {
         btnTimKiem.setEnabled(false);
         Runnable updateSearchButton = () -> btnTimKiem.setEnabled(
-                !txtTimKiem.getText().trim().isEmpty() || cboTrangThai.getSelectedIndex() > 0
+                !txtTimKiem.getText().trim().isEmpty() || cboTrangThai.getSelectedIndex() >= 0
                         || dcTuNgay.getDate() != null || dcDenNgay.getDate() != null);
         txtTimKiem.getDocument().addDocumentListener(new javax.swing.event.DocumentListener() {
             public void insertUpdate(javax.swing.event.DocumentEvent e) { updateSearchButton.run(); }
@@ -246,6 +247,7 @@ public class PhieuPhanCongUI extends JPanel {
         cboTrangThai.addItemListener(e -> updateSearchButton.run());
         dcTuNgay.addPropertyChangeListener("date", e -> updateSearchButton.run());
         dcDenNgay.addPropertyChangeListener("date", e -> updateSearchButton.run());
+        updateSearchButton.run();
         btnTimKiem.addActionListener(e -> taiDuLieu());
         txtTimKiem.addActionListener(e -> taiDuLieu());
         btnLamMoi.addActionListener(e -> {
@@ -253,7 +255,15 @@ public class PhieuPhanCongUI extends JPanel {
             cboTrangThai.setSelectedIndex(0);
             dcTuNgay.setDate(null);
             dcDenNgay.setDate(null);
-            taiDuLieu();
+            searchVersion++;
+            listPhieu = new ArrayList<>();
+            phieuDangChon = null;
+            model.setRowCount(0);
+            table.clearSelection();
+            xoaTrangChiTiet();
+            lblFooterLeft.setText("Chưa có dữ liệu · Chưa chọn bản ghi");
+            btnXemChiTiet.setEnabled(false);
+            btnCapNhatPhieu.setEnabled(false);
         });
 
         table.addMouseListener(new java.awt.event.MouseAdapter() {
@@ -298,6 +308,7 @@ public class PhieuPhanCongUI extends JPanel {
     }
 
     private void taiDuLieu() {
+        long currentSearchVersion = ++searchVersion;
         String tuKhoa = txtTimKiem.getText().trim();
         String stName = (String) cboTrangThai.getSelectedItem();
         String st = switch (stName == null ? "" : stName) {
@@ -311,17 +322,6 @@ public class PhieuPhanCongUI extends JPanel {
         Date tuNgay = dcTuNgay.getDate();
         Date denNgay = dcDenNgay.getDate();
 
-        if (tuKhoa.isBlank() && st == null && tuNgay == null && denNgay == null) {
-            listPhieu = List.of();
-            model.setRowCount(0);
-            phieuDangChon = null;
-            xoaTrangChiTiet();
-            lblFooterLeft.setText("Nhập từ khóa, chọn trạng thái hoặc khoảng ngày để tìm kiếm");
-            btnXemChiTiet.setEnabled(false);
-            btnCapNhatPhieu.setEnabled(false);
-            return;
-        }
-
         new SwingWorker<List<Map<String, Object>>, Void>() {
             @Override
             protected List<Map<String, Object>> doInBackground() {
@@ -330,6 +330,9 @@ public class PhieuPhanCongUI extends JPanel {
 
             @Override
             protected void done() {
+                if (currentSearchVersion != searchVersion) {
+                    return;
+                }
                 try {
                     listPhieu = get();
                     model.setRowCount(0);

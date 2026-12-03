@@ -18,6 +18,11 @@ public class LinhKien_Business {
         return dao.timKiem(tuKhoa == null ? null : tuKhoa.trim(), dangKinhDoanh, conTon);
     }
 
+    public List<LinhKien> timKiemTheoTinhTrangTonKho(String tuKhoa, Boolean dangKinhDoanh, String tinhTrangTonKho) {
+        yeuCauChuCuaHang();
+        return dao.timKiemTheoTinhTrangTonKho(tuKhoa == null ? null : tuKhoa.trim(), dangKinhDoanh, tinhTrangTonKho);
+    }
+
     public LinhKien timTheoMa(String maLK) {
         yeuCauChuCuaHang();
         if (maLK == null || !maLK.matches("^LK\\d{5,}$")) throw new IllegalArgumentException("Mã linh kiện không hợp lệ.");

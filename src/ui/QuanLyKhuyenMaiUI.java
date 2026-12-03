@@ -531,6 +531,7 @@ public class QuanLyKhuyenMaiUI extends JPanel {
     }
 
     private static Date normalizedDate(Date date) {
+        if (date == null) return null;
         LocalDate local = date.toInstant().atZone(ZoneId.systemDefault()).toLocalDate();
         return Date.from(local.atStartOfDay(ZoneId.systemDefault()).toInstant());
     }

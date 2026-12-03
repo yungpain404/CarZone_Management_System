@@ -99,7 +99,6 @@ public class PhieuTiepNhanSuaChua_DAO {
     }
 
     public List<PhieuTiepNhanSuaChua> timKiem(String tuKhoa, String maNVTiepNhan, TrangThaiPhieu trangThai) {
-        if ((tuKhoa == null || tuKhoa.isBlank()) && (maNVTiepNhan == null || maNVTiepNhan.isBlank()) && trangThai == null) return List.of();
         StringBuilder sql = new StringBuilder(SELECT_TNV_BASE).append("WHERE 1=1 ");
         List<Object> params = new ArrayList<>();
         if (maNVTiepNhan != null && !maNVTiepNhan.isBlank()) { sql.append("AND p.maNVTiepNhan=? "); params.add(maNVTiepNhan); }
@@ -184,8 +183,6 @@ public class PhieuTiepNhanSuaChua_DAO {
     }
 
     public List<Map<String, Object>> timPhieuKTV(String maKTV, String tuKhoa, String trangThai, Date tuNgay, Date denNgay) {
-        if ((tuKhoa == null || tuKhoa.isBlank()) && (trangThai == null || trangThai.isBlank())
-                && tuNgay == null && denNgay == null) return List.of();
         StringBuilder sql = new StringBuilder(
                 "SELECT p.maPhieu, p.bienSoXe, x.hangXe + ' ' + ISNULL(x.model, '') AS hangModel, "
                         + "kh.maKH, kh.hoTen AS tenKhachHang, kh.soDienThoai, p.ngayGioTiepNhan, "

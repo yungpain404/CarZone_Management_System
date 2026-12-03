@@ -195,11 +195,6 @@ public class QuanLyNhanVienUI extends JPanel {
         String keyword = txtTimKiem.getText().trim();
         if (!UIInputRules.isSearch(keyword)) { showError("Từ khóa tìm kiếm tối đa 150 ký tự; chỉ nhập chữ, số và dấu câu."); txtTimKiem.requestFocusInWindow(); return; }
         VaiTro role = vaiTroDaChon();
-        if (keyword.isBlank() && role == null) {
-            ketQua.clear(); daTimKiem = false; hienTrangThaiBanDau();
-            lblStatus.setText("Nhập từ khóa hoặc chọn vai trò để tìm kiếm.");
-            return;
-        }
         setBusy(true); clearError();
         new SwingWorker<List<NhanVien>, Void>() {
             @Override protected List<NhanVien> doInBackground() { return controller.timKiem(keyword, role); }
@@ -215,8 +210,8 @@ public class QuanLyNhanVienUI extends JPanel {
     }
 
     private void lamMoi() {
-        txtTimKiem.setText(""); cboVaiTro.setSelectedIndex(0); ketQua.clear(); daTimKiem = false;
-        clearError(); hienTrangThaiBanDau(); capNhatNut();
+        txtTimKiem.setText(""); cboVaiTro.setSelectedIndex(0); daTimKiem = false;
+        ketQua.clear(); clearError(); hienTrangThaiBanDau(); capNhatNut();
     }
 
     private void hienTrangThaiBanDau() {
@@ -376,7 +371,7 @@ public class QuanLyNhanVienUI extends JPanel {
     private void setBusy(boolean busy) {
         dangXuLy = busy;
         txtTimKiem.setEnabled(!busy); cboVaiTro.setEnabled(!busy); btnTim.setEnabled(!busy &&
-                (!txtTimKiem.getText().trim().isEmpty() || cboVaiTro.getSelectedIndex() > 0)); btnLamMoi.setEnabled(!busy);
+                (!txtTimKiem.getText().trim().isEmpty() || cboVaiTro.getSelectedIndex() >= 0)); btnLamMoi.setEnabled(!busy);
         btnThem.setEnabled(!busy); capNhatNut();
         lblStatus.setText(busy ? "Đang xử lý…" : (daTimKiem ? ketQua.size() + " hồ sơ" : ""));
     }

@@ -70,7 +70,6 @@ public class NhanVien_DAO {
     }
 
     public List<NhanVien> timKiem(String tuKhoa, VaiTro vaiTro) {
-        if ((tuKhoa == null || tuKhoa.isBlank()) && vaiTro == null) return List.of();
         String sql = selectNhanVienSql()
                 + " WHERE (? IS NULL OR nv.maNV LIKE ? OR nv.hoTen LIKE ? OR nv.soDienThoai LIKE ?)"
                 + " AND (? IS NULL OR nv.vaiTro = ?) ORDER BY nv.maNV";

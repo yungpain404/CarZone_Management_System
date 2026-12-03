@@ -364,7 +364,7 @@ public class TraCuuUI extends JPanel {
 
         @Override
         boolean canSearchWithoutKeyword() {
-            return status.getSelectedIndex() > 0;
+            return status.getSelectedIndex() >= 0;
         }
 
         @Override
@@ -433,7 +433,7 @@ public class TraCuuUI extends JPanel {
 
         @Override
         boolean canSearchWithoutKeyword() {
-            return status.getSelectedIndex() > 0;
+            return status.getSelectedIndex() >= 0;
         }
 
         @Override

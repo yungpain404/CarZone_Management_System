@@ -69,7 +69,7 @@ Mục đích là tránh hai bên làm trùng hoặc mâu thuẫn:
   + CCH: 5 tab (Dịch vụ, Linh kiện, Khách hàng, Lịch sử sửa chữa, Lịch sử tiếp nhận).
   + TNV: 3 tab (Dịch vụ, Khách hàng, Lịch sử tiếp nhận).
   + KTV: 3 tab (Dịch vụ, Linh kiện, Lịch sử sửa chữa).
-- **Phân hệ Kỹ thuật viên (KTV - 02/11/2026)**: Hoàn thiện đủ 5 màn hình bám sát Figma: Dashboard KTV (50:589), Thống kê sửa chữa (172:5247), Phiếu phân công (50:701), Cập nhật phiếu (50:787), Yêu cầu linh kiện KTV (50:922).
+- **Phân hệ Kỹ thuật viên (KTV - cập nhật 02/12/2026)**: Gồm Dashboard KTV (50:589), Thống kê sửa chữa (172:5247), Phiếu phân công (50:701), Cập nhật phiếu (50:787). Không có chức năng gửi yêu cầu nhập linh kiện.
 - **Quy chuẩn Nhập liệu & Bảng Swing (02/11/2026)**:
   + Cấm nhập bàn phím vào ô ngày, bắt buộc chọn qua lịch; editor JDateChooser lề trái tối thiểu 10px, bề rộng ≥ 170px chống che lấp số ngày do góc bo tròn.
   + Chặn gõ chữ vào các ô số lượng bằng `DocumentFilter` (`chiChoPhepNhapSo`).
@@ -122,3 +122,10 @@ Mục đích là tránh hai bên làm trùng hoặc mâu thuẫn:
 - Tài khoản có thể dùng tập quyền theo hồ sơ hiện tại, toàn bộ màn hình TNV/KTV, hoặc tập màn hình tùy chỉnh.
 - Cấp màn hình của vai trò khác là **chỉ xem**; controller và DB vẫn áp dụng vai trò hồ sơ cho thao tác ghi nghiệp vụ. Mã nhân viên, tên đăng nhập và lịch sử giao dịch không bị đổi.
 - Đây là quyền truy cập ứng dụng, không phải quy trình chuyển đổi hồ sơ nhân sự giữa KTV và TNV. Ràng buộc DB gắn vai trò với mã nhân viên và lưu lịch sử bằng mã đó.
+
+## Chủ cửa hàng đặt hàng trực tiếp từ cảnh báo tồn kho (Chốt 03/12/2026)
+- Kỹ thuật viên không tạo yêu cầu nhập linh kiện. Chủ cửa hàng gửi yêu cầu trực tiếp đến email nhà cung cấp do người dùng nhập; 10 email gần đây được lấy từ lịch sử yêu cầu để chọn nhanh.
+- Mỗi linh kiện chỉ có một yêu cầu đang chờ hàng. Yêu cầu được lưu trước khi gửi email để có thể gửi lại nếu SMTP lỗi; chỉ email gửi thành công mới cho phép xác nhận nhập kho.
+- Chủ cửa hàng nhập số lượng thực nhận khi xác nhận. Trigger DB cộng tồn kho đúng số thực nhận một lần; Java không tự thay đổi tồn.
+- Ngưỡng cảnh báo là tồn dưới 5: 1–4 là sắp hết, 0 là hết hàng. Màn hình cảnh báo chỉ truy vấn sau khi bấm Tìm kiếm.
+- Migration V9 bổ sung luồng mới mà không sửa V1–V8; trạng thái lịch sử cũ được giữ để tương thích dữ liệu hiện có.

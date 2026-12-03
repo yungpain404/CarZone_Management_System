@@ -54,7 +54,7 @@ public final class UIInputRules {
                     .anyMatch(field -> !field.getText().trim().isEmpty());
             boolean hasFilter = filters != null && java.util.Arrays.stream(filters)
                     .filter(java.util.Objects::nonNull)
-                    .anyMatch(filter -> filter.getSelectedIndex() > 0);
+                    .anyMatch(filter -> filter.getSelectedIndex() >= 0);
             button.setEnabled(hasText || hasFilter);
         };
         if (fields != null) {

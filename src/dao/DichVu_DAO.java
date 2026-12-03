@@ -19,7 +19,6 @@ public class DichVu_DAO {
     public List<DichVu> layTatCa() { return timKiem(null, null); }
 
     public List<DichVu> timKiem(String tuKhoa, Boolean dangCungCap) {
-        if ((tuKhoa == null || tuKhoa.isBlank()) && dangCungCap == null) return List.of();
         String sql = "SELECT maDV, tenDV, donGia, donViTinh, moTa, dangCungCap FROM DichVu "
                 + "WHERE (? IS NULL OR maDV LIKE ? OR tenDV LIKE ?) AND (? = -1 OR CAST(dangCungCap AS INT) = ?) "
                 + "ORDER BY tenDV, maDV";

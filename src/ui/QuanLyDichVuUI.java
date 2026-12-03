@@ -204,13 +204,6 @@ public class QuanLyDichVuUI extends JPanel {
             case "Ngừng cung cấp" -> Boolean.FALSE;
             default -> null;
         };
-        if (tuKhoa.isBlank() && status == null) {
-            daTimKiem = false;
-            ketQua.clear();
-            hienTrangThaiRong();
-            lblTrangThai.setText("Nhập từ khóa hoặc chọn trạng thái để tìm kiếm.");
-            return;
-        }
         setBusy(true);
         clearError();
         new SwingWorker<List<DichVu>, Void>() {
@@ -411,7 +404,7 @@ public class QuanLyDichVuUI extends JPanel {
     private void setBusy(boolean busy) {
         dangXuLy = busy;
         txtTimKiem.setEnabled(!busy); cboTrangThai.setEnabled(!busy); btnTim.setEnabled(!busy &&
-                (!txtTimKiem.getText().trim().isEmpty() || cboTrangThai.getSelectedIndex() > 0)); btnLamMoi.setEnabled(!busy);
+                (!txtTimKiem.getText().trim().isEmpty() || cboTrangThai.getSelectedIndex() >= 0)); btnLamMoi.setEnabled(!busy);
         btnThem.setEnabled(!busy); capNhatTrangThaiNut();
         lblTrangThai.setText(busy ? "Đang xử lý…" : (daTimKiem ? ketQua.size() + " dịch vụ" : ""));
     }

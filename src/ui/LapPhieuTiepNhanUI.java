@@ -256,6 +256,7 @@ public class LapPhieuTiepNhanUI extends JPanel {
         txtTimKiem.setText("");
         cboLocTrangThai.setSelectedIndex(0);
         dangCapNhatBoLocNgoai = false;
+        if (workerHienTai != null && !workerHienTai.isDone()) workerHienTai.cancel(true);
         dsPhieu = new ArrayList<>();
         modelPhieu.setRowCount(0);
         lblSoLuong.setText("Bảng đã được làm mới (0 phiếu). Vui lòng chọn bộ lọc hoặc nhập từ khóa.");
@@ -281,14 +282,6 @@ public class LapPhieuTiepNhanUI extends JPanel {
             case 4 -> TrangThaiPhieu.HOAN_TAT;
             default -> null;
         };
-
-        if (kw.isBlank() && tt == null) {
-            dsPhieu = new ArrayList<>();
-            modelPhieu.setRowCount(0);
-            lblSoLuong.setText("Nhập từ khóa hoặc chọn trạng thái để tìm kiếm.");
-            btnXemChiTiet.setEnabled(false);
-            return;
-        }
 
         lblSoLuong.setText("Đang tìm kiếm dữ liệu...");
         btnXemChiTiet.setEnabled(false);
