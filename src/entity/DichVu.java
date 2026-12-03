@@ -1,5 +1,7 @@
 package entity;
 
+import enums.NhomChuyenMon;
+
 import java.util.Objects;
 
 public class DichVu {
@@ -9,6 +11,7 @@ public class DichVu {
     private String donViTinh;
     private String moTa;
     private boolean dangCungCap;
+    private NhomChuyenMon nhomChuyenMon;
 
     public DichVu() {
 
@@ -26,6 +29,12 @@ public class DichVu {
         setDonViTinh(donViTinh);
         setMoTa(moTa);
         this.dangCungCap = dangCungCap;
+    }
+
+    public DichVu(String maDV, String tenDV, double donGia, String donViTinh, String moTa,
+                  boolean dangCungCap, NhomChuyenMon nhomChuyenMon) {
+        this(maDV, tenDV, donGia, donViTinh, moTa, dangCungCap);
+        setNhomChuyenMon(nhomChuyenMon);
     }
 
     public String getMaDV() {
@@ -50,6 +59,10 @@ public class DichVu {
 
     public boolean isDangCungCap() {
         return dangCungCap;
+    }
+
+    public NhomChuyenMon getNhomChuyenMon() {
+        return nhomChuyenMon;
     }
 
     public void setTenDV(String tenDV) {
@@ -91,6 +104,13 @@ public class DichVu {
         this.dangCungCap = dangCungCap;
     }
 
+    public void setNhomChuyenMon(NhomChuyenMon nhomChuyenMon) {
+        if (nhomChuyenMon == null) {
+            throw new IllegalArgumentException("Nhóm chuyên môn dịch vụ không được để trống.");
+        }
+        this.nhomChuyenMon = nhomChuyenMon;
+    }
+
     @Override public int hashCode() {
         return Objects.hash(maDV);
     }
@@ -102,6 +122,8 @@ public class DichVu {
     }
 
     @Override public String toString() {
-        return "DichVu [" + "maDV=" + maDV + ", " + "tenDV=" + tenDV + ", " + "donGia=" + donGia + ", " + "donViTinh=" + donViTinh + ", " + "moTa=" + moTa + ", " + "dangCungCap=" + dangCungCap + "]";
+        return "DichVu [" + "maDV=" + maDV + ", " + "tenDV=" + tenDV + ", " + "donGia=" + donGia
+                + ", " + "donViTinh=" + donViTinh + ", " + "moTa=" + moTa
+                + ", " + "dangCungCap=" + dangCungCap + ", " + "nhomChuyenMon=" + nhomChuyenMon + "]";
     }
 }

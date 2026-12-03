@@ -3,6 +3,7 @@ package ui;
 import business.NhanVien_Business;
 import entity.NhanVien;
 import entity.TaiKhoan;
+import enums.NhomChuyenMon;
 import enums.VaiTro;
 import com.toedter.calendar.JDateChooser;
 import com.toedter.calendar.JTextFieldDateEditor;
@@ -53,7 +54,7 @@ public class QuanLyNhanVienUI extends JPanel {
     private final JLabel lblStatus = label("", 12, SUBTLE, Font.PLAIN);
     private final JPanel pnlResults = new JPanel();
     private final DefaultTableModel model = new DefaultTableModel(new Object[]{
-            "Mã nhân viên", "Họ tên", "Vai trò", "Số điện thoại", "Email", "Ngày vào làm", "Tài khoản"}, 0) {
+            "Mã nhân viên", "Họ tên", "Vai trò", "Chuyên môn", "Số điện thoại", "Email", "Ngày vào làm", "Tài khoản"}, 0) {
         @Override public boolean isCellEditable(int row, int column) { return false; }
     };
     private final JTable table = new JTable(model);
@@ -247,7 +248,7 @@ public class QuanLyNhanVienUI extends JPanel {
                 return cell;
             }
         };
-        table.getColumnModel().getColumn(6).setCellRenderer(accountRenderer);
+        table.getColumnModel().getColumn(7).setCellRenderer(accountRenderer);
         JScrollPane tableScroll = new JScrollPane(table);
         tableScroll.setBorder(BorderFactory.createLineBorder(BORDER)); tableScroll.getViewport().setBackground(WHITE);
         listCard.add(tableScroll, BorderLayout.CENTER);
@@ -261,8 +262,8 @@ public class QuanLyNhanVienUI extends JPanel {
         addFull(pnlResults, stack);
         model.setRowCount(0);
         for (NhanVien nv : ketQua) {
-            model.addRow(new Object[]{nv.getMaNV(), nv.getHoTen(), tenVaiTro(nv.getVaiTro()), nv.getSoDienThoai(),
-                    nv.getEmail(), ngay(nv.getNgayVaoLam()), nv.getTaiKhoan() == null ? "Chưa cấp" : "Đã cấp"});
+            model.addRow(new Object[]{nv.getMaNV(), nv.getHoTen(), tenVaiTro(nv.getVaiTro()), formatChuyenMon(nv),
+                    nv.getSoDienThoai(), nv.getEmail(), ngay(nv.getNgayVaoLam()), nv.getTaiKhoan() == null ? "Chưa cấp" : "Đã cấp"});
         }
         if (!ketQua.isEmpty()) table.setRowSelectionInterval(0, 0);
         pnlResults.revalidate(); pnlResults.repaint(); capNhatChiTiet();
@@ -320,6 +321,10 @@ public class QuanLyNhanVienUI extends JPanel {
             body.add(label("CCCD: " + selected.getCCCD() + " · Ngày vào làm: " + ngay(selected.getNgayVaoLam()), 12, BODY, Font.PLAIN));
             body.add(Box.createVerticalStrut(5));
             body.add(label("Địa chỉ: " + (selected.getDiaChi() == null ? "Chưa cập nhật" : selected.getDiaChi()), 12, BODY, Font.PLAIN));
+            if (selected.getVaiTro() == VaiTro.KY_THUAT_VIEN) {
+                body.add(Box.createVerticalStrut(5));
+                body.add(label("Nhóm chuyên môn: " + formatChuyenMon(selected), 12, BODY, Font.PLAIN));
+            }
             body.add(Box.createVerticalStrut(8));
             body.add(label(selected.getTaiKhoan() == null
                     ? "Hồ sơ này chưa được liên kết tài khoản đăng nhập."
@@ -390,6 +395,19 @@ public class QuanLyNhanVienUI extends JPanel {
     private void showError(String message) { lblError.setText(message); }
     private void clearError() { lblError.setText(""); }
 
+    private static String formatChuyenMon(NhanVien nv) {
+        if (nv == null || nv.getVaiTro() != VaiTro.KY_THUAT_VIEN) return "—";
+        NhomChuyenMon[] ds = nv.getChuyenMon();
+        if (ds == null || ds.length == 0) return "Chưa phân công";
+        StringBuilder sb = new StringBuilder();
+        for (NhomChuyenMon item : ds) {
+            if (item == null) continue;
+            if (!sb.isEmpty()) sb.append(", ");
+            sb.append(item.getTenHienThi());
+        }
+        return sb.isEmpty() ? "Chưa phân công" : sb.toString();
+    }
+
     private static String tenVaiTro(VaiTro role) {
         if (role == null) return "—";
         return switch (role) {
@@ -447,6 +465,8 @@ public class QuanLyNhanVienUI extends JPanel {
         private final JTextField txtCccd = new JTextField();
         private final JTextArea txtDiaChi = new JTextArea(3, 30);
         private final JDateChooser spnNgayVaoLam = dateChooser(LocalDate.now());
+        private final JCheckBox[] chkChuyenMon = new JCheckBox[NhomChuyenMon.values().length];
+        private final JPanel pnlChuyenMon = new JPanel(new FlowLayout(FlowLayout.LEFT, 14, 4));
         private final JLabel lblError = label("", 12, RED, Font.PLAIN);
         private final JButton btnSave = button("Lưu", true, 66);
         private final JButton btnCancel = button("Hủy", false, 66);
@@ -457,7 +477,7 @@ public class QuanLyNhanVienUI extends JPanel {
             super(owner, existing == null ? "CarZone — Thêm hồ sơ nhân viên" : "CarZone — Sửa hồ sơ nhân viên", ModalityType.APPLICATION_MODAL);
             this.adding = existing == null; this.existing = existing; this.formController = controller;
             setDefaultCloseOperation(DISPOSE_ON_CLOSE); setContentPane(buildForm());
-            pack(); setSize(720, 720); setMinimumSize(new Dimension(680, 660)); setLocationRelativeTo(owner);
+            pack(); setSize(720, 760); setMinimumSize(new Dimension(680, 700)); setLocationRelativeTo(owner);
             bindFormActions(); SwingUtilities.invokeLater(() -> txtTen.requestFocusInWindow());
         }
 
@@ -495,18 +515,46 @@ public class QuanLyNhanVienUI extends JPanel {
             addField(fields, g, "Ngày vào làm *", spnNgayVaoLam, 0, 6, 1, 1);
 
             g.gridx = 1; g.gridy = 6; g.weightx = 1; fields.add(Box.createHorizontalGlue(), g);
+
+            pnlChuyenMon.setOpaque(false);
+            NhomChuyenMon[] allNhoms = NhomChuyenMon.values();
+            for (int i = 0; i < allNhoms.length; i++) {
+                JCheckBox cb = new JCheckBox(allNhoms[i].getTenHienThi());
+                cb.setOpaque(false);
+                cb.setFont(new Font("SansSerif", Font.PLAIN, 13));
+                cb.addActionListener(e -> clearFormError());
+                chkChuyenMon[i] = cb;
+                pnlChuyenMon.add(cb);
+            }
+            addField(fields, g, "Nhóm chuyên môn (chỉ dành cho Kỹ thuật viên) *", pnlChuyenMon, 0, 7, 2, 1);
             JPanel body = new JPanel(new BorderLayout(0, 8)); body.setOpaque(false); body.add(fields, BorderLayout.CENTER); body.add(lblError, BorderLayout.SOUTH);
             center.add(body, BorderLayout.CENTER); base.add(center, BorderLayout.CENTER);
             JPanel footer = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 12)); footer.setBackground(WHITE);
             footer.setBorder(BorderFactory.createMatteBorder(1, 0, 0, 0, BORDER)); footer.add(btnSave); footer.add(btnCancel);
             base.add(footer, BorderLayout.SOUTH);
             installFilters();
-            if (!adding) fillCurrentValues(); else {
+            if (!adding) {
+                fillCurrentValues();
+                capNhatTrangThaiChuyenMon();
+            } else {
                 cboRole.setSelectedItem(VaiTro.KY_THUAT_VIEN);
-                cboRole.addActionListener(e -> capNhatMaDuKien());
+                cboRole.addActionListener(e -> {
+                    capNhatMaDuKien();
+                    capNhatTrangThaiChuyenMon();
+                });
                 capNhatTuoi(); capNhatMaDuKien();
+                capNhatTrangThaiChuyenMon();
             }
             return base;
+        }
+
+        private void capNhatTrangThaiChuyenMon() {
+            boolean laKtv = cboRole.getSelectedItem() == VaiTro.KY_THUAT_VIEN;
+            pnlChuyenMon.setVisible(laKtv);
+            for (JCheckBox cb : chkChuyenMon) {
+                cb.setEnabled(laKtv && !saving);
+                if (!laKtv) cb.setSelected(false);
+            }
         }
 
         private void capNhatMaDuKien() {
@@ -528,6 +576,17 @@ public class QuanLyNhanVienUI extends JPanel {
             setDate(spnNgaySinh, existing.getNgaySinh()); setDate(spnNgayVaoLam, existing.getNgayVaoLam());
             txtSdt.setText(existing.getSoDienThoai()); txtEmail.setText(existing.getEmail() == null ? "" : existing.getEmail()); txtCccd.setText(existing.getCCCD());
             txtDiaChi.setText(existing.getDiaChi() == null ? "" : existing.getDiaChi()); capNhatTuoi();
+            NhomChuyenMon[] allNhoms = NhomChuyenMon.values();
+            NhomChuyenMon[] current = existing.getChuyenMon();
+            for (int i = 0; i < allNhoms.length; i++) {
+                boolean checked = false;
+                if (current != null) {
+                    for (NhomChuyenMon item : current) {
+                        if (item == allNhoms[i]) { checked = true; break; }
+                    }
+                }
+                chkChuyenMon[i].setSelected(checked);
+            }
         }
 
         private void installFilters() {
@@ -576,12 +635,26 @@ public class QuanLyNhanVienUI extends JPanel {
                 if (birth.isAfter(LocalDate.now())) { showFormError("Ngày sinh không được ở tương lai."); spnNgaySinh.requestFocusInWindow(); return; }
                 if (hireDate.isAfter(LocalDate.now())) { showFormError("Ngày vào làm không được ở tương lai."); spnNgayVaoLam.requestFocusInWindow(); return; }
                 if (birth.isAfter(hireDate.minusYears(18))) { showFormError("Nhân viên phải đủ 18 tuổi tại ngày vào làm."); spnNgaySinh.requestFocusInWindow(); return; }
+                NhomChuyenMon[] chuyenMon = null;
+                if (role == VaiTro.KY_THUAT_VIEN) {
+                    NhomChuyenMon[] allNhoms = NhomChuyenMon.values();
+                    List<NhomChuyenMon> chon = new ArrayList<>();
+                    for (int i = 0; i < allNhoms.length; i++) {
+                        if (chkChuyenMon[i].isSelected()) chon.add(allNhoms[i]);
+                    }
+                    if (chon.isEmpty()) {
+                        showFormError("Kỹ thuật viên phải chọn ít nhất 1 nhóm chuyên môn.");
+                        return;
+                    }
+                    chuyenMon = chon.toArray(new NhomChuyenMon[0]);
+                }
+                final NhomChuyenMon[] finalChuyenMon = chuyenMon;
                 NhanVien existingSnapshot = existing;
                 setSaving(true); clearFormError();
                 new SwingWorker<NhanVien, Void>() {
                     @Override protected NhanVien doInBackground() {
-                        if (adding) return formController.them(hoTen, birth, sdt, email, cccd, diaChi, hireDate, role);
-                        return formController.capNhat(existingSnapshot.getMaNV(), hoTen, birth, sdt, email, cccd, diaChi, hireDate);
+                        if (adding) return formController.them(hoTen, birth, sdt, email, cccd, diaChi, hireDate, role, finalChuyenMon);
+                        return formController.capNhat(existingSnapshot.getMaNV(), hoTen, birth, sdt, email, cccd, diaChi, hireDate, finalChuyenMon);
                     }
                     @Override protected void done() {
                         try { savedEmployee = get(); JOptionPane.showMessageDialog(NhanVienFormDialog.this,
@@ -600,6 +673,7 @@ public class QuanLyNhanVienUI extends JPanel {
             setTreeEnabled(getContentPane(), !value);
             btnSave.setEnabled(!value); btnCancel.setEnabled(!value);
             cboRole.setEnabled(!value && adding);
+            capNhatTrangThaiChuyenMon();
         }
         private void showFormError(String message) { lblError.setText(message == null ? "Không thể lưu hồ sơ." : message); }
         private void clearFormError() { if (!saving) lblError.setText(""); }

@@ -5,6 +5,7 @@ import entity.DichVu;
 import entity.KhuyenMai;
 import entity.LinhKien;
 import entity.NhanVien;
+import enums.NhomChuyenMon;
 import enums.VaiTro;
 
 import java.sql.Connection;
@@ -73,7 +74,7 @@ public class KhuyenMai_DAO {
     }
 
     public List<KhuyenMai> layKhuyenMaiHieuLuc() {
-        return layDanhSach("WHERE ngayBatDau <= GETDATE() AND ngayKetThuc >= GETDATE() ORDER BY ngayBatDau DESC, maKM");
+        return layDanhSach("WHERE ngayBatDau <= CAST(GETDATE() AS DATE) AND ngayKetThuc >= CAST(GETDATE() AS DATE) ORDER BY ngayBatDau DESC, maKM");
     }
 
     public List<KhuyenMai> layTatCa() {
@@ -210,7 +211,7 @@ public class KhuyenMai_DAO {
     }
 
     private static Set<DichVu> lookupDichVu(Connection con, String maKM) throws SQLException {
-        String sql = "SELECT d.maDV,d.tenDV,d.donGia,d.donViTinh,d.moTa,d.dangCungCap FROM KhuyenMai_DichVu k JOIN DichVu d ON d.maDV=k.maDV WHERE k.maKM=? ORDER BY d.maDV";
+        String sql = "SELECT d.maDV,d.tenDV,d.donGia,d.donViTinh,d.moTa,d.dangCungCap,d.nhomChuyenMon FROM KhuyenMai_DichVu k JOIN DichVu d ON d.maDV=k.maDV WHERE k.maKM=? ORDER BY d.maDV";
         try (PreparedStatement ps = con.prepareStatement(sql)) {
             ps.setString(1, maKM);
             try (ResultSet rs = ps.executeQuery()) {
@@ -220,6 +221,8 @@ public class KhuyenMai_DAO {
                     dv.setMaDV(rs.getString("maDV")); dv.setTenDV(rs.getString("tenDV"));
                     dv.setDonGia(rs.getDouble("donGia")); dv.setDonViTinh(rs.getString("donViTinh"));
                     dv.setMoTa(rs.getString("moTa")); dv.setDangCungCap(rs.getBoolean("dangCungCap"));
+                    String nhom = rs.getString("nhomChuyenMon");
+                    if (nhom != null) dv.setNhomChuyenMon(NhomChuyenMon.valueOf(nhom));
                     result.add(dv);
                 }
                 return result;

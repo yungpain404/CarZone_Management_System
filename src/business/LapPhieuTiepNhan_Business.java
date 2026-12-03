@@ -8,12 +8,19 @@ import dao.NhanVien_DAO;
 import dao.PhieuTiepNhanSuaChua_DAO;
 import dao.Xe_DAO;
 import entity.*;
+import enums.NhomChuyenMon;
 import enums.TrangThaiPhieu;
 import enums.VaiTro;
 import session.UserSession;
 
+import java.util.ArrayList;
 import java.util.Date;
+import java.util.EnumMap;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 public class LapPhieuTiepNhan_Business {
 
@@ -79,6 +86,91 @@ public class LapPhieuTiepNhan_Business {
 
     public List<NhanVien> layDanhSachKyThuatVien() {
         return nhanVienDao.timTheoVaiTro(VaiTro.KY_THUAT_VIEN);
+    }
+
+    public List<Map.Entry<NhanVien, Integer>> layDanhSachKyThuatVienKemSoPhieu(String maPhieuLoaiTru) {
+        return nhanVienDao.layDanhSachKyThuatVienKemSoPhieu(maPhieuLoaiTru);
+    }
+
+    public List<Map<String, Object>> xepHangKyThuatVienTheoDichVu(
+            List<Map.Entry<NhanVien, Integer>> dsKtvKemSoPhieu,
+            List<ChiTietDichVu> dsDichVu) {
+        if (dsKtvKemSoPhieu == null || dsKtvKemSoPhieu.isEmpty()) return List.of();
+
+        Map<NhomChuyenMon, Integer> tanSuat = new EnumMap<>(NhomChuyenMon.class);
+        if (dsDichVu != null) {
+            for (ChiTietDichVu ct : dsDichVu) {
+                DichVu dv = ct != null ? ct.getDichVu() : null;
+                if (dv != null && dv.getNhomChuyenMon() != null) {
+                    tanSuat.merge(dv.getNhomChuyenMon(), 1, Integer::sum);
+                }
+            }
+        }
+
+        boolean coDichVu = !tanSuat.isEmpty();
+        int maxCount = 0;
+        for (int c : tanSuat.values()) {
+            if (c > maxCount) maxCount = c;
+        }
+        Set<NhomChuyenMon> nhomDaSo = new LinkedHashSet<>();
+        if (coDichVu) {
+            for (Map.Entry<NhomChuyenMon, Integer> e : tanSuat.entrySet()) {
+                if (e.getValue() == maxCount) {
+                    nhomDaSo.add(e.getKey());
+                }
+            }
+        }
+
+        List<Map<String, Object>> ketQua = new ArrayList<>();
+        for (Map.Entry<NhanVien, Integer> entry : dsKtvKemSoPhieu) {
+            NhanVien ktv = entry.getKey();
+            int soPhieu = entry.getValue() != null ? entry.getValue() : 0;
+
+            boolean phuHop = false;
+            int soDichVuKhop = 0;
+            if (coDichVu && ktv.getChuyenMon() != null) {
+                Set<NhomChuyenMon> ktvNhoms = new LinkedHashSet<>(List.of(ktv.getChuyenMon()));
+                for (NhomChuyenMon nhom : nhomDaSo) {
+                    if (ktvNhoms.contains(nhom)) {
+                        phuHop = true;
+                        break;
+                    }
+                }
+                for (Map.Entry<NhomChuyenMon, Integer> e : tanSuat.entrySet()) {
+                    if (ktvNhoms.contains(e.getKey())) {
+                        soDichVuKhop += e.getValue();
+                    }
+                }
+            }
+
+            Map<String, Object> row = new LinkedHashMap<>();
+            row.put("nhanVien", ktv);
+            row.put("soPhieuDangNhan", soPhieu);
+            row.put("coDichVu", coDichVu);
+            row.put("phuHop", phuHop);
+            row.put("soDichVuKhop", soDichVuKhop);
+            ketQua.add(row);
+        }
+
+        ketQua.sort((a, b) -> {
+            if (coDichVu) {
+                int cmpPhuHop = Boolean.compare((Boolean) b.get("phuHop"), (Boolean) a.get("phuHop"));
+                if (cmpPhuHop != 0) return cmpPhuHop;
+            }
+            int cmpPhieu = Integer.compare((Integer) a.get("soPhieuDangNhan"), (Integer) b.get("soPhieuDangNhan"));
+            if (cmpPhieu != 0) return cmpPhieu;
+            if (coDichVu) {
+                int cmpKhop = Integer.compare((Integer) b.get("soDichVuKhop"), (Integer) a.get("soDichVuKhop"));
+                if (cmpKhop != 0) return cmpKhop;
+            }
+            NhanVien nvA = (NhanVien) a.get("nhanVien");
+            NhanVien nvB = (NhanVien) b.get("nhanVien");
+            String maA = nvA != null && nvA.getMaNV() != null ? nvA.getMaNV() : "";
+            String maB = nvB != null && nvB.getMaNV() != null ? nvB.getMaNV() : "";
+            return maA.compareTo(maB);
+        });
+
+        return ketQua;
     }
 
     public String lapPhieu(String bienSoXe, String maKTV, String yeuCauKhachHang, String tinhTrangXe, String ghiChuTiepNhan, List<ChiTietDichVu> dsDichVu) {

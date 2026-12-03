@@ -17,7 +17,10 @@ import enums.TrangThaiThanhToan;
 import enums.VaiTro;
 import session.UserSession;
 
+import java.util.Date;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 public class HoaDon_Business {
 
@@ -54,8 +57,56 @@ public class HoaDon_Business {
         return phieuDao.timDuDieuKienLapHoaDon(tuKhoa.trim());
     }
 
+    private <T> Map<String, Object> taoKetQuaPhanTrang(List<T> danhSach, int trangHopLe, int tongTrang,
+                                                       int tongBanGhi, int pageSize) {
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("danhSach", danhSach);
+        result.put("trangHienTai", trangHopLe);
+        result.put("tongTrang", tongTrang);
+        result.put("tongBanGhi", tongBanGhi);
+        result.put("kichThuocTrang", pageSize);
+        return result;
+    }
+
+    public Map<String, Object> layPhieuDuDieuKienLapHoaDonPhanTrang(String tuKhoa, int trang, int kichThuocTrang) {
+        kiemTraQuyen();
+        String kw = tuKhoa == null ? "" : tuKhoa.trim();
+        if (kw.length() > 150) throw new IllegalArgumentException("Từ khóa tìm kiếm tối đa 150 ký tự.");
+        int pageSize = kichThuocTrang > 0 ? kichThuocTrang : 20;
+        int tongBanGhi = phieuDao.demPhieuDuDieuKienLapHoaDon(kw);
+        int tongTrang = Math.max(1, (int) Math.ceil((double) tongBanGhi / pageSize));
+        int trangHopLe = Math.max(1, Math.min(trang, tongTrang));
+        List<PhieuTiepNhanSuaChua> danhSach = tongBanGhi == 0
+                ? List.of()
+                : phieuDao.layPhieuDuDieuKienLapHoaDonPhanTrang(kw, trangHopLe, pageSize);
+        return taoKetQuaPhanTrang(danhSach, trangHopLe, tongTrang, tongBanGhi, pageSize);
+    }
+
     public List<KhuyenMai> layKhuyenMaiHieuLuc() {
         return khuyenMaiDao.layKhuyenMaiHieuLuc();
+    }
+
+    public KhuyenMai chonKhuyenMaiTotNhat(List<ChiTietDichVu> dsDV, List<ChiTietLinhKien> dsLK) {
+        List<KhuyenMai> dsHieuLuc = khuyenMaiDao.layKhuyenMaiHieuLuc();
+        if (dsHieuLuc == null || dsHieuLuc.isEmpty()) return null;
+
+        Date homNay = new Date();
+        KhuyenMai best = null;
+        double bestGiam = 0;
+
+        for (KhuyenMai km : dsHieuLuc) {
+            if (km == null || !km.conHieuLucTai(homNay)) continue;
+            HoaDon tam = tinhTamTinhHoaDon(dsDV, dsLK, km);
+            double giam = tam.getTienGiam();
+            if (giam <= 0) continue;
+
+            if (best == null || giam > bestGiam
+                    || (giam == bestGiam && km.getMucGiamPhanTram() > best.getMucGiamPhanTram())) {
+                best = km;
+                bestGiam = giam;
+            }
+        }
+        return best;
     }
 
     public List<KhuyenMai> layTatCaKhuyenMai() {
@@ -223,6 +274,21 @@ public class HoaDon_Business {
     public List<HoaDon> timKiemHoaDon(String tuKhoa, TrangThaiThanhToan trangThai, PhuongThucThanhToan phuongThuc) {
         kiemTraQuyen();
         return hoaDonDao.timKiem(tuKhoa, trangThai, phuongThuc);
+    }
+
+    public Map<String, Object> timKiemHoaDonPhanTrang(String tuKhoa, TrangThaiThanhToan trangThai,
+                                                      PhuongThucThanhToan phuongThuc, int trang, int kichThuocTrang) {
+        kiemTraQuyen();
+        String kw = tuKhoa == null ? "" : tuKhoa.trim();
+        if (kw.length() > 150) throw new IllegalArgumentException("Từ khóa tìm kiếm tối đa 150 ký tự.");
+        int pageSize = kichThuocTrang > 0 ? kichThuocTrang : 20;
+        int tongBanGhi = hoaDonDao.demTimKiem(kw, trangThai, phuongThuc);
+        int tongTrang = Math.max(1, (int) Math.ceil((double) tongBanGhi / pageSize));
+        int trangHopLe = Math.max(1, Math.min(trang, tongTrang));
+        List<HoaDon> danhSach = tongBanGhi == 0
+                ? List.of()
+                : hoaDonDao.timKiemPhanTrang(kw, trangThai, phuongThuc, trangHopLe, pageSize);
+        return taoKetQuaPhanTrang(danhSach, trangHopLe, tongTrang, tongBanGhi, pageSize);
     }
 
     public List<HoaDon> layDanhSachChuaThanhToan() {

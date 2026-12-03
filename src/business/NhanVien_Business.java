@@ -2,6 +2,7 @@ package business;
 
 import dao.NhanVien_DAO;
 import entity.NhanVien;
+import enums.NhomChuyenMon;
 import enums.VaiTro;
 import session.UserSession;
 
@@ -42,8 +43,16 @@ public class NhanVien_Business {
 
     public NhanVien them(String hoTen, LocalDate ngaySinh, String soDienThoai, String email, String cccd,
                          String diaChi, LocalDate ngayVaoLam, VaiTro vaiTro) {
+        NhomChuyenMon[] macDinh = vaiTro == VaiTro.KY_THUAT_VIEN
+                ? new NhomChuyenMon[]{NhomChuyenMon.BAO_DUONG_CHUNG}
+                : null;
+        return them(hoTen, ngaySinh, soDienThoai, email, cccd, diaChi, ngayVaoLam, vaiTro, macDinh);
+    }
+
+    public NhanVien them(String hoTen, LocalDate ngaySinh, String soDienThoai, String email, String cccd,
+                         String diaChi, LocalDate ngayVaoLam, VaiTro vaiTro, NhomChuyenMon[] chuyenMon) {
         yeuCauChuCuaHang();
-        NhanVien nhanVien = taoHoSo(null, hoTen, ngaySinh, soDienThoai, email, cccd, diaChi, ngayVaoLam, vaiTro);
+        NhanVien nhanVien = taoHoSo(null, hoTen, ngaySinh, soDienThoai, email, cccd, diaChi, ngayVaoLam, vaiTro, chuyenMon);
         if (!dao.them(nhanVien)) throw new IllegalStateException("Không thể tạo hồ sơ nhân viên.");
         return dao.timTheoMa(nhanVien.getMaNV());
     }
@@ -52,17 +61,36 @@ public class NhanVien_Business {
                             String diaChi, LocalDate ngayVaoLam) {
         yeuCauChuCuaHang();
         NhanVien hienTai = timTheoMa(maNV);
+        return capNhat(maNV, hoTen, ngaySinh, soDienThoai, email, cccd, diaChi, ngayVaoLam, hienTai.getChuyenMon());
+    }
+
+    public NhanVien capNhat(String maNV, String hoTen, LocalDate ngaySinh, String soDienThoai, String email, String cccd,
+                            String diaChi, LocalDate ngayVaoLam, NhomChuyenMon[] chuyenMon) {
+        yeuCauChuCuaHang();
+        NhanVien hienTai = timTheoMa(maNV);
         NhanVien capNhat = taoHoSo(maNV, hoTen, ngaySinh, soDienThoai, email, cccd, diaChi,
-                ngayVaoLam, hienTai.getVaiTro());
+                ngayVaoLam, hienTai.getVaiTro(), chuyenMon);
         if (!dao.capNhat(capNhat)) throw new IllegalStateException("Hồ sơ nhân viên không còn tồn tại.");
         return dao.timTheoMa(maNV);
     }
 
     private static NhanVien taoHoSo(String maNV, String hoTen, LocalDate ngaySinh, String soDienThoai, String email,
-                                    String cccd, String diaChi, LocalDate ngayVaoLam, VaiTro vaiTro) {
+                                    String cccd, String diaChi, LocalDate ngayVaoLam, VaiTro vaiTro,
+                                    NhomChuyenMon[] chuyenMon) {
         NhanVien nhanVien = new NhanVien();
         if (maNV != null) nhanVien.setMaNV(maNV);
         nhanVien.setVaiTro(vaiTro);
+        if (vaiTro == VaiTro.KY_THUAT_VIEN) {
+            if (chuyenMon == null || chuyenMon.length == 0) {
+                throw new IllegalArgumentException("Kỹ thuật viên phải có ít nhất 1 nhóm chuyên môn.");
+            }
+            nhanVien.setChuyenMon(chuyenMon);
+        } else {
+            if (chuyenMon != null && chuyenMon.length > 0) {
+                throw new IllegalArgumentException("Chỉ kỹ thuật viên mới có nhóm chuyên môn.");
+            }
+            nhanVien.setChuyenMon(null);
+        }
         nhanVien.setHoTen(hoTen == null ? null : hoTen.trim());
         nhanVien.setNgaySinh(ngaySinh);
         nhanVien.setSoDienThoai(soDienThoai == null ? null : soDienThoai.trim());

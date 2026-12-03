@@ -2,6 +2,7 @@ package business;
 
 import dao.DichVu_DAO;
 import entity.DichVu;
+import enums.NhomChuyenMon;
 import enums.VaiTro;
 import session.UserSession;
 
@@ -39,13 +40,26 @@ public class DichVu_Business {
     }
 
     public DichVu them(String tenDV, double donGia, String donViTinh, String moTa, boolean dangCungCap) {
+        return them(tenDV, donGia, donViTinh, moTa, dangCungCap, NhomChuyenMon.BAO_DUONG_CHUNG);
+    }
+
+    public DichVu them(String tenDV, double donGia, String donViTinh, String moTa,
+                       boolean dangCungCap, NhomChuyenMon nhomChuyenMon) {
         yeuCauChuCuaHang();
-        return dao.them(taoDuLieuHopLe(null, tenDV, donGia, donViTinh, moTa, dangCungCap));
+        return dao.them(taoDuLieuHopLe(null, tenDV, donGia, donViTinh, moTa, dangCungCap, nhomChuyenMon));
     }
 
     public DichVu capNhat(String maDV, String tenDV, double donGia, String donViTinh, String moTa, boolean dangCungCap) {
         yeuCauChuCuaHang();
-        DichVu dichVu = taoDuLieuHopLe(maDV, tenDV, donGia, donViTinh, moTa, dangCungCap);
+        DichVu hienTai = timTheoMa(maDV);
+        NhomChuyenMon nhom = hienTai.getNhomChuyenMon() != null ? hienTai.getNhomChuyenMon() : NhomChuyenMon.BAO_DUONG_CHUNG;
+        return capNhat(maDV, tenDV, donGia, donViTinh, moTa, dangCungCap, nhom);
+    }
+
+    public DichVu capNhat(String maDV, String tenDV, double donGia, String donViTinh,
+                          String moTa, boolean dangCungCap, NhomChuyenMon nhomChuyenMon) {
+        yeuCauChuCuaHang();
+        DichVu dichVu = taoDuLieuHopLe(maDV, tenDV, donGia, donViTinh, moTa, dangCungCap, nhomChuyenMon);
         if (!dao.capNhat(dichVu)) throw new IllegalArgumentException("Dịch vụ không còn tồn tại trong cơ sở dữ liệu.");
         return dao.timTheoMa(maDV);
     }
@@ -63,7 +77,7 @@ public class DichVu_Business {
     }
 
     private static DichVu taoDuLieuHopLe(String maDV, String tenDV, double donGia, String donViTinh,
-                                         String moTa, boolean dangCungCap) {
+                                         String moTa, boolean dangCungCap, NhomChuyenMon nhomChuyenMon) {
         DichVu dichVu = new DichVu();
         if (maDV != null) dichVu.setMaDV(maDV);
         dichVu.setTenDV(tenDV == null ? null : tenDV.trim());
@@ -71,6 +85,7 @@ public class DichVu_Business {
         dichVu.setDonViTinh(donViTinh == null ? null : donViTinh.trim());
         dichVu.setMoTa(moTa == null || moTa.isBlank() ? null : moTa.trim());
         dichVu.setDangCungCap(dangCungCap);
+        dichVu.setNhomChuyenMon(nhomChuyenMon);
         return dichVu;
     }
 

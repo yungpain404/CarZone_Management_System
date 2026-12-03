@@ -4,6 +4,7 @@ import connectDB.DbUtil;
 import entity.ChiTietDichVu;
 import entity.DichVu;
 import entity.PhieuTiepNhanSuaChua;
+import enums.NhomChuyenMon;
 
 import java.sql.Connection;
 import java.sql.PreparedStatement;
@@ -15,7 +16,7 @@ import java.util.List;
 public class ChiTietDichVu_DAO {
     public List<ChiTietDichVu> layTheoPhieu(String maPhieu) {
         String sql = "SELECT c.maPhieu, c.maDV, c.soLuong, c.donGiaThucHien, c.ghiChu, " +
-                     "       d.tenDV, d.donViTinh " +
+                     "       d.tenDV, d.donViTinh, d.nhomChuyenMon " +
                      "FROM ChiTietDichVu c " +
                      "JOIN DichVu d ON c.maDV = d.maDV " +
                      "WHERE c.maPhieu = ?";
@@ -32,6 +33,8 @@ public class ChiTietDichVu_DAO {
                     dv.setTenDV(rs.getString("tenDV"));
                     dv.setDonViTinh(rs.getString("donViTinh"));
                     dv.setDonGia(rs.getDouble("donGiaThucHien"));
+                    String nhom = rs.getString("nhomChuyenMon");
+                    if (nhom != null) dv.setNhomChuyenMon(NhomChuyenMon.valueOf(nhom));
                     ct.setDichVu(dv);
 
                     ct.setSoLuong(rs.getInt("soLuong"));

@@ -2,6 +2,7 @@ package ui;
 
 import business.DichVu_Business;
 import entity.DichVu;
+import enums.NhomChuyenMon;
 
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
@@ -44,7 +45,7 @@ public class QuanLyDichVuUI extends JPanel {
     private final JPanel pnlKetQua = new JPanel(new BorderLayout(0, 12));
     private final JPanel pnlChiTiet = cardPanel();
     private final DefaultTableModel model = new DefaultTableModel(
-            new Object[]{"Mã dịch vụ", "Tên dịch vụ", "Đơn vị tính", "Đơn giá (VNĐ)", "Trạng thái"}, 0) {
+            new Object[]{"Mã dịch vụ", "Tên dịch vụ", "Nhóm chuyên môn", "Đơn vị tính", "Đơn giá (VNĐ)", "Trạng thái"}, 0) {
         @Override public boolean isCellEditable(int row, int column) { return false; }
     };
     private final JTable table = new JTable(model);
@@ -252,7 +253,7 @@ public class QuanLyDichVuUI extends JPanel {
         table.getTableHeader().setPreferredSize(new Dimension(0, 42));
         DefaultTableCellRenderer moneyRenderer = new DefaultTableCellRenderer();
         moneyRenderer.setHorizontalAlignment(SwingConstants.RIGHT);
-        table.getColumnModel().getColumn(3).setCellRenderer(moneyRenderer);
+        table.getColumnModel().getColumn(4).setCellRenderer(moneyRenderer);
         DefaultTableCellRenderer statusRenderer = new DefaultTableCellRenderer() {
             @Override public Component getTableCellRendererComponent(JTable t, Object value, boolean selected,
                                                                       boolean focus, int row, int column) {
@@ -265,7 +266,7 @@ public class QuanLyDichVuUI extends JPanel {
                 return badge;
             }
         };
-        table.getColumnModel().getColumn(4).setCellRenderer(statusRenderer);
+        table.getColumnModel().getColumn(5).setCellRenderer(statusRenderer);
         JScrollPane tableScroll = new JScrollPane(table);
         tableScroll.setBorder(BorderFactory.createLineBorder(BORDER));
         tableScroll.getViewport().setBackground(WHITE);
@@ -298,7 +299,8 @@ public class QuanLyDichVuUI extends JPanel {
         model.setRowCount(0);
         DecimalFormat money = new DecimalFormat("#,##0");
         for (DichVu dv : ketQua) {
-            model.addRow(new Object[]{dv.getMaDV(), dv.getTenDV(), dv.getDonViTinh(), money.format(dv.getDonGia()),
+            String nhom = dv.getNhomChuyenMon() != null ? dv.getNhomChuyenMon().getTenHienThi() : "—";
+            model.addRow(new Object[]{dv.getMaDV(), dv.getTenDV(), nhom, dv.getDonViTinh(), money.format(dv.getDonGia()),
                     dv.isDangCungCap() ? "Đang cung cấp" : "Ngừng cung cấp"});
         }
     }
@@ -331,6 +333,11 @@ public class QuanLyDichVuUI extends JPanel {
             first.add(label(dv.getTenDV(), 13, BODY, Font.BOLD), BorderLayout.WEST);
             first.add(label(new DecimalFormat("#,##0").format(dv.getDonGia()) + " VNĐ / " + dv.getDonViTinh(), 13, BODY, Font.PLAIN), BorderLayout.EAST);
             pnlChiTiet.add(first);
+            pnlChiTiet.add(leftGap(6));
+            String nhomText = dv.getNhomChuyenMon() != null ? dv.getNhomChuyenMon().getTenHienThi() : "Chưa phân nhóm";
+            JLabel lblNhom = label("Nhóm chuyên môn: " + nhomText, 12, BODY, Font.PLAIN);
+            lblNhom.setAlignmentX(Component.LEFT_ALIGNMENT);
+            pnlChiTiet.add(lblNhom);
             if (dv.getMoTa() != null && !dv.getMoTa().isBlank()) {
                 pnlChiTiet.add(leftGap(6));
                 JLabel description = label("Mô tả: " + dv.getMoTa(), 12, BODY, Font.PLAIN);
@@ -488,6 +495,7 @@ public class QuanLyDichVuUI extends JPanel {
         private final DichVu existing;
         private final DichVu_Business formController;
         private final JTextField txtTen = new JTextField();
+        private final JComboBox<NhomChuyenMon> cboNhomChuyenMon = new JComboBox<>(NhomChuyenMon.values());
         private final JComboBox<String> cboDonVi = new JComboBox<>(new String[]{"Lần", "Gói", "Chiếc", "Giờ", "Bộ"});
         private final JSpinner spnDonGia = new JSpinner(new SpinnerNumberModel(150000d, 1d, 9999999999d, 1000d));
         private final JTextArea txtMoTa = new JTextArea(3, 30);
@@ -516,6 +524,14 @@ public class QuanLyDichVuUI extends JPanel {
             GridBagConstraints g = new GridBagConstraints(); g.insets = new Insets(0, 0, 12, 12); g.anchor = GridBagConstraints.WEST; g.fill = GridBagConstraints.HORIZONTAL;
             JTextField txtMa = new JTextField(code); txtMa.setEditable(false); txtMa.setForeground(SUBTLE); txtMa.setBackground(new Color(0xF4F7FB));
             addField(fields, g, "Mã dịch vụ", txtMa, 0, 0, 1, 1);
+            cboNhomChuyenMon.setBackground(WHITE);
+            cboNhomChuyenMon.setRenderer(new DefaultListCellRenderer() {
+                @Override public Component getListCellRendererComponent(JList<?> list, Object value, int index, boolean selected, boolean focus) {
+                    return super.getListCellRendererComponent(list, value instanceof NhomChuyenMon n ? n.getTenHienThi() : "", index, selected, focus);
+                }
+            });
+            cboNhomChuyenMon.setSelectedItem(NhomChuyenMon.BAO_DUONG_CHUNG);
+            addField(fields, g, "Nhóm chuyên môn *", cboNhomChuyenMon, 1, 0, 1, 1);
             addField(fields, g, "Tên dịch vụ * (tối đa 100 ký tự)", txtTen, 0, 1, 2, 1);
             cboDonVi.setEditable(true);
             addField(fields, g, "Đơn vị tính *", cboDonVi, 0, 2, 1, 1);
@@ -541,6 +557,7 @@ public class QuanLyDichVuUI extends JPanel {
 
         private void populateExisting() {
             txtTen.setText(existing.getTenDV());
+            cboNhomChuyenMon.setSelectedItem(existing.getNhomChuyenMon() != null ? existing.getNhomChuyenMon() : NhomChuyenMon.BAO_DUONG_CHUNG);
             cboDonVi.setSelectedItem(existing.getDonViTinh());
             spnDonGia.setValue(existing.getDonGia());
             txtMoTa.setText(existing.getMoTa() == null ? "" : existing.getMoTa());
@@ -593,12 +610,14 @@ public class QuanLyDichVuUI extends JPanel {
             if (!UIInputRules.isMultilineText(description)) { showFormError("Mô tả chứa ký tự không hợp lệ."); txtMoTa.requestFocusInWindow(); return; }
             if (price <= 0) { showFormError("Đơn giá phải lớn hơn 0."); spnDonGia.requestFocusInWindow(); return; }
             boolean cungCap = chkDangCungCap.isSelected();
+            NhomChuyenMon nhom = (NhomChuyenMon) cboNhomChuyenMon.getSelectedItem();
+            if (nhom == null) { showFormError("Vui lòng chọn nhóm chuyên môn."); cboNhomChuyenMon.requestFocusInWindow(); return; }
             setSaving(true);
             new SwingWorker<DichVu, Void>() {
                 @Override protected DichVu doInBackground() {
                     return adding
-                            ? formController.them(name, price, unit, description.isEmpty() ? null : description, cungCap)
-                            : formController.capNhat(existing.getMaDV(), name, price, unit, description.isEmpty() ? null : description, cungCap);
+                            ? formController.them(name, price, unit, description.isEmpty() ? null : description, cungCap, nhom)
+                            : formController.capNhat(existing.getMaDV(), name, price, unit, description.isEmpty() ? null : description, cungCap, nhom);
                 }
                 @Override protected void done() {
                     try { savedService = get(); dispose(); }
@@ -609,7 +628,7 @@ public class QuanLyDichVuUI extends JPanel {
 
         private void setSaving(boolean value) {
             saving = value; btnLuu.setEnabled(!value); btnHuy.setEnabled(!value);
-            txtTen.setEnabled(!value); cboDonVi.setEnabled(!value); spnDonGia.setEnabled(!value); txtMoTa.setEnabled(!value); chkDangCungCap.setEnabled(!value);
+            txtTen.setEnabled(!value); cboNhomChuyenMon.setEnabled(!value); cboDonVi.setEnabled(!value); spnDonGia.setEnabled(!value); txtMoTa.setEnabled(!value); chkDangCungCap.setEnabled(!value);
             btnLuu.setText(value ? "Đang lưu…" : "Lưu");
         }
         private void showFormError(String text) { lblFormError.setText(text == null ? "Không thể lưu dịch vụ." : text); }

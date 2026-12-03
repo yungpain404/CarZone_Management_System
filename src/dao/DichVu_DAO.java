@@ -2,6 +2,7 @@ package dao;
 
 import connectDB.DbUtil;
 import entity.DichVu;
+import enums.NhomChuyenMon;
 
 import java.sql.CallableStatement;
 import java.sql.Connection;
@@ -19,7 +20,7 @@ public class DichVu_DAO {
     public List<DichVu> layTatCa() { return timKiem(null, null); }
 
     public List<DichVu> timKiem(String tuKhoa, Boolean dangCungCap) {
-        String sql = "SELECT maDV, tenDV, donGia, donViTinh, moTa, dangCungCap FROM DichVu "
+        String sql = "SELECT maDV, tenDV, donGia, donViTinh, moTa, dangCungCap, nhomChuyenMon FROM DichVu "
                 + "WHERE (? IS NULL OR maDV LIKE ? OR tenDV LIKE ?) AND (? = -1 OR CAST(dangCungCap AS INT) = ?) "
                 + "ORDER BY tenDV, maDV";
         String pattern = tuKhoa == null || tuKhoa.isBlank() ? null : "%" + tuKhoa.trim() + "%";
@@ -41,7 +42,7 @@ public class DichVu_DAO {
     }
 
     public DichVu timTheoMa(String maDV) {
-        String sql = "SELECT maDV, tenDV, donGia, donViTinh, moTa, dangCungCap FROM DichVu WHERE maDV = ?";
+        String sql = "SELECT maDV, tenDV, donGia, donViTinh, moTa, dangCungCap, nhomChuyenMon FROM DichVu WHERE maDV = ?";
         try (Connection con = DbUtil.getConnection(); PreparedStatement ps = con.prepareStatement(sql)) {
             ps.setString(1, maDV);
             try (ResultSet rs = ps.executeQuery()) {
@@ -65,7 +66,7 @@ public class DichVu_DAO {
     }
 
     public DichVu them(DichVu dichVu) {
-        String sql = "{call sp_ThemDichVu(?, ?, ?, ?, ?, ?)}";
+        String sql = "{call sp_ThemDichVu(?, ?, ?, ?, ?, ?, ?)}";
         try (Connection con = DbUtil.getConnection(); CallableStatement cs = con.prepareCall(sql)) {
             cs.setNString(1, dichVu.getTenDV());
             cs.setDouble(2, dichVu.getDonGia());
@@ -73,16 +74,19 @@ public class DichVu_DAO {
             if (dichVu.getMoTa() == null) cs.setNull(4, Types.NVARCHAR);
             else cs.setNString(4, dichVu.getMoTa());
             cs.setBoolean(5, dichVu.isDangCungCap());
-            cs.registerOutParameter(6, Types.VARCHAR);
+            cs.setString(6, dichVu.getNhomChuyenMon() != null
+                    ? dichVu.getNhomChuyenMon().name()
+                    : NhomChuyenMon.BAO_DUONG_CHUNG.name());
+            cs.registerOutParameter(7, Types.VARCHAR);
             cs.execute();
-            return timTheoMa(cs.getString(6));
+            return timTheoMa(cs.getString(7));
         } catch (SQLException e) {
             throw loiGhi("thêm", e);
         }
     }
 
     public boolean capNhat(DichVu dichVu) {
-        String sql = "UPDATE DichVu SET tenDV=?, donGia=?, donViTinh=?, moTa=?, dangCungCap=? WHERE maDV=?";
+        String sql = "UPDATE DichVu SET tenDV=?, donGia=?, donViTinh=?, moTa=?, dangCungCap=?, nhomChuyenMon=? WHERE maDV=?";
         try (Connection con = DbUtil.getConnection(); PreparedStatement ps = con.prepareStatement(sql)) {
             ps.setNString(1, dichVu.getTenDV());
             ps.setDouble(2, dichVu.getDonGia());
@@ -90,7 +94,10 @@ public class DichVu_DAO {
             if (dichVu.getMoTa() == null) ps.setNull(4, Types.NVARCHAR);
             else ps.setNString(4, dichVu.getMoTa());
             ps.setBoolean(5, dichVu.isDangCungCap());
-            ps.setString(6, dichVu.getMaDV());
+            ps.setString(6, dichVu.getNhomChuyenMon() != null
+                    ? dichVu.getNhomChuyenMon().name()
+                    : NhomChuyenMon.BAO_DUONG_CHUNG.name());
+            ps.setString(7, dichVu.getMaDV());
             return ps.executeUpdate() > 0;
         } catch (SQLException e) {
             throw loiGhi("cập nhật", e);
@@ -128,6 +135,8 @@ public class DichVu_DAO {
         dv.setDonViTinh(rs.getString("donViTinh"));
         dv.setMoTa(rs.getString("moTa"));
         dv.setDangCungCap(rs.getBoolean("dangCungCap"));
+        String nhom = rs.getString("nhomChuyenMon");
+        dv.setNhomChuyenMon(nhom != null ? NhomChuyenMon.valueOf(nhom) : NhomChuyenMon.BAO_DUONG_CHUNG);
         return dv;
     }
 

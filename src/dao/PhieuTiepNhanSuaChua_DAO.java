@@ -21,10 +21,70 @@ public class PhieuTiepNhanSuaChua_DAO {
             + "JOIN KhachHang kh ON x.maKH=kh.maKH JOIN NhanVien nvtn ON p.maNVTiepNhan=nvtn.maNV "
             + "LEFT JOIN NhanVien nvkt ON p.maNVKyThuat=nvkt.maNV ";
 
+    private static final String WHERE_CHO_THANH_TOAN_BASE =
+            "WHERE p.trangThai='HOAN_TAT' "
+            + "AND NOT EXISTS (SELECT 1 FROM HoaDon hd WHERE hd.maPhieu=p.maPhieu AND hd.trangThaiThanhToan='DA_THANH_TOAN') ";
+
+    public int demPhieuDuDieuKienLapHoaDon(String tuKhoa) {
+        StringBuilder sql = new StringBuilder(
+                "SELECT COUNT(*) FROM PhieuTiepNhanSuaChua p "
+                + "JOIN Xe x ON p.bienSoXe=x.bienSoXe "
+                + "JOIN KhachHang kh ON x.maKH=kh.maKH "
+                + WHERE_CHO_THANH_TOAN_BASE);
+        boolean coTuKhoa = tuKhoa != null && !tuKhoa.isBlank();
+        if (coTuKhoa) {
+            sql.append("AND (p.maPhieu LIKE ? OR p.bienSoXe LIKE ? OR kh.hoTen LIKE ? OR kh.soDienThoai LIKE ?) ");
+        }
+        try (Connection con = DbUtil.getConnection(); PreparedStatement ps = con.prepareStatement(sql.toString())) {
+            if (coTuKhoa) {
+                String pattern = "%" + tuKhoa.trim() + "%";
+                ps.setString(1, pattern);
+                ps.setString(2, pattern);
+                ps.setNString(3, pattern);
+                ps.setString(4, pattern);
+            }
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() ? rs.getInt(1) : 0;
+            }
+        } catch (SQLException e) {
+            throw new RuntimeException("Lỗi đếm phiếu đủ điều kiện lập hóa đơn: " + e.getMessage(), e);
+        }
+    }
+
+    public List<PhieuTiepNhanSuaChua> layPhieuDuDieuKienLapHoaDonPhanTrang(String tuKhoa, int trang, int kichThuocTrang) {
+        int page = Math.max(1, trang);
+        int size = Math.max(1, kichThuocTrang);
+        int offset = (page - 1) * size;
+        boolean coTuKhoa = tuKhoa != null && !tuKhoa.isBlank();
+        StringBuilder sql = new StringBuilder(SELECT_TNV_BASE).append(WHERE_CHO_THANH_TOAN_BASE);
+        if (coTuKhoa) {
+            sql.append("AND (p.maPhieu LIKE ? OR p.bienSoXe LIKE ? OR kh.hoTen LIKE ? OR kh.soDienThoai LIKE ?) ");
+        }
+        sql.append("ORDER BY p.ngayGioTiepNhan DESC, p.maPhieu DESC OFFSET ? ROWS FETCH NEXT ? ROWS ONLY");
+        List<PhieuTiepNhanSuaChua> result = new ArrayList<>();
+        try (Connection con = DbUtil.getConnection(); PreparedStatement ps = con.prepareStatement(sql.toString())) {
+            int idx = 1;
+            if (coTuKhoa) {
+                String pattern = "%" + tuKhoa.trim() + "%";
+                ps.setString(idx++, pattern);
+                ps.setString(idx++, pattern);
+                ps.setNString(idx++, pattern);
+                ps.setString(idx++, pattern);
+            }
+            ps.setInt(idx++, offset);
+            ps.setInt(idx, size);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) result.add(mapTiepNhanRow(rs));
+            }
+            return result;
+        } catch (SQLException e) {
+            throw new RuntimeException("Lỗi tải danh sách phiếu đủ điều kiện lập hóa đơn: " + e.getMessage(), e);
+        }
+    }
+
     public List<PhieuTiepNhanSuaChua> timDuDieuKienLapHoaDon(String tuKhoa) {
         if (tuKhoa == null || tuKhoa.isBlank()) return List.of();
-        String sql = SELECT_TNV_BASE + "WHERE p.trangThai='HOAN_TAT' "
-                + "AND NOT EXISTS (SELECT 1 FROM HoaDon hd WHERE hd.maPhieu=p.maPhieu AND hd.trangThaiThanhToan='DA_THANH_TOAN') "
+        String sql = SELECT_TNV_BASE + WHERE_CHO_THANH_TOAN_BASE
                 + "AND (p.maPhieu LIKE ? OR p.bienSoXe LIKE ? OR kh.hoTen LIKE ? OR kh.soDienThoai LIKE ?) "
                 + "ORDER BY p.ngayGioTiepNhan DESC";
         String pattern = "%" + tuKhoa.trim() + "%";
