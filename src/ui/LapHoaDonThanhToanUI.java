@@ -17,8 +17,11 @@ import java.awt.event.KeyEvent;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.text.DecimalFormat;
+import java.text.ParsePosition;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
+import java.util.Calendar;
+import java.util.Date;
 import java.util.List;
 import java.util.Map;
 
@@ -95,12 +98,15 @@ public class LapHoaDonThanhToanUI extends JPanel {
 
     private JTabbedPane tabbedPane;
 
-    private static final int PAGE_SIZE = 20;
+    private static final int PAGE_SIZE = 10;
 
     private List<PhieuTiepNhanSuaChua> dsChoThanhToan = new ArrayList<>();
     private DefaultTableModel modelChoTT;
     private JTable tblChoTT;
     private JTextField txtTimKiemChoTT;
+    private JComboBox<String> cboKyNgayTab1;
+    private DatePickerField dpTuNgayTab1;
+    private DatePickerField dpDenNgayTab1;
     private JButton btnThanhToan;
     private JButton btnLamMoiChoTT;
     private JLabel lblSoLuongChoTT;
@@ -120,6 +126,9 @@ public class LapHoaDonThanhToanUI extends JPanel {
     private JTable tblLichSu;
     private JTextField txtTimKiemLichSu;
     private JComboBox<String> cboLocPhuongThuc;
+    private JComboBox<String> cboKyNgayTab2;
+    private DatePickerField dpTuNgayTab2;
+    private DatePickerField dpDenNgayTab2;
     private JButton btnXemChiTietHD;
     private JButton btnLamMoiLichSu;
     private JLabel lblSoLuongLichSu;
@@ -143,16 +152,92 @@ public class LapHoaDonThanhToanUI extends JPanel {
         add(buildTabs(), BorderLayout.CENTER);
 
         caiDatPhimTat();
-        if (UserSession.getInstance().getVaiTro() != null) {
-            taiTrangTab1(1);
-            taiTrangTab2(1);
-        }
+        xoaKetQuaTab1();
+        xoaKetQuaTab2();
     }
 
     public void moDanhSachChoThanhToan() {
         tabbedPane.setSelectedIndex(0);
-        txtTimKiemChoTT.setText("");
-        taiTrangTab1(1);
+        datLaiBoLocTab1();
+        xoaKetQuaTab1();
+    }
+
+    private JComboBox<String> taoChonKyNgay(DatePickerField tuNgay, DatePickerField denNgay) {
+        JComboBox<String> combo = new JComboBox<>(new String[]{"7 ngày gần nhất", "Hôm nay", "Tháng này", "Tùy chọn"});
+        combo.setFont(f(Font.PLAIN, 12));
+        combo.setPreferredSize(new Dimension(150, 36));
+        combo.addActionListener(e -> datKhoangNgay(combo.getSelectedIndex(), tuNgay, denNgay));
+        tuNgay.setOnDateChanged(() -> combo.setSelectedIndex(3));
+        denNgay.setOnDateChanged(() -> combo.setSelectedIndex(3));
+        combo.setSelectedIndex(0);
+        return combo;
+    }
+
+    private void datKhoangNgay(int ky, DatePickerField tuNgay, DatePickerField denNgay) {
+        Calendar tu = Calendar.getInstance();
+        Calendar den = Calendar.getInstance();
+        if (ky == 0) {
+            tu.add(Calendar.DAY_OF_YEAR, -6);
+        } else if (ky == 2) {
+            tu.set(Calendar.DAY_OF_MONTH, 1);
+        }
+        if (ky == 3) return;
+        tu.set(Calendar.HOUR_OF_DAY, 0);
+        tu.set(Calendar.MINUTE, 0);
+        tu.set(Calendar.SECOND, 0);
+        tu.set(Calendar.MILLISECOND, 0);
+        den.set(Calendar.HOUR_OF_DAY, 23);
+        den.set(Calendar.MINUTE, 59);
+        den.set(Calendar.SECOND, 59);
+        den.set(Calendar.MILLISECOND, 999);
+        tuNgay.setDate(tu.getTime());
+        denNgay.setDate(den.getTime());
+    }
+
+    private JPanel taoHangLocNgay(JComboBox<String> ky, DatePickerField tuNgay, DatePickerField denNgay,
+                                  JButton btnTim, JButton btnLamMoi) {
+        JPanel filters = new JPanel();
+        filters.setOpaque(false);
+        filters.setLayout(new BoxLayout(filters, BoxLayout.Y_AXIS));
+
+        JPanel rangeRow = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 3));
+        rangeRow.setOpaque(false);
+        rangeRow.add(labelLoc("Kỳ:"));
+        rangeRow.add(ky);
+        rangeRow.add(labelLoc("Từ ngày:"));
+        tuNgay.setPreferredSize(new Dimension(140, 36));
+        rangeRow.add(tuNgay);
+        rangeRow.add(labelLoc("Đến ngày:"));
+        denNgay.setPreferredSize(new Dimension(140, 36));
+        rangeRow.add(denNgay);
+
+        JPanel actionRow = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 3));
+        actionRow.setOpaque(false);
+        actionRow.add(btnTim);
+        actionRow.add(btnLamMoi);
+        rangeRow.setAlignmentX(Component.LEFT_ALIGNMENT);
+        actionRow.setAlignmentX(Component.LEFT_ALIGNMENT);
+        filters.add(rangeRow);
+        filters.add(actionRow);
+        return filters;
+    }
+
+    private JLabel labelLoc(String text) {
+        JLabel label = new JLabel(text);
+        label.setFont(f(Font.BOLD, 12));
+        label.setForeground(C_TEXT_MAIN);
+        return label;
+    }
+
+    private JPanel taoKhuBoLoc(JPanel hangTimKiem, JPanel hangNgay) {
+        JPanel filters = new JPanel();
+        filters.setOpaque(false);
+        filters.setLayout(new BoxLayout(filters, BoxLayout.Y_AXIS));
+        hangTimKiem.setAlignmentX(Component.LEFT_ALIGNMENT);
+        hangNgay.setAlignmentX(Component.LEFT_ALIGNMENT);
+        filters.add(hangTimKiem);
+        filters.add(hangNgay);
+        return filters;
     }
 
     private JPanel buildHeader() {
@@ -215,31 +300,28 @@ public class LapHoaDonThanhToanUI extends JPanel {
         });
         left.add(txtTimKiemChoTT);
 
+        dpTuNgayTab1 = new DatePickerField();
+        dpDenNgayTab1 = new DatePickerField();
+        cboKyNgayTab1 = taoChonKyNgay(dpTuNgayTab1, dpDenNgayTab1);
+
         JButton btnTim = new RoundedButton("Tìm kiếm", 8, C_WHITE, new Color(0xF1F5F9), C_BORDER);
         btnTim.setFont(f(Font.PLAIN, 12));
         btnTim.setForeground(C_TEXT_MAIN);
         btnTim.setPreferredSize(new Dimension(90, 36));
-        btnTim.setEnabled(false);
-        txtTimKiemChoTT.getDocument().addDocumentListener(new javax.swing.event.DocumentListener() {
-            private void update() { btnTim.setEnabled(!txtTimKiemChoTT.getText().isBlank()); }
-            public void insertUpdate(javax.swing.event.DocumentEvent e) { update(); }
-            public void removeUpdate(javax.swing.event.DocumentEvent e) { update(); }
-            public void changedUpdate(javax.swing.event.DocumentEvent e) { update(); }
-        });
+        btnTim.setEnabled(true);
         btnTim.addActionListener(e -> locTab1());
-        left.add(btnTim);
 
         btnLamMoiChoTT = new RoundedButton("↺ Làm mới", 8, C_WHITE, new Color(0xF1F5F9), C_BORDER);
         btnLamMoiChoTT.setFont(f(Font.PLAIN, 12));
         btnLamMoiChoTT.setForeground(C_TEXT_MAIN);
         btnLamMoiChoTT.setPreferredSize(new Dimension(95, 36));
         btnLamMoiChoTT.addActionListener(e -> {
-            txtTimKiemChoTT.setText("");
-            taiTrangTab1(1);
+            datLaiBoLocTab1();
+            xoaKetQuaTab1();
         });
-        left.add(btnLamMoiChoTT);
 
-        bar.add(left, BorderLayout.WEST);
+        JPanel rowNgay = taoHangLocNgay(cboKyNgayTab1, dpTuNgayTab1, dpDenNgayTab1, btnTim, btnLamMoiChoTT);
+        bar.add(taoKhuBoLoc(left, rowNgay), BorderLayout.CENTER);
 
         JPanel right = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 0));
         right.setOpaque(false);
@@ -269,7 +351,7 @@ public class LapHoaDonThanhToanUI extends JPanel {
         lblT1.setForeground(C_TEXT_HEAD);
         head.add(lblT1, BorderLayout.WEST);
 
-        lblSoLuongChoTT = new JLabel("Đang tải dữ liệu...");
+        lblSoLuongChoTT = new JLabel("Chọn khoảng ngày rồi bấm Tìm kiếm");
         lblSoLuongChoTT.setFont(f(Font.PLAIN, 12));
         lblSoLuongChoTT.setForeground(C_TEXT_SUBTLE);
         head.add(lblSoLuongChoTT, BorderLayout.EAST);
@@ -435,41 +517,30 @@ public class LapHoaDonThanhToanUI extends JPanel {
         cboLocPhuongThuc = new JComboBox<>(new String[]{"-- Tất cả phương thức --", "Tiền mặt (TIEN_MAT)", "Chuyển khoản (CHUYEN_KHOAN)"});
         cboLocPhuongThuc.setFont(f(Font.PLAIN, 13));
         cboLocPhuongThuc.setPreferredSize(new Dimension(200, 36));
-        cboLocPhuongThuc.addActionListener(e -> {
-            if (!dangDatLaiBoLocLichSu) locTab2();
-        });
         left.add(cboLocPhuongThuc);
+
+        dpTuNgayTab2 = new DatePickerField();
+        dpDenNgayTab2 = new DatePickerField();
+        cboKyNgayTab2 = taoChonKyNgay(dpTuNgayTab2, dpDenNgayTab2);
 
         JButton btnTim = new RoundedButton("Tìm kiếm", 8, C_WHITE, new Color(0xF1F5F9), C_BORDER);
         btnTim.setFont(f(Font.PLAIN, 12));
         btnTim.setForeground(C_TEXT_MAIN);
         btnTim.setPreferredSize(new Dimension(90, 36));
-        btnTim.setEnabled(cboLocPhuongThuc.getSelectedIndex() >= 0);
-        txtTimKiemLichSu.getDocument().addDocumentListener(new javax.swing.event.DocumentListener() {
-            private void update() { btnTim.setEnabled(!txtTimKiemLichSu.getText().isBlank() || cboLocPhuongThuc.getSelectedIndex() >= 0); }
-            public void insertUpdate(javax.swing.event.DocumentEvent e) { update(); }
-            public void removeUpdate(javax.swing.event.DocumentEvent e) { update(); }
-            public void changedUpdate(javax.swing.event.DocumentEvent e) { update(); }
-        });
-        cboLocPhuongThuc.addActionListener(e -> btnTim.setEnabled(
-                !txtTimKiemLichSu.getText().isBlank() || cboLocPhuongThuc.getSelectedIndex() >= 0));
+        btnTim.setEnabled(true);
         btnTim.addActionListener(e -> locTab2());
-        left.add(btnTim);
 
         btnLamMoiLichSu = new RoundedButton("↺ Làm mới", 8, C_WHITE, new Color(0xF1F5F9), C_BORDER);
         btnLamMoiLichSu.setFont(f(Font.PLAIN, 12));
         btnLamMoiLichSu.setForeground(C_TEXT_MAIN);
         btnLamMoiLichSu.setPreferredSize(new Dimension(95, 36));
         btnLamMoiLichSu.addActionListener(e -> {
-            dangDatLaiBoLocLichSu = true;
-            txtTimKiemLichSu.setText("");
-            cboLocPhuongThuc.setSelectedIndex(0);
-            dangDatLaiBoLocLichSu = false;
-            taiTrangTab2(1);
+            datLaiBoLocTab2();
+            xoaKetQuaTab2();
         });
-        left.add(btnLamMoiLichSu);
 
-        bar.add(left, BorderLayout.WEST);
+        JPanel rowNgay = taoHangLocNgay(cboKyNgayTab2, dpTuNgayTab2, dpDenNgayTab2, btnTim, btnLamMoiLichSu);
+        bar.add(taoKhuBoLoc(left, rowNgay), BorderLayout.CENTER);
 
         JPanel right = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 0));
         right.setOpaque(false);
@@ -498,7 +569,7 @@ public class LapHoaDonThanhToanUI extends JPanel {
         lblT2.setForeground(C_TEXT_HEAD);
         head.add(lblT2, BorderLayout.WEST);
 
-        lblSoLuongLichSu = new JLabel("Đang tải dữ liệu...");
+        lblSoLuongLichSu = new JLabel("Chọn khoảng ngày rồi bấm Tìm kiếm");
         lblSoLuongLichSu.setFont(f(Font.PLAIN, 12));
         lblSoLuongLichSu.setForeground(C_TEXT_SUBTLE);
         head.add(lblSoLuongLichSu, BorderLayout.EAST);
@@ -621,7 +692,49 @@ public class LapHoaDonThanhToanUI extends JPanel {
         taiTrangTab1(1);
     }
 
+    private void datLaiBoLocTab1() {
+        txtTimKiemChoTT.setText("");
+        cboKyNgayTab1.setSelectedIndex(0);
+        datKhoangNgay(0, dpTuNgayTab1, dpDenNgayTab1);
+    }
+
+    private void datLaiBoLocTab2() {
+        dangDatLaiBoLocLichSu = true;
+        txtTimKiemLichSu.setText("");
+        cboLocPhuongThuc.setSelectedIndex(0);
+        cboKyNgayTab2.setSelectedIndex(0);
+        datKhoangNgay(0, dpTuNgayTab2, dpDenNgayTab2);
+        dangDatLaiBoLocLichSu = false;
+    }
+
+    private Date[] layKhoangNgay(DatePickerField tuNgayField, DatePickerField denNgayField) {
+        Date tuNgay = docNgay(tuNgayField.getText());
+        Date denNgay = docNgay(denNgayField.getText());
+        if (tuNgay == null || denNgay == null) {
+            JOptionPane.showMessageDialog(this, "Vui lòng chọn đầy đủ ngày bắt đầu và ngày kết thúc.",
+                    "Thiếu khoảng ngày", JOptionPane.WARNING_MESSAGE);
+            return null;
+        }
+        if (tuNgay.after(denNgay)) {
+            JOptionPane.showMessageDialog(this, "Ngày bắt đầu không được sau ngày kết thúc.",
+                    "Khoảng ngày không hợp lệ", JOptionPane.WARNING_MESSAGE);
+            return null;
+        }
+        return new Date[]{tuNgay, denNgay};
+    }
+
+    private Date docNgay(String text) {
+        if (text == null || text.isBlank()) return null;
+        SimpleDateFormat parser = new SimpleDateFormat("dd/MM/yyyy");
+        parser.setLenient(false);
+        ParsePosition position = new ParsePosition(0);
+        Date parsed = parser.parse(text.trim(), position);
+        return parsed != null && position.getIndex() == text.trim().length() ? parsed : null;
+    }
+
     private void taiTrangTab1(int trang) {
+        Date[] khoangNgay = layKhoangNgay(dpTuNgayTab1, dpDenNgayTab1);
+        if (khoangNgay == null) return;
         if (workerTab1 != null && !workerTab1.isDone()) {
             workerTab1.cancel(true);
         }
@@ -633,7 +746,8 @@ public class LapHoaDonThanhToanUI extends JPanel {
         workerTab1 = new SwingWorker<Map<String, Object>, Void>() {
             @Override
             protected Map<String, Object> doInBackground() {
-                return controller.layPhieuDuDieuKienLapHoaDonPhanTrang(kw, trang, PAGE_SIZE);
+                return controller.layPhieuDuDieuKienLapHoaDonPhanTrang(
+                        kw, khoangNgay[0], khoangNgay[1], trang, PAGE_SIZE);
             }
 
             @Override
@@ -663,7 +777,7 @@ public class LapHoaDonThanhToanUI extends JPanel {
         tongTrangTab1 = 1;
         tongSoPhieuTab1 = 0;
         modelChoTT.setRowCount(0);
-        lblSoLuongChoTT.setText("Không có xe hoàn tất chờ thanh toán");
+        lblSoLuongChoTT.setText("Chọn khoảng ngày rồi bấm Tìm kiếm");
         btnThanhToan.setEnabled(false);
         capNhatTrangThaiPhanTrangTab1();
     }
@@ -740,7 +854,13 @@ public class LapHoaDonThanhToanUI extends JPanel {
         taiTrangTab2(1);
     }
 
+    private Date[] layKhoangNgayTab2() {
+        return layKhoangNgay(dpTuNgayTab2, dpDenNgayTab2);
+    }
+
     private void taiTrangTab2(int trang) {
+        Date[] khoangNgay = layKhoangNgayTab2();
+        if (khoangNgay == null) return;
         if (workerTab2 != null && !workerTab2.isDone()) {
             workerTab2.cancel(true);
         }
@@ -759,7 +879,8 @@ public class LapHoaDonThanhToanUI extends JPanel {
         workerTab2 = new SwingWorker<Map<String, Object>, Void>() {
             @Override
             protected Map<String, Object> doInBackground() {
-                return controller.timKiemHoaDonPhanTrang(kw, TrangThaiThanhToan.DA_THANH_TOAN, pt, trang, PAGE_SIZE);
+                return controller.timKiemHoaDonPhanTrang(
+                        kw, TrangThaiThanhToan.DA_THANH_TOAN, pt, khoangNgay[0], khoangNgay[1], trang, PAGE_SIZE);
             }
 
             @Override
@@ -840,7 +961,7 @@ public class LapHoaDonThanhToanUI extends JPanel {
         tongTrangTab2 = 1;
         tongSoHoaDonTab2 = 0;
         modelLichSu.setRowCount(0);
-        lblSoLuongLichSu.setText("Chưa có hóa đơn đã thanh toán");
+        lblSoLuongLichSu.setText("Chọn khoảng ngày rồi bấm Tìm kiếm");
         btnXemChiTietHD.setEnabled(false);
         capNhatTrangThaiPhanTrangTab2();
     }

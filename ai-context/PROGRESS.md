@@ -3,6 +3,8 @@
 > Đọc đầu phiên, cập nhật khi xong việc; giữ dưới 60 dòng. Mọi agent làm trên nhánh `refactor/three-tier`; chủ repo tự merge.
 
 ## Đã xong
+- **Bộ lọc ngày hóa đơn (04/12/2026):** Danh sách chờ thanh toán và lịch sử hóa đơn mặc định để trống, có kỳ 7 ngày gần nhất cùng bộ lọc ngày; chỉ tải khi bấm Tìm kiếm. Danh sách chờ lọc theo ngày tiếp nhận, lịch sử theo ngày lập hóa đơn; phạm vi ngày được áp dụng trước phân trang.
+- **Phân trang hóa đơn (04/12/2026):** Danh sách phiếu chờ lập/thanh toán và lịch sử hóa đơn đều hiển thị 10 dòng mỗi trang.
 - **Lỗi lập hóa đơn (04/12/2026):** Ngày `ngayLap` do SQL Server/stored procedure sinh; entity không còn so sánh timestamp này với đồng hồ Java đến mili giây, tránh từ chối hóa đơn mới do lệch/ làm tròn giây giữa hai đồng hồ.
 - **Tab Báo giá và phiên bản báo giá KTV (04/12/2026):** V12 thêm trạng thái `CHO_XAC_NHAN`; V13 thêm bảng phiên báo giá và chi tiết snapshot. KTV chỉnh sửa/gửi nhiều phiên, mở lại phiếu sẽ nạp phiên mới nhất; phiên cũ giữ lịch sử và đánh dấu thay thế. Lưu phiên cùng chuyển trạng thái ban đầu và xác nhận phiên cùng chuyển `DANG_SUA` trong transaction. Linh kiện báo giá không kiểm tồn; xác nhận không thêm hạng mục vào phiếu sửa chữa.
 - **Luồng cập nhật phiếu KTV (04/12/2026):** Khóa phiếu theo mã điều hướng hoặc tự chọn phiếu được giao đầu tiên; bỏ bộ chọn trạng thái, thêm nút Hoàn tất. Khi không đủ tồn, KTV có thể chuyển sang `CHO_LINH_KIEN`; thêm linh kiện sau khi nhập kho sẽ tự trừ tồn và chuyển lại `DANG_SUA` nguyên tử.

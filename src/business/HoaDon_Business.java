@@ -69,16 +69,22 @@ public class HoaDon_Business {
     }
 
     public Map<String, Object> layPhieuDuDieuKienLapHoaDonPhanTrang(String tuKhoa, int trang, int kichThuocTrang) {
+        return layPhieuDuDieuKienLapHoaDonPhanTrang(tuKhoa, null, null, trang, kichThuocTrang);
+    }
+
+    public Map<String, Object> layPhieuDuDieuKienLapHoaDonPhanTrang(String tuKhoa, Date tuNgay, Date denNgay,
+                                                                     int trang, int kichThuocTrang) {
         kiemTraQuyen();
         String kw = tuKhoa == null ? "" : tuKhoa.trim();
         if (kw.length() > 150) throw new IllegalArgumentException("Từ khóa tìm kiếm tối đa 150 ký tự.");
+        kiemTraKhoangNgay(tuNgay, denNgay);
         int pageSize = kichThuocTrang > 0 ? kichThuocTrang : 20;
-        int tongBanGhi = phieuDao.demPhieuDuDieuKienLapHoaDon(kw);
+        int tongBanGhi = phieuDao.demPhieuDuDieuKienLapHoaDon(kw, tuNgay, denNgay);
         int tongTrang = Math.max(1, (int) Math.ceil((double) tongBanGhi / pageSize));
         int trangHopLe = Math.max(1, Math.min(trang, tongTrang));
         List<PhieuTiepNhanSuaChua> danhSach = tongBanGhi == 0
                 ? List.of()
-                : phieuDao.layPhieuDuDieuKienLapHoaDonPhanTrang(kw, trangHopLe, pageSize);
+                : phieuDao.layPhieuDuDieuKienLapHoaDonPhanTrang(kw, tuNgay, denNgay, trangHopLe, pageSize);
         return taoKetQuaPhanTrang(danhSach, trangHopLe, tongTrang, tongBanGhi, pageSize);
     }
 
@@ -278,17 +284,33 @@ public class HoaDon_Business {
 
     public Map<String, Object> timKiemHoaDonPhanTrang(String tuKhoa, TrangThaiThanhToan trangThai,
                                                       PhuongThucThanhToan phuongThuc, int trang, int kichThuocTrang) {
+        return timKiemHoaDonPhanTrang(tuKhoa, trangThai, phuongThuc, null, null, trang, kichThuocTrang);
+    }
+
+    public Map<String, Object> timKiemHoaDonPhanTrang(String tuKhoa, TrangThaiThanhToan trangThai,
+                                                      PhuongThucThanhToan phuongThuc, Date tuNgay, Date denNgay,
+                                                      int trang, int kichThuocTrang) {
         kiemTraQuyen();
         String kw = tuKhoa == null ? "" : tuKhoa.trim();
         if (kw.length() > 150) throw new IllegalArgumentException("Từ khóa tìm kiếm tối đa 150 ký tự.");
+        kiemTraKhoangNgay(tuNgay, denNgay);
         int pageSize = kichThuocTrang > 0 ? kichThuocTrang : 20;
-        int tongBanGhi = hoaDonDao.demTimKiem(kw, trangThai, phuongThuc);
+        int tongBanGhi = hoaDonDao.demTimKiem(kw, trangThai, phuongThuc, tuNgay, denNgay);
         int tongTrang = Math.max(1, (int) Math.ceil((double) tongBanGhi / pageSize));
         int trangHopLe = Math.max(1, Math.min(trang, tongTrang));
         List<HoaDon> danhSach = tongBanGhi == 0
                 ? List.of()
-                : hoaDonDao.timKiemPhanTrang(kw, trangThai, phuongThuc, trangHopLe, pageSize);
+                : hoaDonDao.timKiemPhanTrang(kw, trangThai, phuongThuc, tuNgay, denNgay, trangHopLe, pageSize);
         return taoKetQuaPhanTrang(danhSach, trangHopLe, tongTrang, tongBanGhi, pageSize);
+    }
+
+    private void kiemTraKhoangNgay(Date tuNgay, Date denNgay) {
+        if ((tuNgay == null) != (denNgay == null)) {
+            throw new IllegalArgumentException("Vui lòng nhập đầy đủ ngày bắt đầu và ngày kết thúc.");
+        }
+        if (tuNgay != null && tuNgay.after(denNgay)) {
+            throw new IllegalArgumentException("Ngày bắt đầu không được sau ngày kết thúc.");
+        }
     }
 
     public List<HoaDon> layDanhSachChuaThanhToan() {

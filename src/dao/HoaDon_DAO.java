@@ -141,8 +141,19 @@ public class HoaDon_DAO {
 
     private void themDieuKienTimKiem(String tuKhoa, TrangThaiThanhToan trangThai, PhuongThucThanhToan phuongThuc,
                                      StringBuilder sql, List<Object> params) {
+        themDieuKienTimKiem(tuKhoa, trangThai, phuongThuc, null, null, sql, params);
+    }
+
+    private void themDieuKienTimKiem(String tuKhoa, TrangThaiThanhToan trangThai, PhuongThucThanhToan phuongThuc,
+                                     java.util.Date tuNgay, java.util.Date denNgay, StringBuilder sql,
+                                     List<Object> params) {
         if (trangThai != null) { sql.append("AND h.trangThaiThanhToan = ? "); params.add(trangThai.name()); }
         if (phuongThuc != null) { sql.append("AND h.phuongThucTT = ? "); params.add(phuongThuc.name()); }
+        if (tuNgay != null && denNgay != null) {
+            sql.append("AND h.ngayLap >= CAST(? AS DATE) AND h.ngayLap < DATEADD(DAY, 1, CAST(? AS DATE)) ");
+            params.add(new java.sql.Date(tuNgay.getTime()));
+            params.add(new java.sql.Date(denNgay.getTime()));
+        }
         if (tuKhoa != null && !tuKhoa.isBlank()) {
             sql.append("AND (h.maHoaDon LIKE ? OR h.maPhieu LIKE ? OR x.bienSoXe LIKE ? OR kh.hoTen LIKE ? OR kh.soDienThoai LIKE ?) ");
             String pattern = "%" + tuKhoa.trim() + "%";
@@ -151,6 +162,11 @@ public class HoaDon_DAO {
     }
 
     public int demTimKiem(String tuKhoa, TrangThaiThanhToan trangThai, PhuongThucThanhToan phuongThuc) {
+        return demTimKiem(tuKhoa, trangThai, phuongThuc, null, null);
+    }
+
+    public int demTimKiem(String tuKhoa, TrangThaiThanhToan trangThai, PhuongThucThanhToan phuongThuc,
+                          java.util.Date tuNgay, java.util.Date denNgay) {
         StringBuilder sql = new StringBuilder(
                 "SELECT COUNT(*) FROM HoaDon h " +
                 "LEFT JOIN PhieuTiepNhanSuaChua p ON p.maPhieu = h.maPhieu " +
@@ -158,7 +174,7 @@ public class HoaDon_DAO {
                 "LEFT JOIN KhachHang kh ON kh.maKH = x.maKH " +
                 "WHERE 1=1 ");
         List<Object> params = new ArrayList<>();
-        themDieuKienTimKiem(tuKhoa, trangThai, phuongThuc, sql, params);
+        themDieuKienTimKiem(tuKhoa, trangThai, phuongThuc, tuNgay, denNgay, sql, params);
         try (Connection con = DbUtil.getConnection(); PreparedStatement ps = con.prepareStatement(sql.toString())) {
             for (int i = 0; i < params.size(); i++) ps.setObject(i + 1, params.get(i));
             try (ResultSet rs = ps.executeQuery()) {
@@ -171,12 +187,17 @@ public class HoaDon_DAO {
 
     public List<HoaDon> timKiemPhanTrang(String tuKhoa, TrangThaiThanhToan trangThai, PhuongThucThanhToan phuongThuc,
                                          int trang, int kichThuocTrang) {
+        return timKiemPhanTrang(tuKhoa, trangThai, phuongThuc, null, null, trang, kichThuocTrang);
+    }
+
+    public List<HoaDon> timKiemPhanTrang(String tuKhoa, TrangThaiThanhToan trangThai, PhuongThucThanhToan phuongThuc,
+                                         java.util.Date tuNgay, java.util.Date denNgay, int trang, int kichThuocTrang) {
         int page = Math.max(1, trang);
         int size = Math.max(1, kichThuocTrang);
         int offset = (page - 1) * size;
         StringBuilder sql = new StringBuilder(SELECT_BASE).append("WHERE 1=1 ");
         List<Object> params = new ArrayList<>();
-        themDieuKienTimKiem(tuKhoa, trangThai, phuongThuc, sql, params);
+        themDieuKienTimKiem(tuKhoa, trangThai, phuongThuc, tuNgay, denNgay, sql, params);
         sql.append("ORDER BY ISNULL(h.thoiGianThanhToan, h.ngayLap) DESC, h.maHoaDon DESC OFFSET ? ROWS FETCH NEXT ? ROWS ONLY");
         params.add(offset);
         params.add(size);
