@@ -160,24 +160,14 @@ public class LapHoaDonThanhToanUI extends JPanel {
         pnl.setOpaque(false);
         pnl.setBorder(new EmptyBorder(16, 24, 12, 24));
 
-        JPanel titleBlock = new JPanel(new BorderLayout(0, 4));
+        JPanel titleBlock = new JPanel(new BorderLayout());
         titleBlock.setOpaque(false);
-
-        JLabel lblBreadcrumb = new JLabel("Dashboard  /  Hóa đơn và thanh toán");
-        lblBreadcrumb.setFont(f(Font.PLAIN, 12));
-        lblBreadcrumb.setForeground(C_TEXT_SUBTLE);
 
         JLabel lblTitle = new JLabel("Quản lý hóa đơn và thanh toán");
         lblTitle.setFont(f(Font.BOLD, 20));
         lblTitle.setForeground(C_TEXT_HEAD);
 
-        JLabel lblSub = new JLabel("Thu ngân, lập hóa đơn cho xe đã hoàn tất sửa chữa và quản lý lịch sử thu tiền của gara.");
-        lblSub.setFont(f(Font.PLAIN, 12));
-        lblSub.setForeground(C_TEXT_SUBTLE);
-
-        titleBlock.add(lblBreadcrumb, BorderLayout.NORTH);
-        titleBlock.add(lblTitle, BorderLayout.CENTER);
-        titleBlock.add(lblSub, BorderLayout.SOUTH);
+        titleBlock.add(lblTitle, BorderLayout.WEST);
         pnl.add(titleBlock, BorderLayout.WEST);
 
         return pnl;

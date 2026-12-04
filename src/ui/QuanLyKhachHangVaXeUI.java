@@ -250,7 +250,7 @@ public class QuanLyKhachHangVaXeUI extends JPanel {
         lblTitleKH.setForeground(C_TEXT_HEAD);
         pnlHead.add(lblTitleKH, BorderLayout.WEST);
 
-        lblSoLuongKH = new JLabel("Nhập từ khóa rồi bấm Tìm kiếm");
+        lblSoLuongKH = new JLabel("");
         lblSoLuongKH.setFont(f(Font.PLAIN, 12));
         lblSoLuongKH.setForeground(C_TEXT_SUBTLE);
         pnlHead.add(lblSoLuongKH, BorderLayout.EAST);
@@ -311,19 +311,14 @@ public class QuanLyKhachHangVaXeUI extends JPanel {
         btnRowKH.setLayout(new BoxLayout(btnRowKH, BoxLayout.X_AXIS));
         btnRowKH.setOpaque(false);
 
-        btnThemKH = new RoundedButton("+ Thêm khách hàng", 10, C_PRIMARY, C_PRIMARY_HV, C_PRIMARY);
+        btnThemKH = new RoundedButton("+ Thêm khách hàng (F3)", 10, C_PRIMARY, C_PRIMARY_HV, C_PRIMARY);
         btnThemKH.setForeground(C_WHITE);
         btnThemKH.setFont(f(Font.BOLD, 14));
-        btnThemKH.setPreferredSize(new Dimension(216, 44));
+        btnThemKH.setPreferredSize(new Dimension(250, 46));
         btnThemKH.setEnabled(coQuyenGhi());
         btnThemKH.addActionListener(e -> batDauThemKhachHang());
         btnRowKH.add(btnThemKH);
         btnRowKH.add(Box.createHorizontalGlue());
-
-        JLabel lblHintKH = new JLabel("Chọn khách hàng để xem & sửa bên dưới");
-        lblHintKH.setFont(f(Font.PLAIN, 12));
-        lblHintKH.setForeground(C_TEXT_SUBTLE);
-        btnRowKH.add(lblHintKH);
 
         card.add(btnRowKH, BorderLayout.SOUTH);
         return card;
@@ -341,7 +336,7 @@ public class QuanLyKhachHangVaXeUI extends JPanel {
         lblXeHeaderTitle.setForeground(C_TEXT_HEAD);
         pnlHead.add(lblXeHeaderTitle, BorderLayout.WEST);
 
-        lblSoLuongXe = new JLabel("Chọn khách hàng để xem xe");
+        lblSoLuongXe = new JLabel("");
         lblSoLuongXe.setFont(f(Font.PLAIN, 12));
         lblSoLuongXe.setForeground(C_TEXT_SUBTLE);
         pnlHead.add(lblSoLuongXe, BorderLayout.EAST);
@@ -387,10 +382,10 @@ public class QuanLyKhachHangVaXeUI extends JPanel {
         btnRowXe.setLayout(new BoxLayout(btnRowXe, BoxLayout.X_AXIS));
         btnRowXe.setOpaque(false);
 
-        btnThemXe = new RoundedButton("+ Thêm xe", 10, C_PRIMARY, C_PRIMARY_HV, C_PRIMARY);
+        btnThemXe = new RoundedButton("+ Thêm xe (F4)", 10, C_PRIMARY, C_PRIMARY_HV, C_PRIMARY);
         btnThemXe.setForeground(C_WHITE);
         btnThemXe.setFont(f(Font.BOLD, 14));
-        btnThemXe.setPreferredSize(new Dimension(160, 44));
+        btnThemXe.setPreferredSize(new Dimension(210, 46));
         btnThemXe.setEnabled(false);
         btnThemXe.addActionListener(e -> batDauThemXe());
 
@@ -433,14 +428,6 @@ public class QuanLyKhachHangVaXeUI extends JPanel {
         card.add(header);
         card.add(Box.createVerticalStrut(3));
 
-        JLabel lblKHSub = new JLabel("Xem và cập nhật trực tiếp thông tin hồ sơ khách hàng");
-        lblKHSub.setFont(f(Font.PLAIN, 13));
-        lblKHSub.setForeground(C_TEXT_SUBTLE);
-        lblKHSub.setAlignmentX(Component.LEFT_ALIGNMENT);
-        lblKHSub.setMaximumSize(new Dimension(Integer.MAX_VALUE, 20));
-        card.add(lblKHSub);
-        card.add(Box.createVerticalStrut(8));
-
         txtMaKH = createStyledField("Tự động sinh khi lưu");
         txtMaKH.setEditable(false);
         txtThanhVien = createStyledField("--");
@@ -476,7 +463,7 @@ public class QuanLyKhachHangVaXeUI extends JPanel {
         card.add(row3);
         card.add(Box.createVerticalStrut(8));
 
-        lblMsgKH = new JLabel("Chọn khách hàng từ danh sách trên hoặc bấm '+ Thêm khách hàng'.");
+        lblMsgKH = new JLabel("");
         lblMsgKH.setFont(f(Font.PLAIN, 13));
         lblMsgKH.setForeground(C_TEXT_SUBTLE);
         lblMsgKH.setAlignmentX(Component.LEFT_ALIGNMENT);
@@ -576,7 +563,7 @@ public class QuanLyKhachHangVaXeUI extends JPanel {
         card.add(row3);
         card.add(Box.createVerticalStrut(8));
 
-        lblMsgXe = new JLabel("Chọn khách hàng và xe ở bảng trên để xem / chỉnh sửa.");
+        lblMsgXe = new JLabel("");
         lblMsgXe.setFont(f(Font.PLAIN, 13));
         lblMsgXe.setForeground(C_TEXT_SUBTLE);
         lblMsgXe.setAlignmentX(Component.LEFT_ALIGNMENT);
@@ -632,7 +619,7 @@ public class QuanLyKhachHangVaXeUI extends JPanel {
             xeDangChon = null;
             modelXe.setRowCount(0);
             lblXeHeaderTitle.setText("Danh sách xe của khách hàng");
-            lblSoLuongXe.setText("Chọn khách hàng để xem xe");
+            lblSoLuongXe.setText("");
             if (!cheDoThemKH) {
                 capNhatTrangThaiFormKH(false);
             }
@@ -678,7 +665,7 @@ public class QuanLyKhachHangVaXeUI extends JPanel {
                             idxChon = i;
                         }
                     }
-                    lblSoLuongXe.setText(dsXe.size() + " xe");
+                    lblSoLuongXe.setText(dsXe.isEmpty() ? "" : dsXe.size() + " xe");
                     xeDangChon = null;
                     btnTaoPhieuTiepNhan.setEnabled(false);
 
@@ -779,9 +766,6 @@ public class QuanLyKhachHangVaXeUI extends JPanel {
                 btnLuuKH.setEnabled(duocGhi && !dangLuuKH);
                 btnLuuKH.setText("Lưu khách hàng");
                 btnHuyKH.setEnabled(duocGhi && !dangLuuKH);
-                if (!giuThongBao) {
-                    hienGoiY(lblMsgKH, duocGhi ? "Có thể chỉnh sửa trực tiếp và bấm 'Lưu khách hàng'." : "Chế độ chỉ xem.");
-                }
             } else {
                 lblKHFormTitle.setText("Thông tin khách hàng");
                 lblKHModeBadge.setBadge("Chưa chọn", C_TEXT_SUBTLE, new Color(0xF1F5F9));
@@ -796,9 +780,6 @@ public class QuanLyKhachHangVaXeUI extends JPanel {
                 btnLuuKH.setEnabled(false);
                 btnLuuKH.setText("Lưu khách hàng");
                 btnHuyKH.setEnabled(false);
-                if (!giuThongBao) {
-                    hienGoiY(lblMsgKH, "Chọn khách hàng từ danh sách trên hoặc bấm '+ Thêm khách hàng'.");
-                }
             }
         } finally {
             dangNapFormKH = false;
@@ -810,7 +791,7 @@ public class QuanLyKhachHangVaXeUI extends JPanel {
         dangNapFormXe = true;
         try {
             if (khachHangDangChon == null) {
-                lblXeChuSoHuu.setText("Chủ xe: Chưa chọn khách hàng");
+                lblXeChuSoHuu.setText("");
                 lblXeChuSoHuu.setForeground(C_TEXT_SUBTLE);
             } else {
                 lblXeChuSoHuu.setText("Chủ xe: " + khachHangDangChon.getHoTen()
@@ -833,9 +814,6 @@ public class QuanLyKhachHangVaXeUI extends JPanel {
                 btnLuuXe.setEnabled(duocGhi && !dangLuuXe);
                 btnLuuXe.setText("Lưu xe mới");
                 btnHuyXe.setEnabled(!dangLuuXe);
-                if (!giuThongBao) {
-                    hienGoiY(lblMsgXe, "Nhập thông tin xe mới cho khách hàng đang chọn rồi bấm 'Lưu xe mới'.");
-                }
             } else if (khachHangDangChon != null && xeDangChon != null) {
                 lblXeFormTitle.setText("Thông tin xe — " + xeDangChon.getBienSoXe());
                 lblXeModeBadge.setBadge(duocGhi ? "Đang xem & sửa" : "Chỉ xem", C_PRIMARY, C_PRIMARY_BG);
@@ -852,9 +830,6 @@ public class QuanLyKhachHangVaXeUI extends JPanel {
                 btnLuuXe.setEnabled(duocGhi && !dangLuuXe);
                 btnLuuXe.setText("Lưu thông tin xe");
                 btnHuyXe.setEnabled(duocGhi && !dangLuuXe);
-                if (!giuThongBao) {
-                    hienGoiY(lblMsgXe, duocGhi ? "Có thể chỉnh sửa trực tiếp thông tin xe và bấm 'Lưu thông tin xe'." : "Chế độ chỉ xem.");
-                }
             } else {
                 lblXeFormTitle.setText("Thông tin xe");
                 lblXeModeBadge.setBadge("Chưa chọn", C_TEXT_SUBTLE, new Color(0xF1F5F9));
@@ -870,11 +845,6 @@ public class QuanLyKhachHangVaXeUI extends JPanel {
                 btnLuuXe.setEnabled(false);
                 btnLuuXe.setText("Lưu thông tin xe");
                 btnHuyXe.setEnabled(false);
-                if (!giuThongBao) {
-                    hienGoiY(lblMsgXe, khachHangDangChon == null
-                            ? "Chọn khách hàng và xe ở bảng trên để xem / chỉnh sửa."
-                            : "Chọn xe trong bảng trên hoặc bấm '+ Thêm xe' để thêm xe mới.");
-                }
             }
         } finally {
             dangNapFormXe = false;
@@ -1074,6 +1044,28 @@ public class QuanLyKhachHangVaXeUI extends JPanel {
     }
 
     private void dangKyPhimTat() {
+        KeyStroke f3Key = KeyStroke.getKeyStroke(KeyEvent.VK_F3, 0);
+        getInputMap(WHEN_IN_FOCUSED_WINDOW).put(f3Key, "addCustomer");
+        getActionMap().put("addCustomer", new AbstractAction() {
+            @Override
+            public void actionPerformed(java.awt.event.ActionEvent e) {
+                if (btnThemKH.isEnabled() && btnThemKH.isVisible()) {
+                    batDauThemKhachHang();
+                }
+            }
+        });
+
+        KeyStroke f4Key = KeyStroke.getKeyStroke(KeyEvent.VK_F4, 0);
+        getInputMap(WHEN_IN_FOCUSED_WINDOW).put(f4Key, "addVehicle");
+        getActionMap().put("addVehicle", new AbstractAction() {
+            @Override
+            public void actionPerformed(java.awt.event.ActionEvent e) {
+                if (btnThemXe.isEnabled() && btnThemXe.isVisible()) {
+                    batDauThemXe();
+                }
+            }
+        });
+
         KeyStroke f2Key = KeyStroke.getKeyStroke(KeyEvent.VK_F2, 0);
         getInputMap(WHEN_IN_FOCUSED_WINDOW).put(f2Key, "actionF2");
         getActionMap().put("actionF2", new AbstractAction() {
@@ -1135,14 +1127,14 @@ public class QuanLyKhachHangVaXeUI extends JPanel {
                             idxChon = i;
                         }
                     }
-                    lblSoLuongKH.setText(dsKhachHang.size() + " khách hàng");
+                    lblSoLuongKH.setText(dsKhachHang.isEmpty() ? "" : dsKhachHang.size() + " khách hàng");
 
                     modelXe.setRowCount(0);
                     dsXe = List.of();
                     khachHangDangChon = null;
                     xeDangChon = null;
                     lblXeHeaderTitle.setText("Danh sách xe của khách hàng");
-                    lblSoLuongXe.setText("Chọn khách hàng để xem xe");
+                    lblSoLuongXe.setText("");
                     btnThemXe.setEnabled(false);
                     btnTaoPhieuTiepNhan.setEnabled(false);
 
@@ -1176,9 +1168,9 @@ public class QuanLyKhachHangVaXeUI extends JPanel {
         cheDoThemXe = false;
         modelKH.setRowCount(0);
         modelXe.setRowCount(0);
-        lblSoLuongKH.setText("Nhập từ khóa rồi bấm Tìm kiếm");
+        lblSoLuongKH.setText("");
         lblXeHeaderTitle.setText("Danh sách xe của khách hàng");
-        lblSoLuongXe.setText("Chọn khách hàng để xem xe");
+        lblSoLuongXe.setText("");
         btnThemXe.setEnabled(false);
         btnTaoPhieuTiepNhan.setEnabled(false);
         capNhatTrangThaiFormKH(false);

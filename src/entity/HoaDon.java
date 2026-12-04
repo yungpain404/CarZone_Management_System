@@ -144,7 +144,7 @@ public class HoaDon {
     }
 
     public void setNgayLap(Date ngayLap) {
-        if (ngayLap == null || ngayLap.after(new Date())) throw new IllegalArgumentException("Ngày lập hóa đơn không hợp lệ.");
+        if (ngayLap == null) throw new IllegalArgumentException("Ngày lập hóa đơn không hợp lệ.");
         if (khuyenMai != null && khuyenMai.getNgayBatDau() != null && khuyenMai.getNgayKetThuc() != null
                 && !khuyenMai.conHieuLucTai(ngayLap)) {
             throw new IllegalArgumentException("Khuyến mãi không còn hiệu lực áp dụng.");

@@ -10,6 +10,8 @@ import javax.swing.*;
 import javax.swing.border.EmptyBorder;
 import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
+import javax.swing.event.DocumentEvent;
+import javax.swing.event.DocumentListener;
 import java.awt.*;
 import java.awt.event.KeyAdapter;
 import java.awt.event.KeyEvent;
@@ -43,6 +45,7 @@ public class TaoPhieuDoiTraUI extends JPanel {
     private JLabel lblSoLuong;
     private JPanel pnlChiTietNhanh;
     private JLabel lblChiTietNhanh;
+    private String maPhieuCanChonSauTimKiem;
 
     public TaoPhieuDoiTraUI() {
         setLayout(new BorderLayout(0, 0));
@@ -59,24 +62,14 @@ public class TaoPhieuDoiTraUI extends JPanel {
         pnl.setOpaque(false);
         pnl.setBorder(new EmptyBorder(16, 24, 12, 24));
 
-        JPanel titleBlock = new JPanel(new BorderLayout(0, 4));
+        JPanel titleBlock = new JPanel(new BorderLayout());
         titleBlock.setOpaque(false);
-
-        JLabel lblBreadcrumb = new JLabel("Dashboard  /  Quản lý phiếu đổi trả");
-        lblBreadcrumb.setFont(f(Font.PLAIN, 12));
-        lblBreadcrumb.setForeground(C_TEXT_SUBTLE);
 
         JLabel lblTitle = new JLabel("Quản lý phiếu đổi trả – bảo hành");
         lblTitle.setFont(f(Font.BOLD, 20));
         lblTitle.setForeground(C_TEXT_HEAD);
 
-        JLabel lblSub = new JLabel("Theo dõi, tra cứu và lập phiếu bảo hành linh kiện, sửa chữa lại dịch vụ hoặc hoàn tiền trong hạn 7 ngày sau thanh toán.");
-        lblSub.setFont(f(Font.PLAIN, 12));
-        lblSub.setForeground(C_TEXT_SUBTLE);
-
-        titleBlock.add(lblBreadcrumb, BorderLayout.NORTH);
-        titleBlock.add(lblTitle, BorderLayout.CENTER);
-        titleBlock.add(lblSub, BorderLayout.SOUTH);
+        titleBlock.add(lblTitle, BorderLayout.WEST);
         pnl.add(titleBlock, BorderLayout.WEST);
 
         return pnl;
@@ -336,6 +329,16 @@ public class TaoPhieuDoiTraUI extends JPanel {
                 try {
                     dsPhieuDoiTra = get();
                     capNhatBangPhieu(dsPhieuDoiTra);
+                    if (maPhieuCanChonSauTimKiem != null) {
+                        for (int i = 0; i < dsPhieuDoiTra.size(); i++) {
+                            if (maPhieuCanChonSauTimKiem.equals(dsPhieuDoiTra.get(i).getMaPhieuDT())) {
+                                tblPhieu.setRowSelectionInterval(i, i);
+                                tblPhieu.scrollRectToVisible(tblPhieu.getCellRect(i, 0, true));
+                                break;
+                            }
+                        }
+                        maPhieuCanChonSauTimKiem = null;
+                    }
                 } catch (Exception ex) {
                     lblSoLuong.setText("Lỗi tìm kiếm: " + ex.getMessage());
                 }
@@ -416,8 +419,9 @@ public class TaoPhieuDoiTraUI extends JPanel {
         TaoPhieuDoiTraModalDialog dialog = new TaoPhieuDoiTraModalDialog(parent);
         dialog.setVisible(true);
         if (dialog.isThanhCong()) {
-            if (txtTimKiem.getText().isBlank()) xoaKetQuaTimKiem();
-            else thucHienLoc();
+            maPhieuCanChonSauTimKiem = dialog.getMaPhieuMoi();
+            txtTimKiem.setText(maPhieuCanChonSauTimKiem);
+            thucHienLoc();
         }
     }
 
@@ -738,6 +742,9 @@ public class TaoPhieuDoiTraUI extends JPanel {
         private final SimpleDateFormat dateFmt = new SimpleDateFormat("dd/MM/yyyy HH:mm");
 
         private boolean thanhCong = false;
+        private String maPhieuMoi;
+        private boolean dangChonHoaDon = false;
+        private int lanTimKiemHoaDon = 0;
 
         private List<HoaDon> dsHoaDonDuDieuKien = new ArrayList<>();
         private HoaDon hoaDonDangChon = null;
@@ -748,7 +755,11 @@ public class TaoPhieuDoiTraUI extends JPanel {
 
         private final List<ChiTietDoiTra> dsChiTietDoiTra = new ArrayList<>();
 
-        private JComboBox<String> cboHoaDon;
+        private JTextField txtTimHoaDon;
+        private JPopupMenu popupGoiYHoaDon;
+        private JList<HoaDon> lstGoiYHoaDon;
+        private DefaultListModel<HoaDon> modelGoiYHoaDon;
+        private Timer timerTimHoaDon;
         private JTextField txtKhachHang;
         private JTextField txtBienSo;
         private JTextField txtNgayThanhToan;
@@ -788,25 +799,21 @@ public class TaoPhieuDoiTraUI extends JPanel {
         }
 
         public boolean isThanhCong() { return thanhCong; }
+        public String getMaPhieuMoi() { return maPhieuMoi; }
 
         private JPanel buildModalHeader() {
             JPanel pnl = new JPanel(new BorderLayout());
             pnl.setBackground(C_WHITE);
             pnl.setBorder(new EmptyBorder(16, 24, 12, 24));
 
-            JPanel titleBlock = new JPanel(new BorderLayout(0, 3));
+            JPanel titleBlock = new JPanel(new BorderLayout());
             titleBlock.setOpaque(false);
 
             JLabel lblTitle = new JLabel("Lập phiếu đổi trả linh kiện & dịch vụ");
             lblTitle.setFont(f(Font.BOLD, 18));
             lblTitle.setForeground(C_TEXT_HEAD);
 
-            JLabel lblSub = new JLabel("Chỉ áp dụng cho hóa đơn ĐÃ THANH TOÁN và còn trong thời hạn 7 NGÀY kể từ ngày lập.");
-            lblSub.setFont(f(Font.PLAIN, 12));
-            lblSub.setForeground(C_TEXT_SUBTLE);
-
-            titleBlock.add(lblTitle, BorderLayout.NORTH);
-            titleBlock.add(lblSub, BorderLayout.SOUTH);
+            titleBlock.add(lblTitle, BorderLayout.WEST);
             pnl.add(titleBlock, BorderLayout.WEST);
 
             return pnl;
@@ -841,11 +848,14 @@ public class TaoPhieuDoiTraUI extends JPanel {
             rowSelect.setOpaque(false);
             rowSelect.add(new JLabel("Hóa đơn gốc *:"));
 
-            cboHoaDon = new JComboBox<>();
-            cboHoaDon.setPreferredSize(new Dimension(420, 34));
-            cboHoaDon.setFont(f(Font.PLAIN, 13));
-            cboHoaDon.addActionListener(e -> onChonHoaDon());
-            rowSelect.add(cboHoaDon);
+            txtTimHoaDon = new JTextField();
+            txtTimHoaDon.putClientProperty("JTextField.placeholderText", "Nhập mã phiếu, số điện thoại hoặc biển số xe...");
+            txtTimHoaDon.setPreferredSize(new Dimension(520, 36));
+            txtTimHoaDon.setFont(f(Font.PLAIN, 13));
+            txtTimHoaDon.setBorder(BorderFactory.createCompoundBorder(
+                    BorderFactory.createLineBorder(C_BORDER, 1, true), new EmptyBorder(0, 10, 0, 10)));
+            rowSelect.add(txtTimHoaDon);
+            caiDatGoiYHoaDon();
 
             JButton btnReload = new RoundedButton("↺ Tải lại", 8, C_WHITE, new Color(0xF1F5F9), C_BORDER);
             btnReload.setPreferredSize(new Dimension(90, 34));
@@ -881,6 +891,135 @@ public class TaoPhieuDoiTraUI extends JPanel {
 
             card.add(content, BorderLayout.CENTER);
             return card;
+        }
+
+        private void caiDatGoiYHoaDon() {
+            modelGoiYHoaDon = new DefaultListModel<>();
+            lstGoiYHoaDon = new JList<>(modelGoiYHoaDon);
+            lstGoiYHoaDon.setFont(f(Font.PLAIN, 13));
+            lstGoiYHoaDon.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+            lstGoiYHoaDon.setFixedCellHeight(34);
+            lstGoiYHoaDon.setCellRenderer(new DefaultListCellRenderer() {
+                @Override
+                public Component getListCellRendererComponent(JList<?> list, Object value, int index,
+                        boolean isSelected, boolean cellHasFocus) {
+                    JLabel label = (JLabel) super.getListCellRendererComponent(
+                            list, value instanceof HoaDon hd ? moTaHoaDon(hd) : "", index, isSelected, cellHasFocus);
+                    label.setBorder(new EmptyBorder(4, 10, 4, 10));
+                    return label;
+                }
+            });
+
+            popupGoiYHoaDon = new JPopupMenu();
+            JScrollPane scroll = new JScrollPane(lstGoiYHoaDon);
+            scroll.setPreferredSize(new Dimension(520, 170));
+            popupGoiYHoaDon.add(scroll);
+
+            lstGoiYHoaDon.addMouseListener(new MouseAdapter() {
+                @Override public void mouseClicked(MouseEvent e) {
+                    if (e.getClickCount() == 1) chonGoiYHoaDon();
+                }
+            });
+            lstGoiYHoaDon.getInputMap(JComponent.WHEN_FOCUSED).put(KeyStroke.getKeyStroke(KeyEvent.VK_ENTER, 0), "chonHoaDon");
+            lstGoiYHoaDon.getActionMap().put("chonHoaDon", new AbstractAction() {
+                @Override public void actionPerformed(java.awt.event.ActionEvent e) { chonGoiYHoaDon(); }
+            });
+            lstGoiYHoaDon.getInputMap(JComponent.WHEN_FOCUSED).put(KeyStroke.getKeyStroke(KeyEvent.VK_ESCAPE, 0), "dongGoiY");
+            lstGoiYHoaDon.getActionMap().put("dongGoiY", new AbstractAction() {
+                @Override public void actionPerformed(java.awt.event.ActionEvent e) {
+                    popupGoiYHoaDon.setVisible(false);
+                    txtTimHoaDon.requestFocusInWindow();
+                }
+            });
+
+            txtTimHoaDon.getDocument().addDocumentListener(new DocumentListener() {
+                @Override public void insertUpdate(DocumentEvent e) { xuLyThayDoiTuKhoaHoaDon(); }
+                @Override public void removeUpdate(DocumentEvent e) { xuLyThayDoiTuKhoaHoaDon(); }
+                @Override public void changedUpdate(DocumentEvent e) { xuLyThayDoiTuKhoaHoaDon(); }
+            });
+            txtTimHoaDon.getInputMap(JComponent.WHEN_FOCUSED).put(KeyStroke.getKeyStroke(KeyEvent.VK_ENTER, 0), "chonGoiYDauTien");
+            txtTimHoaDon.getActionMap().put("chonGoiYDauTien", new AbstractAction() {
+                @Override public void actionPerformed(java.awt.event.ActionEvent e) {
+                    if (popupGoiYHoaDon.isVisible() && !modelGoiYHoaDon.isEmpty()) {
+                        if (lstGoiYHoaDon.getSelectedIndex() < 0) lstGoiYHoaDon.setSelectedIndex(0);
+                        chonGoiYHoaDon();
+                    } else {
+                        timerTimHoaDon.restart();
+                    }
+                }
+            });
+            txtTimHoaDon.getInputMap(JComponent.WHEN_FOCUSED).put(KeyStroke.getKeyStroke(KeyEvent.VK_DOWN, 0), "moGoiY");
+            txtTimHoaDon.getActionMap().put("moGoiY", new AbstractAction() {
+                @Override public void actionPerformed(java.awt.event.ActionEvent e) {
+                    if (popupGoiYHoaDon.isVisible() && !modelGoiYHoaDon.isEmpty()) {
+                        lstGoiYHoaDon.setSelectedIndex(0);
+                        lstGoiYHoaDon.requestFocusInWindow();
+                    }
+                }
+            });
+            timerTimHoaDon = new Timer(300, e -> timGoiYHoaDon(txtTimHoaDon.getText()));
+            timerTimHoaDon.setRepeats(false);
+        }
+
+        private String moTaHoaDon(HoaDon hd) {
+            PhieuTiepNhanSuaChua phieu = hd.getPhieuSuaChua();
+            Xe xe = phieu == null ? null : phieu.getXe();
+            KhachHang kh = xe == null ? null : xe.getChuXe();
+            String bienSo = xe == null ? "" : xe.getBienSoXe();
+            String sdt = kh == null ? "" : kh.getSoDienThoai();
+            String maPhieu = phieu == null ? hd.getMaHoaDon() : phieu.getMaPhieu();
+            return maPhieu + "  |  " + bienSo + "  |  " + sdt + "  |  " + moneyFmt.format(hd.getTongThanhToan());
+        }
+
+        private void xuLyThayDoiTuKhoaHoaDon() {
+            if (dangChonHoaDon) return;
+            lanTimKiemHoaDon++;
+            popupGoiYHoaDon.setVisible(false);
+            hoaDonDangChon = null;
+            resetFormChiTiet();
+            timerTimHoaDon.restart();
+        }
+
+        private void timGoiYHoaDon(String tuKhoa) {
+            String keyword = tuKhoa == null ? "" : tuKhoa.trim();
+            int lanTim = ++lanTimKiemHoaDon;
+            if (keyword.length() < 2) {
+                modelGoiYHoaDon.clear();
+                popupGoiYHoaDon.setVisible(false);
+                return;
+            }
+            new SwingWorker<List<HoaDon>, Void>() {
+                @Override protected List<HoaDon> doInBackground() {
+                    return controller.timHoaDonGoiYDoiTra(keyword);
+                }
+                @Override protected void done() {
+                    if (lanTim != lanTimKiemHoaDon || !txtTimHoaDon.getText().trim().equals(keyword)) return;
+                    try {
+                        modelGoiYHoaDon.clear();
+                        for (HoaDon hd : get()) modelGoiYHoaDon.addElement(hd);
+                        if (modelGoiYHoaDon.isEmpty()) {
+                            popupGoiYHoaDon.setVisible(false);
+                            lblStatus.setText("Không tìm thấy hóa đơn đủ điều kiện đổi trả phù hợp.");
+                        } else {
+                            lstGoiYHoaDon.setSelectedIndex(0);
+                            popupGoiYHoaDon.show(txtTimHoaDon, 0, txtTimHoaDon.getHeight());
+                        }
+                    } catch (Exception ex) {
+                        popupGoiYHoaDon.setVisible(false);
+                        lblStatus.setText("Lỗi tìm hóa đơn: " + ex.getMessage());
+                    }
+                }
+            }.execute();
+        }
+
+        private void chonGoiYHoaDon() {
+            HoaDon selected = lstGoiYHoaDon.getSelectedValue();
+            if (selected == null) return;
+            popupGoiYHoaDon.setVisible(false);
+            dangChonHoaDon = true;
+            txtTimHoaDon.setText(selected.getPhieuSuaChua().getMaPhieu());
+            dangChonHoaDon = false;
+            chonHoaDon(selected);
         }
 
         private JPanel buildCardChonHangMuc() {
@@ -1049,19 +1188,6 @@ public class TaoPhieuDoiTraUI extends JPanel {
                 protected void done() {
                     try {
                         dsHoaDonDuDieuKien = get();
-                        cboHoaDon.removeAllItems();
-                        cboHoaDon.addItem("-- Chọn hóa đơn đủ điều kiện đổi trả (trong 7 ngày) --");
-                        for (HoaDon hd : dsHoaDonDuDieuKien) {
-                            String bienSo = "";
-                            String tenKh = "";
-                            if (hd.getPhieuSuaChua() != null && hd.getPhieuSuaChua().getXe() != null) {
-                                bienSo = hd.getPhieuSuaChua().getXe().getBienSoXe();
-                                if (hd.getPhieuSuaChua().getXe().getChuXe() != null) {
-                                    tenKh = hd.getPhieuSuaChua().getXe().getChuXe().getHoTen();
-                                }
-                            }
-                            cboHoaDon.addItem(hd.getMaHoaDon() + "  •  " + bienSo + " - " + tenKh + "  •  " + moneyFmt.format(hd.getTongThanhToan()));
-                        }
                         lblStatus.setText("Đã nạp " + dsHoaDonDuDieuKien.size() + " hóa đơn đủ điều kiện đổi trả.");
                     } catch (Exception ex) {
                         lblStatus.setText("Lỗi nạp hóa đơn: " + ex.getMessage());
@@ -1070,15 +1196,14 @@ public class TaoPhieuDoiTraUI extends JPanel {
             }.execute();
         }
 
-        private void onChonHoaDon() {
-            int idx = cboHoaDon.getSelectedIndex();
-            if (idx <= 0 || idx - 1 >= dsHoaDonDuDieuKien.size()) {
+        private void chonHoaDon(HoaDon selected) {
+            if (selected == null) {
                 hoaDonDangChon = null;
                 resetFormChiTiet();
                 return;
             }
 
-            hoaDonDangChon = dsHoaDonDuDieuKien.get(idx - 1);
+            hoaDonDangChon = selected;
             PhieuTiepNhanSuaChua phieu = hoaDonDangChon.getPhieuSuaChua();
 
             if (phieu != null && phieu.getXe() != null) {
@@ -1343,6 +1468,7 @@ public class TaoPhieuDoiTraUI extends JPanel {
                     try {
                         String maPhieuMoi = get();
                         thanhCong = true;
+                        TaoPhieuDoiTraModalDialog.this.maPhieuMoi = maPhieuMoi;
                         JOptionPane.showMessageDialog(TaoPhieuDoiTraModalDialog.this,
                                 "Lập phiếu đổi trả thành công!\n" +
                                 "Mã phiếu: " + maPhieuMoi + "\n" +

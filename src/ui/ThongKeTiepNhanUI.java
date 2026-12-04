@@ -4,8 +4,6 @@ import business.ThongKeTiepNhan_Business;
 
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
-import javax.swing.table.DefaultTableCellRenderer;
-import javax.swing.table.DefaultTableModel;
 import java.awt.*;
 import java.awt.event.MouseEvent;
 import java.awt.event.MouseMotionAdapter;
@@ -13,7 +11,6 @@ import java.awt.geom.Arc2D;
 import java.awt.geom.RoundRectangle2D;
 import java.text.DecimalFormat;
 import java.util.Date;
-import java.util.List;
 import java.util.Map;
 
 import static ui.MainFrame.*;
@@ -36,8 +33,7 @@ public class ThongKeTiepNhanUI extends JPanel {
 
     private ChartBarPanel pnlBarChart;
     private ChartDonutPanel pnlDonutChart;
-    private DefaultTableModel modelTable;
-    private JTable tblChiTiet;
+    private JLabel lblNhanXetTongQuan;
 
     private JLabel lblThangNayVal;
     private JLabel lblThangTruocVal;
@@ -57,22 +53,11 @@ public class ThongKeTiepNhanUI extends JPanel {
     private YearCompareChart pnlYearChart;
     private JLabel lblNhanXetNam;
 
-    private JLabel lblChoSuaVal, lblChoSuaPct;
-    private JLabel lblDangSuaVal, lblDangSuaPct;
-    private JLabel lblChoLinhKienVal, lblChoLinhKienPct;
-    private JLabel lblHoanTatVal, lblHoanTatPct;
-
-    private DistributionProgressBar pnlProgressBar;
-    private JLabel lblNhanXetTonDong;
-    private DefaultTableModel modelTonDong;
-    private JTable tblTonDong;
-
     private JLabel lblDTHomNayVal, lblDTHomNayTien;
     private JLabel lblDTThangNayVal, lblDTThangNayTien;
     private JLabel lblHoanTienVal, lblDoiMoiVal, lblSuaLaiVal;
     private ChartBarPanel pnlBarChartDoiTra;
-    private DefaultTableModel modelDoiTra;
-    private JTable tblDoiTra;
+    private JLabel lblNhanXetDoiTra;
 
     public ThongKeTiepNhanUI() {
         setLayout(new BorderLayout(0, 0));
@@ -109,29 +94,23 @@ public class ThongKeTiepNhanUI extends JPanel {
         body.setOpaque(false);
         body.setBorder(new EmptyBorder(0, 24, 30, 24));
 
-        body.add(buildSectionTitle("THỐNG KÊ TỔNG QUAN", "Theo dõi số lượng tiếp nhận và chi tiết phiếu trong kỳ lọc"));
+        body.add(buildSectionTitle("THỐNG KÊ TỔNG QUAN"));
         body.add(Box.createVerticalStrut(10));
         body.add(buildFilterBar());
         body.add(Box.createVerticalStrut(14));
         body.add(buildKpiCards());
         body.add(Box.createVerticalStrut(14));
         body.add(buildChartsRow());
-        body.add(Box.createVerticalStrut(14));
-        body.add(buildTableChiTiet());
+        body.add(Box.createVerticalStrut(10));
+        body.add(buildInsightCard());
 
         body.add(Box.createVerticalStrut(28));
-        body.add(buildSectionTitle("SO SÁNH TÌNH HÌNH TIẾP NHẬN", "Đối chiếu sự tăng trưởng hoặc suy giảm số lượng tiếp nhận giữa các mốc thời gian"));
+        body.add(buildSectionTitle("SO SÁNH TÌNH HÌNH TIẾP NHẬN"));
         body.add(Box.createVerticalStrut(12));
         body.add(buildPhanSoSanhThoiGian());
 
         body.add(Box.createVerticalStrut(28));
-        body.add(buildSectionTitle("TÌNH HÌNH XỬ LÝ PHIẾU TIẾP NHẬN", "Nắm bắt trạng thái xử lý tức thời và danh sách các phiếu đang tồn đọng cần xử lý"));
-        body.add(Box.createVerticalStrut(12));
-        body.add(buildPhanTinhHinhXuLy());
-
-        body.add(Box.createVerticalStrut(28));
-        body.add(buildSectionTitle("THỐNG KÊ ĐỔI TRẢ – BẢO HÀNH",
-                "Theo dõi hoạt động đổi trả, hoàn tiền và bảo hành linh kiện, dịch vụ trong tháng"));
+        body.add(buildSectionTitle("THỐNG KÊ ĐỔI TRẢ – BẢO HÀNH"));
         body.add(Box.createVerticalStrut(12));
         body.add(buildPhanThongKeDoiTra());
 
@@ -143,7 +122,7 @@ public class ThongKeTiepNhanUI extends JPanel {
         return scroll;
     }
 
-    private JPanel buildSectionTitle(String title, String subtitle) {
+    private JPanel buildSectionTitle(String title) {
         JPanel pnl = new JPanel();
         pnl.setLayout(new BoxLayout(pnl, BoxLayout.Y_AXIS));
         pnl.setOpaque(false);
@@ -199,6 +178,7 @@ public class ThongKeTiepNhanUI extends JPanel {
         cboTrangThai = new JComboBox<>(new String[]{
                 "-- Tất cả --",
                 "Chờ sửa chữa",
+                "Chờ xác nhận báo giá",
                 "Đang sửa chữa",
                 "Chờ linh kiện",
                 "Hoàn tất"
@@ -207,7 +187,7 @@ public class ThongKeTiepNhanUI extends JPanel {
         cboTrangThai.setPreferredSize(new Dimension(140, 32));
         card.add(cboTrangThai);
 
-        JButton btnXem = new RoundedButton("📊 Xem thống kê", 8, C_PRIMARY, C_PRIMARY_HV, C_PRIMARY);
+        JButton btnXem = new RoundedButton("Xem thống kê", 8, C_PRIMARY, C_PRIMARY_HV, C_PRIMARY);
         btnXem.setFont(f(Font.BOLD, 12));
         btnXem.setForeground(C_WHITE);
         btnXem.setPreferredSize(new Dimension(135, 32));
@@ -215,7 +195,7 @@ public class ThongKeTiepNhanUI extends JPanel {
         btnXem.addActionListener(e -> taiDuLieuPhan1());
         card.add(btnXem);
 
-        JButton btnLamMoi = new RoundedButton("↺ Làm mới", 8, C_WHITE, new Color(0xF1F5F9), C_BORDER);
+        JButton btnLamMoi = new RoundedButton("Làm mới", 8, C_WHITE, new Color(0xF1F5F9), C_BORDER);
         btnLamMoi.setFont(f(Font.PLAIN, 12));
         btnLamMoi.setForeground(C_TEXT_MAIN);
         btnLamMoi.setPreferredSize(new Dimension(95, 32));
@@ -269,15 +249,15 @@ public class ThongKeTiepNhanUI extends JPanel {
         lblKhachMoiVal = new JLabel("0");
         lblChoXuLyVal = new JLabel("0");
 
-        pnl.add(createKpiCard("TỔNG PHIẾU TIẾP NHẬN", lblTongPhieuVal, "Phiếu đã lập trong kỳ", true));
-        pnl.add(createKpiCard("XE ĐƯỢC TIẾP NHẬN", lblSoXeVal, "Biển số xe khác nhau", false));
-        pnl.add(createKpiCard("KHÁCH HÀNG CÓ TIẾP NHẬN", lblKhachMoiVal, "Có phiếu trong kỳ đang lọc", false));
-        pnl.add(createKpiCard("PHIẾU CHỜ XỬ LÝ", lblChoXuLyVal, "Trạng thái Chờ sửa chữa", false));
+        pnl.add(createKpiCard("TỔNG PHIẾU TIẾP NHẬN", lblTongPhieuVal, true));
+        pnl.add(createKpiCard("XE ĐƯỢC TIẾP NHẬN", lblSoXeVal, false));
+        pnl.add(createKpiCard("KHÁCH HÀNG CÓ TIẾP NHẬN", lblKhachMoiVal, false));
+        pnl.add(createKpiCard("PHIẾU CHỜ XỬ LÝ", lblChoXuLyVal, false));
 
         return pnl;
     }
 
-    private JPanel createKpiCard(String title, JLabel lblVal, String sub, boolean isPrimary) {
+    private JPanel createKpiCard(String title, JLabel lblVal, boolean isPrimary) {
         JPanel card = new JPanel(new BorderLayout(0, 4));
         card.setBackground(isPrimary ? C_PRIMARY : C_WHITE);
         card.setBorder(BorderFactory.createCompoundBorder(
@@ -295,11 +275,6 @@ public class ThongKeTiepNhanUI extends JPanel {
         lblVal.setForeground(isPrimary ? C_WHITE : C_TEXT_HEAD);
         pnlVal.add(lblVal);
         card.add(pnlVal, BorderLayout.CENTER);
-
-        JLabel lblSub = new JLabel(sub);
-        lblSub.setFont(f(Font.PLAIN, 11));
-        lblSub.setForeground(isPrimary ? new Color(0xBFDBFE) : C_TEXT_MUTED);
-        card.add(lblSub, BorderLayout.SOUTH);
 
         return card;
     }
@@ -319,39 +294,16 @@ public class ThongKeTiepNhanUI extends JPanel {
         return pnl;
     }
 
-    private JPanel buildTableChiTiet() {
-        JPanel card = new JPanel(new BorderLayout(0, 8));
-        card.setBackground(C_WHITE);
+    private JPanel buildInsightCard() {
+        JPanel card = new JPanel(new BorderLayout());
+        card.setBackground(new Color(0xF8FAFC));
         card.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(C_BORDER, 1),
-                new EmptyBorder(12, 14, 12, 14)));
+                BorderFactory.createLineBorder(C_BORDER, 1), new EmptyBorder(10, 14, 10, 14)));
         card.setAlignmentX(Component.LEFT_ALIGNMENT);
-
-        JLabel lbl = new JLabel("Chi tiết các phiếu tiếp nhận trong kỳ");
-        lbl.setFont(f(Font.BOLD, 14));
-        lbl.setForeground(C_TEXT_HEAD);
-        card.add(lbl, BorderLayout.NORTH);
-
-        modelTable = new DefaultTableModel(new String[]{"Mã phiếu", "Ngày tiếp nhận", "Khách hàng", "Biển số xe", "KTV chính", "Trạng thái"}, 0) {
-            @Override public boolean isCellEditable(int r, int c) { return false; }
-        };
-        tblChiTiet = new JTable(modelTable);
-        tblChiTiet.setFont(f(Font.PLAIN, 13));
-        tblChiTiet.setRowHeight(30);
-        tblChiTiet.setShowGrid(false);
-        tblChiTiet.getTableHeader().setFont(f(Font.BOLD, 12));
-        tblChiTiet.getTableHeader().setBackground(new Color(0xF8FAFC));
-
-        DefaultTableCellRenderer centerRend = new DefaultTableCellRenderer();
-        centerRend.setHorizontalAlignment(SwingConstants.CENTER);
-        tblChiTiet.getColumnModel().getColumn(0).setCellRenderer(centerRend);
-        tblChiTiet.getColumnModel().getColumn(1).setCellRenderer(centerRend);
-
-        JScrollPane scroll = new JScrollPane(tblChiTiet);
-        scroll.setBorder(BorderFactory.createLineBorder(C_BORDER, 1));
-        scroll.setPreferredSize(new Dimension(0, 200));
-        card.add(scroll, BorderLayout.CENTER);
-
+        lblNhanXetTongQuan = new JLabel("Đang tổng hợp số liệu trong kỳ lọc...");
+        lblNhanXetTongQuan.setFont(f(Font.PLAIN, 13));
+        lblNhanXetTongQuan.setForeground(C_TEXT_MAIN);
+        card.add(lblNhanXetTongQuan, BorderLayout.CENTER);
         return card;
     }
 
@@ -375,14 +327,10 @@ public class ThongKeTiepNhanUI extends JPanel {
 
         JPanel pnlHead = new JPanel(new BorderLayout(0, 2));
         pnlHead.setOpaque(false);
-        JLabel lblTitle = new JLabel("DASHBOARD A: THÁNG NÀY VS THÁNG TRƯỚC");
+        JLabel lblTitle = new JLabel("THÁNG NÀY SO VỚI THÁNG TRƯỚC");
         lblTitle.setFont(f(Font.BOLD, 14));
         lblTitle.setForeground(C_TEXT_HEAD);
-        JLabel lblDesc = new JLabel("Theo dõi biến động số lượng phiếu, lượt khách và xe giữa 2 tháng");
-        lblDesc.setFont(f(Font.PLAIN, 11));
-        lblDesc.setForeground(C_TEXT_SUBTLE);
         pnlHead.add(lblTitle, BorderLayout.NORTH);
-        pnlHead.add(lblDesc, BorderLayout.SOUTH);
         card.add(pnlHead, BorderLayout.NORTH);
 
         JPanel body = new JPanel();
@@ -403,7 +351,7 @@ public class ThongKeTiepNhanUI extends JPanel {
         pnlCards.add(createMiniCard("THÁNG NÀY", lblThangNayVal, C_PRIMARY_BG, C_PRIMARY));
         pnlCards.add(createMiniCard("THÁNG TRƯỚC", lblThangTruocVal, new Color(0xF1F5F9), C_TEXT_HEAD));
         pnlCards.add(createMiniCard("CHÊNH LỆCH & TĂNG TRƯỞNG", lblChenhLechThangVal, lblTyLeThangVal));
-        pnlCards.add(createMiniCard("KHÁCH & XE (NÀY | TRƯỚC)", lblLuotKhachThangVal, new Color(0xF8FAFC), C_TEXT_MAIN));
+        pnlCards.add(createCompareSubjectsCard(lblLuotKhachThangVal, lblSoXeThangVal));
 
         body.add(pnlCards);
         body.add(Box.createVerticalStrut(10));
@@ -438,14 +386,10 @@ public class ThongKeTiepNhanUI extends JPanel {
 
         JPanel pnlHead = new JPanel(new BorderLayout(0, 2));
         pnlHead.setOpaque(false);
-        JLabel lblTitle = new JLabel("DASHBOARD B: NĂM NAY VS NĂM TRƯỚC");
+        JLabel lblTitle = new JLabel("NĂM NAY SO VỚI NĂM TRƯỚC");
         lblTitle.setFont(f(Font.BOLD, 14));
         lblTitle.setForeground(C_TEXT_HEAD);
-        JLabel lblDesc = new JLabel("Phân tích xu hướng 12 tháng và tỷ lệ tăng trưởng so với cùng kỳ");
-        lblDesc.setFont(f(Font.PLAIN, 11));
-        lblDesc.setForeground(C_TEXT_SUBTLE);
         pnlHead.add(lblTitle, BorderLayout.NORTH);
-        pnlHead.add(lblDesc, BorderLayout.SOUTH);
         card.add(pnlHead, BorderLayout.NORTH);
 
         JPanel body = new JPanel();
@@ -466,7 +410,7 @@ public class ThongKeTiepNhanUI extends JPanel {
         pnlCards.add(createMiniCard("NĂM NAY", lblNamNayVal, C_PRIMARY_BG, C_PRIMARY));
         pnlCards.add(createMiniCard("NĂM TRƯỚC", lblNamTruocVal, new Color(0xF1F5F9), C_TEXT_HEAD));
         pnlCards.add(createMiniCard("CHÊNH LỆCH & TĂNG TRƯỞNG", lblChenhLechNamVal, lblTyLeNamVal));
-        pnlCards.add(createMiniCard("KHÁCH & XE (NAY | TRƯỚC)", lblLuotKhachNamVal, new Color(0xF8FAFC), C_TEXT_MAIN));
+        pnlCards.add(createCompareSubjectsCard(lblLuotKhachNamVal, lblSoXeNamVal));
 
         body.add(pnlCards);
         body.add(Box.createVerticalStrut(10));
@@ -534,142 +478,42 @@ public class ThongKeTiepNhanUI extends JPanel {
         return card;
     }
 
-    private JPanel buildPhanTinhHinhXuLy() {
-        JPanel card = new JPanel();
-        card.setLayout(new BoxLayout(card, BoxLayout.Y_AXIS));
-        card.setOpaque(false);
-        card.setAlignmentX(Component.LEFT_ALIGNMENT);
+    private JPanel createCompareSubjectsCard(JLabel customers, JLabel cars) {
+        JPanel card = new JPanel(new BorderLayout(0, 4));
+        card.setBackground(new Color(0xF8FAFC));
+        card.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(C_BORDER, 1), new EmptyBorder(6, 10, 6, 10)));
 
-        JPanel pnl4Cards = new JPanel(new GridLayout(1, 4, 12, 0));
-        pnl4Cards.setOpaque(false);
-        pnl4Cards.setAlignmentX(0.0f);
-        pnl4Cards.setMaximumSize(new Dimension(Integer.MAX_VALUE, 95));
+        JLabel title = new JLabel("KHÁCH HÀNG & XE", SwingConstants.CENTER);
+        title.setFont(f(Font.BOLD, 10));
+        title.setForeground(C_TEXT_SUBTLE);
+        card.add(title, BorderLayout.NORTH);
 
-        lblChoSuaVal = new JLabel("0");
-        lblChoSuaPct = new JLabel("0%");
-        lblDangSuaVal = new JLabel("0");
-        lblDangSuaPct = new JLabel("0%");
-        lblChoLinhKienVal = new JLabel("0");
-        lblChoLinhKienPct = new JLabel("0%");
-        lblHoanTatVal = new JLabel("0");
-        lblHoanTatPct = new JLabel("0%");
-
-        pnl4Cards.add(createKpiStatusCard("CHỜ SỬA CHỮA", lblChoSuaVal, lblChoSuaPct, "Chưa bắt đầu sửa chữa"));
-        pnl4Cards.add(createKpiStatusCard("ĐANG SỬA CHỮA", lblDangSuaVal, lblDangSuaPct, "Kỹ thuật viên đang xử lý"));
-        pnl4Cards.add(createKpiStatusCard("CHỜ LINH KIỆN", lblChoLinhKienVal, lblChoLinhKienPct, "Tạm dừng chờ phụ tùng"));
-        pnl4Cards.add(createKpiStatusCard("HOÀN TẤT", lblHoanTatVal, lblHoanTatPct, "Đã hoàn thành sửa chữa"));
-        card.add(pnl4Cards);
-        card.add(Box.createVerticalStrut(14));
-
-        JPanel pnlNhanXet = new JPanel(new BorderLayout());
-        pnlNhanXet.setBackground(new Color(0xF8FAFC));
-        pnlNhanXet.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(C_BORDER, 1),
-                new EmptyBorder(8, 12, 8, 12)));
-        pnlNhanXet.setAlignmentX(0.0f);
-        pnlNhanXet.setMaximumSize(new Dimension(Integer.MAX_VALUE, 60));
-
-        lblNhanXetTonDong = new JLabel("<html>Đang tổng hợp tình hình tồn đọng...</html>");
-        lblNhanXetTonDong.setFont(f(Font.PLAIN, 12));
-        lblNhanXetTonDong.setForeground(C_TEXT_MAIN);
-        pnlNhanXet.add(lblNhanXetTonDong, BorderLayout.CENTER);
-
-        card.add(pnlNhanXet);
-        card.add(Box.createVerticalStrut(12));
-
-        JPanel pnlTableCard = new JPanel(new BorderLayout(0, 8));
-        pnlTableCard.setBackground(C_WHITE);
-        pnlTableCard.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(C_BORDER, 1),
-                new EmptyBorder(12, 14, 12, 14)));
-        pnlTableCard.setAlignmentX(0.0f);
-        pnlTableCard.setMaximumSize(new Dimension(Integer.MAX_VALUE, Integer.MAX_VALUE));
-
-        JLabel lblTonDongTitle = new JLabel("Danh sách các phiếu đang chờ xử lý & tồn đọng lâu (Ưu tiên theo thời gian)");
-        lblTonDongTitle.setFont(f(Font.BOLD, 13));
-        lblTonDongTitle.setForeground(C_TEXT_HEAD);
-        pnlTableCard.add(lblTonDongTitle, BorderLayout.NORTH);
-
-        modelTonDong = new DefaultTableModel(new String[]{
-                "Mã phiếu", "Thời gian tiếp nhận", "Thời gian chờ", "Biển số xe", "Khách hàng", "KTV chính", "Trạng thái"
-        }, 0) {
-            @Override public boolean isCellEditable(int r, int c) { return false; }
-        };
-        tblTonDong = new JTable(modelTonDong);
-        tblTonDong.setFont(f(Font.PLAIN, 13));
-        tblTonDong.setRowHeight(30);
-        tblTonDong.setShowGrid(false);
-        tblTonDong.getTableHeader().setFont(f(Font.BOLD, 12));
-        tblTonDong.getTableHeader().setBackground(new Color(0xF8FAFC));
-
-        DefaultTableCellRenderer centerRenderer = new DefaultTableCellRenderer();
-        centerRenderer.setHorizontalAlignment(SwingConstants.CENTER);
-        tblTonDong.getColumnModel().getColumn(0).setCellRenderer(centerRenderer);
-        tblTonDong.getColumnModel().getColumn(1).setCellRenderer(centerRenderer);
-
-        DefaultTableCellRenderer waitRenderer = new DefaultTableCellRenderer() {
-            @Override
-            public Component getTableCellRendererComponent(JTable table, Object value, boolean isSelected, boolean hasFocus, int row, int column) {
-                JLabel c = (JLabel) super.getTableCellRendererComponent(table, value, isSelected, hasFocus, row, column);
-                c.setHorizontalAlignment(SwingConstants.CENTER);
-                c.setFont(f(Font.BOLD, 12));
-                String text = value != null ? value.toString() : "";
-                if (text.contains("ngày")) {
-                    c.setForeground(new Color(0xDC2626));
-                } else {
-                    c.setForeground(new Color(0xD97706));
-                }
-                return c;
-            }
-        };
-        tblTonDong.getColumnModel().getColumn(2).setCellRenderer(waitRenderer);
-
-        JScrollPane scrollTonDong = new JScrollPane(tblTonDong);
-        scrollTonDong.setBorder(BorderFactory.createLineBorder(C_BORDER, 1));
-        scrollTonDong.setPreferredSize(new Dimension(0, 180));
-        pnlTableCard.add(scrollTonDong, BorderLayout.CENTER);
-
-        card.add(pnlTableCard);
+        JPanel rows = new JPanel(new GridLayout(2, 1, 0, 2));
+        rows.setOpaque(false);
+        rows.add(createCompareSubjectRow("Khách hàng", customers));
+        rows.add(createCompareSubjectRow("Xe", cars));
+        card.add(rows, BorderLayout.CENTER);
         return card;
     }
 
-    private JPanel createKpiStatusCard(String title, JLabel lblVal, JLabel lblPct, String sub) {
-        JPanel card = new JPanel(new BorderLayout(0, 4));
-        card.setBackground(C_WHITE);
-        card.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(C_BORDER, 1),
-                new EmptyBorder(10, 14, 10, 14)));
-
-        JLabel lblTitle = new JLabel(title);
-        lblTitle.setFont(f(Font.BOLD, 11));
-        lblTitle.setForeground(C_TEXT_SUBTLE);
-        card.add(lblTitle, BorderLayout.NORTH);
-
-        JPanel pnlVal = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 0));
-        pnlVal.setOpaque(false);
-
-        lblVal.setFont(f(Font.BOLD, 24));
-        lblVal.setForeground(C_TEXT_HEAD);
-        pnlVal.add(lblVal);
-
-        lblPct.setFont(f(Font.BOLD, 12));
-        lblPct.setForeground(C_TEXT_SUBTLE);
-        pnlVal.add(lblPct);
-
-        card.add(pnlVal, BorderLayout.CENTER);
-
-        JLabel lblSub = new JLabel(sub);
-        lblSub.setFont(f(Font.PLAIN, 11));
-        lblSub.setForeground(C_TEXT_MUTED);
-        card.add(lblSub, BorderLayout.SOUTH);
-
-        return card;
+    private JPanel createCompareSubjectRow(String label, JLabel values) {
+        JPanel row = new JPanel(new BorderLayout(6, 0));
+        row.setOpaque(false);
+        JLabel caption = new JLabel(label);
+        caption.setFont(f(Font.PLAIN, 11));
+        caption.setForeground(C_TEXT_MAIN);
+        values.setFont(f(Font.BOLD, 13));
+        values.setForeground(C_TEXT_HEAD);
+        values.setHorizontalAlignment(SwingConstants.RIGHT);
+        row.add(caption, BorderLayout.WEST);
+        row.add(values, BorderLayout.CENTER);
+        return row;
     }
 
     private void taiToanBoDuLieuThongKe() {
         taiDuLieuPhan1();
         taiDuLieuPhan2();
-        taiDuLieuPhan3();
         taiDuLieuPhan4();
     }
 
@@ -694,23 +538,10 @@ public class ThongKeTiepNhanUI extends JPanel {
                     lblSoXeVal.setText(INT_FMT.format(intVal(data, "soXe")));
                     lblKhachMoiVal.setText(INT_FMT.format(intVal(data, "soKhachHang")));
                     lblChoXuLyVal.setText(INT_FMT.format(intVal(data, "choXuLy")));
+                    lblNhanXetTongQuan.setText(htmlInsight(String.valueOf(data.get("nhanXetTongQuan")), 700));
 
                     pnlBarChart.setData((Map<String, Integer>) data.get("xuHuongNgay"));
                     pnlDonutChart.setData((Map<String, Integer>) data.get("phanBoTrangThai"));
-
-                    modelTable.setRowCount(0);
-                    if ((List<Map<String, Object>>) data.get("danhSachPhieu") != null) {
-                        for (Map<String, Object> r : (List<Map<String, Object>>) data.get("danhSachPhieu")) {
-                            modelTable.addRow(new Object[]{
-                                    r.get("maPhieu"),
-                                    r.get("ngayTiepNhan"),
-                                    r.get("khachHang"),
-                                    r.get("bienSo"),
-                                    r.get("ktv"),
-                                    r.get("trangThai")
-                            });
-                        }
-                    }
                 } catch (Exception ignored) {}
             }
         }.execute();
@@ -759,20 +590,7 @@ public class ThongKeTiepNhanUI extends JPanel {
 
                         pnlMonthChart.setData(dataThang);
 
-                        StringBuilder sbThang = new StringBuilder("<html>");
-                        sbThang.append("• Tháng này (T").append(intVal(dataThang, "thangNay")).append(") tiếp nhận <b>").append(intVal(dataThang, "phieuThangNay")).append("</b> phiếu.<br>");
-                        sbThang.append("• Tháng trước (T").append(intVal(dataThang, "thangTruoc")).append(") tiếp nhận <b>").append(intVal(dataThang, "phieuThangTruoc")).append("</b> phiếu.<br>");
-                        if (intVal(dataThang, "chenhLechPhieu") > 0) {
-                            sbThang.append("• <font color='#059669'><b>Tăng ").append(intVal(dataThang, "chenhLechPhieu")).append(" phiếu</b>, tương đương ")
-                                    .append(PCT_FMT.format(doubleVal(dataThang, "tyLeTangTruong"))).append("% so với tháng trước.</font>");
-                        } else if (intVal(dataThang, "chenhLechPhieu") < 0) {
-                            sbThang.append("• <font color='#DC2626'><b>Giảm ").append(Math.abs(intVal(dataThang, "chenhLechPhieu"))).append(" phiếu</b>, tương đương ")
-                                    .append(PCT_FMT.format(Math.abs(doubleVal(dataThang, "tyLeTangTruong")))).append("% so với tháng trước.</font>");
-                        } else {
-                            sbThang.append("• <font color='#64748B'><b>Không thay đổi</b> số lượng phiếu so với tháng trước.</font>");
-                        }
-                        sbThang.append("</html>");
-                        lblNhanXetThang.setText(sbThang.toString());
+                        lblNhanXetThang.setText(htmlInsight(String.valueOf(dataThang.get("nhanXet")), 410));
                     }
 
                     if (dataNam != null) {
@@ -802,82 +620,7 @@ public class ThongKeTiepNhanUI extends JPanel {
 
                         pnlYearChart.setData(dataNam);
 
-                        StringBuilder sbNam = new StringBuilder("<html>");
-                        sbNam.append("Năm nay (").append(intVal(dataNam, "namNay")).append(") cửa hàng đã tiếp nhận <b>").append(intVal(dataNam, "phieuNamNay")).append("</b> phiếu");
-                        if (boolVal(dataNam, "coDuLieuKyTruoc")) {
-                            if (intVal(dataNam, "chenhLechPhieu") > 0) {
-                                sbNam.append(", <font color='#059669'><b>tăng ").append(intVal(dataNam, "chenhLechPhieu")).append(" phiếu (")
-                                        .append(PCT_FMT.format(doubleVal(dataNam, "tyLeTangTruong"))).append("%)</b></font> so với cùng kỳ năm trước.");
-                            } else if (intVal(dataNam, "chenhLechPhieu") < 0) {
-                                sbNam.append(", <font color='#DC2626'><b>giảm ").append(Math.abs(intVal(dataNam, "chenhLechPhieu"))).append(" phiếu (")
-                                        .append(PCT_FMT.format(Math.abs(doubleVal(dataNam, "tyLeTangTruong")))).append("%)</b></font> so với cùng kỳ năm trước.");
-                            } else {
-                                sbNam.append(", tương đương cùng kỳ năm trước.");
-                            }
-                        } else {
-                            sbNam.append(" (Năm trước chưa có dữ liệu đối chiếu).");
-                        }
-                        sbNam.append("</html>");
-                        lblNhanXetNam.setText(sbNam.toString());
-                    }
-
-                } catch (Exception ignored) {}
-            }
-        }.execute();
-    }
-
-    private void taiDuLieuPhan3() {
-        new SwingWorker<Map<String, Object>, Void>() {
-            @Override
-            protected Map<String, Object> doInBackground() {
-                return controller.layTinhHinhXuLy();
-            }
-
-            @Override
-            protected void done() {
-                try {
-                    Map<String, Object> data = get();
-                    if (data == null) return;
-
-                    int tong = intVal(data, "tongCong") > 0 ? intVal(data, "tongCong") : 1;
-                    double pChoSua = (double) intVal(data, "choSua") * 100.0 / tong;
-                    double pDangSua = (double) intVal(data, "dangSua") * 100.0 / tong;
-                    double pChoLinhKien = (double) intVal(data, "choLinhKien") * 100.0 / tong;
-                    double pHoanTat = (double) intVal(data, "hoanTat") * 100.0 / tong;
-
-                    lblChoSuaVal.setText(INT_FMT.format(intVal(data, "choSua")));
-                    lblChoSuaPct.setText("(" + (int) Math.round(pChoSua) + "%)");
-
-                    lblDangSuaVal.setText(INT_FMT.format(intVal(data, "dangSua")));
-                    lblDangSuaPct.setText("(" + (int) Math.round(pDangSua) + "%)");
-
-                    lblChoLinhKienVal.setText(INT_FMT.format(intVal(data, "choLinhKien")));
-                    lblChoLinhKienPct.setText("(" + (int) Math.round(pChoLinhKien) + "%)");
-
-                    lblHoanTatVal.setText(INT_FMT.format(intVal(data, "hoanTat")));
-                    lblHoanTatPct.setText("(" + (int) Math.round(pHoanTat) + "%)");
-
-                    int choXuLy = intVal(data, "choSua") + intVal(data, "dangSua") + intVal(data, "choLinhKien");
-                    String nhanXet = String.format(
-                            "<html>Hiện tại gara có <b>%d</b> phiếu đang chờ xử lý, trong đó <b>%d</b> phiếu đang sửa chữa, " +
-                            "<b>%d</b> phiếu chờ linh kiện và <b>%d</b> phiếu chờ sửa chữa. Tổng cộng có <b>%d</b> phiếu đã hoàn tất.</html>",
-                            choXuLy, intVal(data, "dangSua"), intVal(data, "choLinhKien"), intVal(data, "choSua"), intVal(data, "hoanTat")
-                    );
-                    lblNhanXetTonDong.setText(nhanXet);
-
-                    modelTonDong.setRowCount(0);
-                    if ((List<Map<String, Object>>) data.get("danhSachTonDong") != null) {
-                        for (Map<String, Object> r : (List<Map<String, Object>>) data.get("danhSachTonDong")) {
-                            modelTonDong.addRow(new Object[]{
-                                    r.get("maPhieu"),
-                                    r.get("ngayTiepNhan"),
-                                    r.get("thoiGianTonDong"),
-                                    r.get("bienSo"),
-                                    r.get("khachHang"),
-                                    r.get("ktv"),
-                                    r.get("trangThai")
-                            });
-                        }
+                        lblNhanXetNam.setText(htmlInsight(String.valueOf(dataNam.get("nhanXet")), 410));
                     }
 
                 } catch (Exception ignored) {}
@@ -905,15 +648,13 @@ public class ThongKeTiepNhanUI extends JPanel {
         kpiRow.add(createDoiTraKpiCard("PHIẾU ĐỔI TRẢ THÁNG NÀY", lblDTThangNayVal, lblDTThangNayTien, false));
 
         lblHoanTienVal = new JLabel("0");
-        kpiRow.add(createSimpleKpiCard("HOÀN TIỀN (HẠNG MỤC)", lblHoanTienVal, "Hạng mục hoàn tiền tháng này", new Color(0xDC2626)));
+        kpiRow.add(createSimpleKpiCard("HOÀN TIỀN (HẠNG MỤC)", lblHoanTienVal, new Color(0xDC2626)));
 
         lblDoiMoiVal = new JLabel("0");
         lblSuaLaiVal = new JLabel("0");
         kpiRow.add(createDoiMoiSuaLaiCard());
 
         pnl.add(kpiRow);
-        pnl.add(Box.createVerticalStrut(14));
-
         JPanel row2 = new JPanel(new GridLayout(1, 2, 14, 0));
         row2.setOpaque(false);
         row2.setMaximumSize(new Dimension(Integer.MAX_VALUE, 240));
@@ -928,7 +669,8 @@ public class ThongKeTiepNhanUI extends JPanel {
         pnl.add(row2);
         pnl.add(Box.createVerticalStrut(14));
 
-        pnl.add(buildTableDoiTra());
+        pnl.add(Box.createVerticalStrut(10));
+        pnl.add(buildInsightCardDoiTra());
 
         return pnl;
     }
@@ -959,7 +701,7 @@ public class ThongKeTiepNhanUI extends JPanel {
         return card;
     }
 
-    private JPanel createSimpleKpiCard(String title, JLabel lblVal, String sub, Color accentColor) {
+    private JPanel createSimpleKpiCard(String title, JLabel lblVal, Color accentColor) {
         JPanel card = new JPanel(new BorderLayout(0, 4));
         card.setBackground(C_WHITE);
         card.setBorder(BorderFactory.createCompoundBorder(
@@ -977,11 +719,6 @@ public class ThongKeTiepNhanUI extends JPanel {
         lblVal.setForeground(accentColor);
         mid.add(lblVal);
         card.add(mid, BorderLayout.CENTER);
-
-        JLabel lblSub = new JLabel(sub);
-        lblSub.setFont(f(Font.PLAIN, 11));
-        lblSub.setForeground(C_TEXT_MUTED);
-        card.add(lblSub, BorderLayout.SOUTH);
 
         return card;
     }
@@ -1026,11 +763,6 @@ public class ThongKeTiepNhanUI extends JPanel {
         mid.add(rowSuaLai);
         card.add(mid, BorderLayout.CENTER);
 
-        JLabel lblSub = new JLabel("Hạng mục tháng này");
-        lblSub.setFont(f(Font.PLAIN, 11));
-        lblSub.setForeground(C_TEXT_MUTED);
-        card.add(lblSub, BorderLayout.SOUTH);
-
         return card;
     }
 
@@ -1049,9 +781,9 @@ public class ThongKeTiepNhanUI extends JPanel {
         JPanel badges = new JPanel(new GridLayout(3, 1, 0, 8));
         badges.setOpaque(false);
 
-        badges.add(buildBadgeRow("💰 Hoàn tiền", lblHoanTienVal, new Color(0xFEE2E2), new Color(0xDC2626)));
-        badges.add(buildBadgeRow("🔄 Đổi mới linh kiện", lblDoiMoiVal, new Color(0xDBEAFE), new Color(0x2563EB)));
-        badges.add(buildBadgeRow("🔧 Sửa lại miễn phí", lblSuaLaiVal, new Color(0xDCFCE7), new Color(0x059669)));
+        badges.add(buildBadgeRow("Hoàn tiền", lblHoanTienVal, new Color(0xFEE2E2), new Color(0xDC2626)));
+        badges.add(buildBadgeRow("Đổi mới linh kiện", lblDoiMoiVal, new Color(0xDBEAFE), new Color(0x2563EB)));
+        badges.add(buildBadgeRow("Sửa lại miễn phí", lblSuaLaiVal, new Color(0xDCFCE7), new Color(0x059669)));
 
         card.add(badges, BorderLayout.CENTER);
         return card;
@@ -1078,41 +810,16 @@ public class ThongKeTiepNhanUI extends JPanel {
         return row;
     }
 
-    private JPanel buildTableDoiTra() {
-        JPanel card = new JPanel(new BorderLayout(0, 8));
-        card.setBackground(C_WHITE);
+    private JPanel buildInsightCardDoiTra() {
+        JPanel card = new JPanel(new BorderLayout());
+        card.setBackground(new Color(0xF8FAFC));
         card.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(C_BORDER, 1),
-                new EmptyBorder(12, 14, 12, 14)));
+                BorderFactory.createLineBorder(C_BORDER, 1), new EmptyBorder(10, 14, 10, 14)));
         card.setAlignmentX(Component.LEFT_ALIGNMENT);
-
-        JLabel lbl = new JLabel("10 phiếu đổi trả gần nhất");
-        lbl.setFont(f(Font.BOLD, 14));
-        lbl.setForeground(C_TEXT_HEAD);
-        card.add(lbl, BorderLayout.NORTH);
-
-        modelDoiTra = new DefaultTableModel(
-                new String[]{"STT", "Mã phiếu ĐT", "Ngày lập", "Mã HĐ gốc", "Khách hàng", "Biển số", "Tiền hoàn", "Hướng xử lý"}, 0) {
-            @Override public boolean isCellEditable(int r, int c) { return false; }
-        };
-        tblDoiTra = new JTable(modelDoiTra);
-        tblDoiTra.setFont(f(Font.PLAIN, 13));
-        tblDoiTra.setRowHeight(30);
-        tblDoiTra.setShowGrid(false);
-        tblDoiTra.getTableHeader().setFont(f(Font.BOLD, 12));
-        tblDoiTra.getTableHeader().setBackground(new Color(0xF8FAFC));
-
-        DefaultTableCellRenderer centerRend = new DefaultTableCellRenderer();
-        centerRend.setHorizontalAlignment(SwingConstants.CENTER);
-        tblDoiTra.getColumnModel().getColumn(0).setCellRenderer(centerRend);
-        tblDoiTra.getColumnModel().getColumn(0).setPreferredWidth(40);
-        tblDoiTra.getColumnModel().getColumn(0).setMaxWidth(50);
-
-        JScrollPane scroll = new JScrollPane(tblDoiTra);
-        scroll.setBorder(BorderFactory.createLineBorder(C_BORDER, 1));
-        scroll.setPreferredSize(new Dimension(0, 220));
-        card.add(scroll, BorderLayout.CENTER);
-
+        lblNhanXetDoiTra = new JLabel("Đang tổng hợp số liệu đổi trả...");
+        lblNhanXetDoiTra.setFont(f(Font.PLAIN, 13));
+        lblNhanXetDoiTra.setForeground(C_TEXT_MAIN);
+        card.add(lblNhanXetDoiTra, BorderLayout.CENTER);
         return card;
     }
 
@@ -1149,23 +856,11 @@ public class ThongKeTiepNhanUI extends JPanel {
         if ((Map<String, Integer>) data.get("xuHuong7Ngay") != null) {
             pnlBarChartDoiTra.setData((Map<String, Integer>) data.get("xuHuong7Ngay"));
         }
+        lblNhanXetDoiTra.setText(htmlInsight(String.valueOf(data.get("nhanXetDoiTra")), 700));
+    }
 
-        modelDoiTra.setRowCount(0);
-        if ((List<Map<String, Object>>) data.get("danhSachGanDay") != null) {
-            int stt = 1;
-            for (Map<String, Object> r : (List<Map<String, Object>>) data.get("danhSachGanDay")) {
-                modelDoiTra.addRow(new Object[]{
-                        stt++,
-                        r.get("maPhieuDT"),
-                        r.get("ngayLap"),
-                        r.get("maHoaDon"),
-                        r.get("khachHang"),
-                        r.get("bienSo"),
-                        r.get("tienHoan"),
-                        r.get("huongXuLy")
-                });
-            }
-        }
+    private static String htmlInsight(String text, int width) {
+        return "<html><div style='width:" + width + "px'>Nhận xét: " + text.replace("; ", ";<br>") + "</div></html>";
     }
 
     private static class ChartBarPanel extends JPanel {

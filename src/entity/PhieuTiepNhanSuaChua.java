@@ -99,7 +99,9 @@ public class PhieuTiepNhanSuaChua {
         if (trangThai == null) throw new IllegalArgumentException("Trạng thái phiếu không được để trống.");
         if (this.trangThai != null) {
             boolean hopLe = this.trangThai == TrangThaiPhieu.CHO_SUA
-                    ? trangThai == TrangThaiPhieu.DANG_SUA
+                    ? trangThai == TrangThaiPhieu.CHO_XAC_NHAN
+                    : this.trangThai == TrangThaiPhieu.CHO_XAC_NHAN
+                        ? trangThai == TrangThaiPhieu.DANG_SUA
                     : this.trangThai == TrangThaiPhieu.DANG_SUA
                         ? trangThai == TrangThaiPhieu.CHO_LINH_KIEN || trangThai == TrangThaiPhieu.HOAN_TAT
                         : this.trangThai == TrangThaiPhieu.CHO_LINH_KIEN && trangThai == TrangThaiPhieu.DANG_SUA;

@@ -38,7 +38,7 @@ public class PhieuPhanCongUI extends JPanel {
 
     private final JTextField txtTimKiem = new JTextField();
     private final JComboBox<String> cboTrangThai = new JComboBox<>(
-            new String[] { "Tất cả", "Chờ sửa", "Đang sửa", "Chờ linh kiện", "Hoàn tất" });
+            new String[] { "Tất cả", "Chờ sửa", "Chờ xác nhận báo giá", "Đang sửa", "Chờ linh kiện", "Hoàn tất" });
     private final JDateChooser dcTuNgay = createDateChooser(170);
     private final JDateChooser dcDenNgay = createDateChooser(170);
     private final JButton btnTimKiem = button("Tìm kiếm", true, 110);
@@ -57,7 +57,7 @@ public class PhieuPhanCongUI extends JPanel {
     };
     private final JTable table = new JTable(model);
     private final JLabel lblFooterLeft = label("Chưa có dữ liệu · Chưa chọn bản ghi", 12, SUBTLE, Font.PLAIN);
-    private final JLabel lblFooterRight = label("Đã kết nối nguồn dữ liệu", 12, SUBTLE, Font.PLAIN);
+    private final JLabel lblFooterRight = label("Chưa tìm kiếm", 12, SUBTLE, Font.PLAIN);
 
     private final JLabel lblSubDetail = label("Chưa chọn phiếu. Thông tin phân công chưa khả dụng.", 13, SUBTLE,
             Font.PLAIN);
@@ -174,7 +174,6 @@ public class PhieuPhanCongUI extends JPanel {
         add(scrollMain, BorderLayout.CENTER);
 
         bindEvents();
-        taiDuLieu();
     }
 
     private JPanel createField(String title, JComponent comp, int width, String placeholder) {
@@ -235,10 +234,9 @@ public class PhieuPhanCongUI extends JPanel {
     }
 
     private void bindEvents() {
-        btnTimKiem.setEnabled(false);
-        Runnable updateSearchButton = () -> btnTimKiem.setEnabled(
-                !txtTimKiem.getText().trim().isEmpty() || cboTrangThai.getSelectedIndex() >= 0
-                        || dcTuNgay.getDate() != null || dcDenNgay.getDate() != null);
+        btnXemChiTiet.setEnabled(false);
+        btnCapNhatPhieu.setEnabled(false);
+        Runnable updateSearchButton = () -> btnTimKiem.setEnabled(coTieuChiLoc());
         txtTimKiem.getDocument().addDocumentListener(new javax.swing.event.DocumentListener() {
             public void insertUpdate(javax.swing.event.DocumentEvent e) { updateSearchButton.run(); }
             public void removeUpdate(javax.swing.event.DocumentEvent e) { updateSearchButton.run(); }
@@ -262,6 +260,7 @@ public class PhieuPhanCongUI extends JPanel {
             table.clearSelection();
             xoaTrangChiTiet();
             lblFooterLeft.setText("Chưa có dữ liệu · Chưa chọn bản ghi");
+            lblFooterRight.setText("Chưa tìm kiếm");
             btnXemChiTiet.setEnabled(false);
             btnCapNhatPhieu.setEnabled(false);
         });
@@ -308,11 +307,13 @@ public class PhieuPhanCongUI extends JPanel {
     }
 
     private void taiDuLieu() {
+        if (!coTieuChiLoc()) return;
         long currentSearchVersion = ++searchVersion;
         String tuKhoa = txtTimKiem.getText().trim();
         String stName = (String) cboTrangThai.getSelectedItem();
         String st = switch (stName == null ? "" : stName) {
             case "Chờ sửa" -> "CHO_SUA";
+            case "Chờ xác nhận báo giá" -> "CHO_XAC_NHAN";
             case "Đang sửa" -> "DANG_SUA";
             case "Chờ linh kiện" -> "CHO_LINH_KIEN";
             case "Hoàn tất" -> "HOAN_TAT";
@@ -359,11 +360,20 @@ public class PhieuPhanCongUI extends JPanel {
                         btnXemChiTiet.setEnabled(false);
                         btnCapNhatPhieu.setEnabled(false);
                     }
+                    lblFooterRight.setText("Đã kết nối nguồn dữ liệu");
                 } catch (Exception ex) {
                     lblFooterLeft.setText("Lỗi nạp dữ liệu");
+                    lblFooterRight.setText("Không thể tải dữ liệu");
                 }
             }
         }.execute();
+    }
+
+    private boolean coTieuChiLoc() {
+        return !txtTimKiem.getText().trim().isEmpty()
+                || cboTrangThai.getSelectedIndex() > 0
+                || dcTuNgay.getDate() != null
+                || dcDenNgay.getDate() != null;
     }
 
     private void hienThiChiTiet(Map<String, Object> p) {
@@ -456,6 +466,7 @@ public class PhieuPhanCongUI extends JPanel {
     private static String tenTrangThai(String status) {
         return switch (status == null ? "" : status) {
             case "CHO_SUA" -> "Chờ sửa";
+            case "CHO_XAC_NHAN" -> "Chờ xác nhận báo giá";
             case "DANG_SUA" -> "Đang sửa";
             case "CHO_LINH_KIEN" -> "Chờ linh kiện";
             case "HOAN_TAT" -> "Hoàn tất";

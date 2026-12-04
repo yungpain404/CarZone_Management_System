@@ -839,6 +839,7 @@ public class TraCuuUI extends JPanel {
     private static String tenTrangThai(String status) {
         return switch (status == null ? "" : status) {
             case "CHO_SUA" -> "Chờ sửa";
+            case "CHO_XAC_NHAN" -> "Chờ xác nhận báo giá";
             case "DANG_SUA" -> "Đang sửa";
             case "CHO_LINH_KIEN" -> "Chờ linh kiện";
             case "HOAN_TAT" -> "Hoàn tất";

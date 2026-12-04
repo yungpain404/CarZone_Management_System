@@ -159,7 +159,7 @@ public class ThongKeDoanhThu_Business {
     private static double money(Object value) { return num(value).doubleValue(); }
     private static String fmt(double value) { return new DecimalFormat("#,##0", DecimalFormatSymbols.getInstance(Locale.forLanguageTag("vi-VN"))).format(value); }
     private static String statusName(String status) { return switch (status) {
-        case "CHO_SUA" -> "Chờ sửa"; case "DANG_SUA" -> "Đang sửa"; case "CHO_LINH_KIEN" -> "Chờ linh kiện"; case "HOAN_TAT" -> "Hoàn tất"; default -> status;
+        case "CHO_SUA" -> "Chờ sửa"; case "CHO_XAC_NHAN" -> "Chờ xác nhận báo giá"; case "DANG_SUA" -> "Đang sửa"; case "CHO_LINH_KIEN" -> "Chờ linh kiện"; case "HOAN_TAT" -> "Hoàn tất"; default -> status;
     }; }
 
     public static class BaoCao {

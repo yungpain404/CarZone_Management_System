@@ -75,6 +75,12 @@ public class PhieuDoiTra_Business {
         return hoaDonDao.layHoaDonDuDieuKienDoiTra();
     }
 
+    public List<HoaDon> timHoaDonGoiYDoiTra(String tuKhoa) {
+        kiemTraQuyen();
+        if (tuKhoa == null || tuKhoa.isBlank() || tuKhoa.trim().length() < 2) return List.of();
+        return hoaDonDao.timHoaDonGoiYDoiTra(tuKhoa.trim());
+    }
+
     public List<ChiTietDichVu> layChiTietDichVu(String maPhieu) {
         if (maPhieu == null || maPhieu.isBlank()) return List.of();
         return chiTietDichVu_DAO.layTheoPhieu(maPhieu.trim());

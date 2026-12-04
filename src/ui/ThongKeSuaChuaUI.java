@@ -47,7 +47,7 @@ public class ThongKeSuaChuaUI extends JPanel {
     private final JDateChooser dcTuNgay = createDateChooser(170);
     private final JDateChooser dcDenNgay = createDateChooser(170);
     private final JComboBox<String> cboTrangThai = new JComboBox<>(
-            new String[] { "Tất cả", "Hoàn tất", "Đang sửa", "Chờ linh kiện", "Chờ sửa" });
+            new String[] { "Tất cả", "Hoàn tất", "Đang sửa", "Chờ linh kiện", "Chờ xác nhận báo giá", "Chờ sửa" });
     private final JButton btnXem = button("Xem thống kê", true, 140);
     private final JButton btnLamMoi = button("Làm mới", false, 100);
     private final JButton btnXuatCsv = button("Xuất báo cáo", false, 130);
@@ -55,7 +55,7 @@ public class ThongKeSuaChuaUI extends JPanel {
 
     private final JLabel lblKpi1Number = label("0", 32, WHITE, Font.BOLD);
     private final JLabel lblKpi1Title = label("Tổng phiếu được phân công", 13, WHITE, Font.BOLD);
-    private final JLabel lblKpi1Sub = label("0 mới · 0 đang sửa · 0 chờ linh kiện", 11, new Color(0xDFEAFE),
+    private final JLabel lblKpi1Sub = label("0 mới · 0 chờ xác nhận · 0 đang sửa · 0 chờ linh kiện", 11, new Color(0xDFEAFE),
             Font.PLAIN);
 
     private final JLabel lblKpi2Number = label("0", 32, TEXT, Font.BOLD);
@@ -356,6 +356,7 @@ public class ThongKeSuaChuaUI extends JPanel {
             case "Hoàn tất" -> "HOAN_TAT";
             case "Đang sửa" -> "DANG_SUA";
             case "Chờ linh kiện" -> "CHO_LINH_KIEN";
+            case "Chờ xác nhận báo giá" -> "CHO_XAC_NHAN";
             case "Chờ sửa" -> "CHO_SUA";
             default -> null;
         };
@@ -372,13 +373,14 @@ public class ThongKeSuaChuaUI extends JPanel {
                     Map<String, Object> kpi = get();
                     int tong = field(kpi, "tongPhieu");
                     int hoanTat = field(kpi, "phieuHoanTat");
+                    int choXacNhan = field(kpi, "phieuChoXacNhan");
                     int dangSua = field(kpi, "phieuDangSua");
                     int choLK = field(kpi, "phieuChoLinhKien");
-                    int moi = Math.max(0, tong - hoanTat - dangSua - choLK);
+                    int moi = Math.max(0, tong - hoanTat - choXacNhan - dangSua - choLK);
 
                     lblKpi1Number.setText(String.valueOf(tong));
                     lblKpi1Title.setText("Tổng phiếu được phân công · " + tong + " phiếu");
-                    lblKpi1Sub.setText(moi + " mới · " + dangSua + " đang sửa · " + choLK + " chờ linh kiện");
+                    lblKpi1Sub.setText(moi + " mới · " + choXacNhan + " chờ xác nhận · " + dangSua + " đang sửa · " + choLK + " chờ linh kiện");
 
                     lblKpi2Number.setText(String.valueOf(dangSua));
                     lblKpi2Title.setText("Đang sửa · " + dangSua + " phiếu");
@@ -397,7 +399,7 @@ public class ThongKeSuaChuaUI extends JPanel {
                     lblSubTyLe.setText(hoanTat + "/" + tong + " phiếu đã hoàn tất trong kỳ");
 
                     lblCountInPeriod.setText(tong + " phiếu trong kỳ");
-                    pnlDonutChart.capNhat(moi, dangSua, hoanTat, choLK);
+                    pnlDonutChart.capNhat(moi, choXacNhan, dangSua, hoanTat, choLK);
                 } catch (Exception ignored) {
                 }
             }
@@ -456,6 +458,10 @@ public class ThongKeSuaChuaUI extends JPanel {
             }
         }.execute();
 
+    }
+
+    public void taiLaiDuLieu() {
+        taiDuLieu();
     }
 
     private static String pct(int part, int total) {
@@ -559,6 +565,7 @@ public class ThongKeSuaChuaUI extends JPanel {
     private static String tenTrangThai(String status) {
         return switch (status == null ? "" : status) {
             case "CHO_SUA" -> "Chờ sửa";
+            case "CHO_XAC_NHAN" -> "Chờ xác nhận báo giá";
             case "DANG_SUA" -> "Đang sửa";
             case "CHO_LINH_KIEN" -> "Chờ linh kiện";
             case "HOAN_TAT" -> "Hoàn tất";
@@ -715,15 +722,16 @@ public class ThongKeSuaChuaUI extends JPanel {
     }
 
     private static class DonutTrangThaiPanel extends JPanel {
-        private int moi = 12, dangSua = 12, hoanTat = 84, choLK = 20;
+        private int moi = 12, choXacNhan, dangSua = 12, hoanTat = 84, choLK = 20;
 
         public DonutTrangThaiPanel() {
             setOpaque(false);
             setPreferredSize(new Dimension(440, 260));
         }
 
-        public void capNhat(int moi, int dangSua, int hoanTat, int choLK) {
+        public void capNhat(int moi, int choXacNhan, int dangSua, int hoanTat, int choLK) {
             this.moi = moi;
+            this.choXacNhan = choXacNhan;
             this.dangSua = dangSua;
             this.hoanTat = hoanTat;
             this.choLK = choLK;
@@ -745,7 +753,7 @@ public class ThongKeSuaChuaUI extends JPanel {
             g2.setColor(TEXT);
             g2.drawString("Phân bố trạng thái", 18, 28);
 
-            int total = moi + dangSua + hoanTat + choLK;
+            int total = moi + choXacNhan + dangSua + hoanTat + choLK;
             if (total == 0)
                 total = 1;
 
@@ -754,7 +762,8 @@ public class ThongKeSuaChuaUI extends JPanel {
             double aHoanTat = (hoanTat * 360.0) / total;
             double aDangSua = (dangSua * 360.0) / total;
             double aMoi = (moi * 360.0) / total;
-            double aChoLK = 360.0 - aHoanTat - aDangSua - aMoi;
+            double aChoXacNhan = (choXacNhan * 360.0) / total;
+            double aChoLK = (choLK * 360.0) / total;
 
             g2.setStroke(new BasicStroke(thickness, BasicStroke.CAP_BUTT, BasicStroke.JOIN_MITER));
 
@@ -772,6 +781,10 @@ public class ThongKeSuaChuaUI extends JPanel {
             g2.draw(new Arc2D.Double(cx - r, cy - r, r * 2, r * 2, start, -aChoLK, Arc2D.OPEN));
             start -= aChoLK;
 
+            g2.setColor(new Color(0xF59E0B));
+            g2.draw(new Arc2D.Double(cx - r, cy - r, r * 2, r * 2, start, -aChoXacNhan, Arc2D.OPEN));
+            start -= aChoXacNhan;
+
             g2.setColor(new Color(0x94A3B8));
             g2.draw(new Arc2D.Double(cx - r, cy - r, r * 2, r * 2, start, -aMoi, Arc2D.OPEN));
 
@@ -786,9 +799,10 @@ public class ThongKeSuaChuaUI extends JPanel {
 
             int lx = 205, ly = 80;
             drawLegendItem(g2, lx, ly, new Color(0x94A3B8), "Chờ sửa", moi);
-            drawLegendItem(g2, lx, ly + 28, PRIMARY, "Đang sửa", dangSua);
-            drawLegendItem(g2, lx, ly + 56, SUCCESS, "Hoàn tất", hoanTat);
-            drawLegendItem(g2, lx, ly + 84, WARN, "Chờ linh kiện", choLK);
+            drawLegendItem(g2, lx, ly + 24, new Color(0xF59E0B), "Chờ xác nhận báo giá", choXacNhan);
+            drawLegendItem(g2, lx, ly + 48, PRIMARY, "Đang sửa", dangSua);
+            drawLegendItem(g2, lx, ly + 72, SUCCESS, "Hoàn tất", hoanTat);
+            drawLegendItem(g2, lx, ly + 96, WARN, "Chờ linh kiện", choLK);
 
             g2.setFont(new Font("SansSerif", Font.PLAIN, 11));
             g2.setColor(SUBTLE);

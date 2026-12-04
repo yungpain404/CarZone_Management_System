@@ -151,6 +151,9 @@ public class Dashboard_DAO {
                     if ("CHO_SUA".equals(tt)) {
                         data.put("phieuChoSua", count);
                         phanBo.put("Chờ sửa chữa", count);
+                    } else if ("CHO_XAC_NHAN".equals(tt)) {
+                        data.put("phieuChoXacNhanBaoGia", count);
+                        phanBo.put("Chờ xác nhận báo giá", count);
                     } else if ("DANG_SUA".equals(tt)) {
                         data.put("phieuDangSua", count);
                         phanBo.put("Đang sửa chữa", count);
@@ -179,7 +182,7 @@ public class Dashboard_DAO {
             String sqlKtvLoad = "SELECT nv.hoTen, COUNT(p.maPhieu) AS soXe " +
                                 "FROM NhanVien nv " +
                                 "LEFT JOIN PhieuTiepNhanSuaChua p ON p.maNVKyThuat = nv.maNV " +
-                                "     AND p.trangThai IN ('CHO_SUA', 'DANG_SUA', 'CHO_LINH_KIEN') " +
+                                "     AND p.trangThai IN ('CHO_SUA', 'CHO_XAC_NHAN', 'DANG_SUA', 'CHO_LINH_KIEN') " +
                                 "WHERE nv.vaiTro = 'KY_THUAT_VIEN' " +
                                 "GROUP BY nv.hoTen " +
                                 "ORDER BY soXe ASC, nv.hoTen ASC";
@@ -213,8 +216,10 @@ public class Dashboard_DAO {
                 }
             }
 
-            String sqlCbChuaPC = "SELECT TOP 5 p.maPhieu, p.bienSoXe, p.ngayGioTiepNhan " +
+            String sqlCbChuaPC = "SELECT TOP 10 p.maPhieu, p.bienSoXe, kh.hoTen AS tenChuXe, p.ngayGioTiepNhan " +
                                  "FROM PhieuTiepNhanSuaChua p " +
+                                 "LEFT JOIN Xe x ON p.bienSoXe = x.bienSoXe " +
+                                 "LEFT JOIN KhachHang kh ON x.maKH = kh.maKH " +
                                  "WHERE p.trangThai = 'CHO_SUA' AND (p.maNVKyThuat IS NULL OR p.maNVKyThuat = '') " +
                                  "ORDER BY p.ngayGioTiepNhan ASC";
             try (PreparedStatement ps = con.prepareStatement(sqlCbChuaPC);
@@ -222,55 +227,11 @@ public class Dashboard_DAO {
                 while (rs.next()) {
                     String ma = rs.getString("maPhieu");
                     String bs = rs.getString("bienSoXe");
+                    String tenKhachHang = rs.getString("tenChuXe");
                     Timestamp ts = rs.getTimestamp("ngayGioTiepNhan");
-                    String tg = ts != null ? TIME_FMT.format(ts) : "";
-                    themDong(data, "danhSachCanhBao", dong("loaiCanhBao", "CHUA_PHAN_CONG", "maPhieu", ma,
-                            "bienSo", bs, "thongTin", "Tiếp nhận lúc " + tg + " · Chưa gán KTV", "mucDo", "DANGER"));
-                }
-            }
-
-            String sqlCbChoLK = "SELECT TOP 5 p.maPhieu, p.bienSoXe, nv.hoTen AS tenKtv " +
-                                "FROM PhieuTiepNhanSuaChua p " +
-                                "LEFT JOIN NhanVien nv ON p.maNVKyThuat = nv.maNV " +
-                                "WHERE p.trangThai = 'CHO_LINH_KIEN' " +
-                                "ORDER BY p.ngayGioTiepNhan ASC";
-            try (PreparedStatement ps = con.prepareStatement(sqlCbChoLK);
-                 ResultSet rs = ps.executeQuery()) {
-                while (rs.next()) {
-                    String ma = rs.getString("maPhieu");
-                    String bs = rs.getString("bienSoXe");
-                    String ktv = rs.getString("tenKtv") != null ? rs.getString("tenKtv") : "KTV";
-                    themDong(data, "danhSachCanhBao", dong("loaiCanhBao", "CHO_LINH_KIEN", "maPhieu", ma,
-                            "bienSo", bs, "thongTin", ktv + " đang chờ linh kiện nhập kho", "mucDo", "WARN"));
-                }
-            }
-
-            String sqlPhieu =
-                    "SELECT TOP 20 p.maPhieu, x.bienSoXe, kh.hoTen AS tenChuXe, kh.soDienThoai, " +
-                    "       nv.hoTen AS tenKtv, p.ngayGioTiepNhan, p.trangThai " +
-                    "FROM PhieuTiepNhanSuaChua p " +
-                    "LEFT JOIN Xe x ON p.bienSoXe = x.bienSoXe " +
-                    "LEFT JOIN KhachHang kh ON x.maKH = kh.maKH " +
-                    "LEFT JOIN NhanVien nv ON p.maNVKyThuat = nv.maNV " +
-                    "ORDER BY p.ngayGioTiepNhan DESC";
-            try (PreparedStatement ps = con.prepareStatement(sqlPhieu);
-                 ResultSet rs = ps.executeQuery()) {
-                while (rs.next()) {
-                    String ma = rs.getString("maPhieu");
-                    String bienSo = rs.getString("bienSoXe");
-                    if (bienSo == null) bienSo = "Chưa rõ";
-                    String chuXe = rs.getString("tenChuXe");
-                    if (chuXe == null) chuXe = "Vãng lai";
-                    String sdt = rs.getString("soDienThoai");
-                    if (sdt == null) sdt = "";
-                    String ktv = rs.getString("tenKtv");
-                    if (ktv == null) ktv = "Chưa phân công";
-                    Timestamp tg = rs.getTimestamp("ngayGioTiepNhan");
-                    String gio = tg != null ? TIME_FMT.format(tg) : "--:--";
-                    String ttStr = rs.getString("trangThai");
-                    themDong(data, "danhSachPhieu", dong("maPhieu", ma, "bienSo", bienSo,
-                            "khachHang", chuXe, "soDienThoai", sdt, "ktvChinh", ktv, "thoiDiem", gio,
-                            "trangThai", ttStr != null ? ttStr : "CHO_SUA"));
+                    themDong(data, "danhSachCanhBao", dong("maPhieu", ma, "bienSo", bs != null ? bs : "Chưa rõ",
+                            "khachHang", tenKhachHang != null ? tenKhachHang : "Khách vãng lai",
+                            "thoiDiem", ts != null ? TIME_FMT.format(ts) : ""));
                 }
             }
         } catch (Exception e) {
@@ -487,7 +448,6 @@ public class Dashboard_DAO {
         data.put("taiCongViecKTV", new LinkedHashMap<String, Integer>());
         data.put("danhSachChoGiao", new ArrayList<Map<String, Object>>());
         data.put("danhSachCanhBao", new ArrayList<Map<String, Object>>());
-        data.put("danhSachPhieu", new ArrayList<Map<String, Object>>());
         return data;
     }
 

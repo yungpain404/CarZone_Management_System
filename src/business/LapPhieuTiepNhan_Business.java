@@ -71,8 +71,16 @@ public class LapPhieuTiepNhan_Business {
         return chiTietLinhKienDao.layTheoPhieu(maPhieu);
     }
 
-    public List<KhachHang> layDanhSachKhachHang() {
-        return khachHangDao.layTatCa();
+    public List<KhachHang> timKiemKhachHang(String tuKhoa) {
+        kiemTraQuyen();
+        if (tuKhoa == null || tuKhoa.isBlank()) return List.of();
+        return khachHangDao.timKiem(tuKhoa.trim());
+    }
+
+    public KhachHang timKhachHangTheoMa(String maKH) {
+        kiemTraQuyen();
+        if (maKH == null || maKH.isBlank()) return null;
+        return khachHangDao.timTheoMa(maKH.trim());
     }
 
     public List<Xe> layDanhSachXeTheoKhachHang(String maKH) {
@@ -276,6 +284,10 @@ public class LapPhieuTiepNhan_Business {
         }
         if (phieuCu.getTrangThai() != TrangThaiPhieu.CHO_SUA) {
             throw new IllegalStateException("Chỉ được phép sửa phiếu khi ở trạng thái Chờ sửa chữa (CHO_SUA).");
+        }
+        String bienSoXeCu = phieuCu.getXe() != null ? phieuCu.getXe().getBienSoXe() : null;
+        if (bienSoXeCu == null || !bienSoXeCu.equalsIgnoreCase(bienSoXe.trim())) {
+            throw new IllegalArgumentException("Không thể đổi xe khi chỉnh sửa phiếu tiếp nhận.");
         }
 
         Xe xe = xeDao.timTheoBienSo(bienSoXe.trim());

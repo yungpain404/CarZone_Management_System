@@ -100,6 +100,16 @@ public class HoaDon_DAO {
         return truyVanDanhSach(sql, List.of());
     }
 
+    public List<HoaDon> timHoaDonGoiYDoiTra(String tuKhoa) {
+        String sql = SELECT_BASE.replaceFirst("^SELECT ", "SELECT TOP (10) ")
+                + "WHERE h.trangThaiThanhToan = 'DA_THANH_TOAN' "
+                + "AND DATEDIFF(day, h.ngayLap, SYSDATETIME()) BETWEEN 0 AND 7 "
+                + "AND (p.maPhieu LIKE ? OR kh.soDienThoai LIKE ? OR x.bienSoXe LIKE ?) "
+                + "ORDER BY h.ngayLap DESC";
+        String pattern = "%" + tuKhoa.trim().replace("[", "[[]").replace("%", "[%]").replace("_", "[_]") + "%";
+        return truyVanDanhSach(sql, List.of(pattern, pattern, pattern));
+    }
+
     public String lapHoaDon(String maPhieu, String maNV, String maKM, HoaDon tamTinh) {
         String sql = "{call sp_LapHoaDon(?, ?, ?, ?, ?, ?, ?, ?, ?)}";
         HoaDon tien = tamTinh != null ? tamTinh : new HoaDon();

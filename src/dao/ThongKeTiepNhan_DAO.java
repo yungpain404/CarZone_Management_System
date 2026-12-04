@@ -3,22 +3,18 @@ package dao;
 import connectDB.DbUtil;
 
 import java.sql.*;
-import java.text.DecimalFormat;
 import java.text.SimpleDateFormat;
 import java.util.*;
 import java.util.Date;
-import java.util.concurrent.TimeUnit;
 
 public class ThongKeTiepNhan_DAO {
 
-    private static final SimpleDateFormat DATE_FMT = new SimpleDateFormat("dd/MM/yyyy HH:mm");
     private static final SimpleDateFormat DAY_KEY_FMT = new SimpleDateFormat("dd/MM");
     public Map<String, Object> layThongKe(String maNVTiepNhan, Date tuNgay, Date denNgay, String trangThai) {
         Map<String, Object> data = new LinkedHashMap<>();
         data.put("tongPhieu", 0); data.put("soXe", 0); data.put("soKhachHang", 0); data.put("choXuLy", 0);
         data.put("xuHuongNgay", new LinkedHashMap<String, Integer>());
         data.put("phanBoTrangThai", new LinkedHashMap<String, Integer>());
-        data.put("danhSachPhieu", new ArrayList<Map<String, Object>>());
 
         mapVal(data, "phanBoTrangThai").put("Chờ sửa chữa", 0);
         mapVal(data, "phanBoTrangThai").put("Đang sửa chữa", 0);
@@ -30,12 +26,9 @@ public class ThongKeTiepNhan_DAO {
         }
 
         StringBuilder sql = new StringBuilder(
-                "SELECT p.maPhieu, p.bienSoXe, x.maKH, p.ngayGioTiepNhan, p.trangThai, " +
-                "       kh.hoTen AS tenKhach, nvkt.hoTen AS tenKtv " +
+                "SELECT p.bienSoXe, x.maKH, p.ngayGioTiepNhan, p.trangThai " +
                 "FROM PhieuTiepNhanSuaChua p " +
                 "JOIN Xe x ON p.bienSoXe = x.bienSoXe " +
-                "JOIN KhachHang kh ON x.maKH = kh.maKH " +
-                "LEFT JOIN NhanVien nvkt ON p.maNVKyThuat = nvkt.maNV " +
                 "WHERE 1=1 "
         );
         List<Object> params = new ArrayList<>();
@@ -69,6 +62,7 @@ public class ThongKeTiepNhan_DAO {
         if (trangThai != null && !trangThai.isBlank() && !trangThai.contains("Tất cả")) {
             String dbStatus = switch (trangThai) {
                 case "Chờ sửa chữa" -> "CHO_SUA";
+                case "Chờ xác nhận báo giá" -> "CHO_XAC_NHAN";
                 case "Đang sửa chữa" -> "DANG_SUA";
                 case "Chờ linh kiện" -> "CHO_LINH_KIEN";
                 case "Hoàn tất" -> "HOAN_TAT";
@@ -88,14 +82,10 @@ public class ThongKeTiepNhan_DAO {
             }
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
-                    String ma = rs.getString("maPhieu");
                     String bienSo = rs.getString("bienSoXe");
                     String maKH = rs.getString("maKH");
                     Timestamp ts = rs.getTimestamp("ngayGioTiepNhan");
                     String tt = rs.getString("trangThai");
-                    String kh = rs.getString("tenKhach");
-                    String ktv = rs.getString("tenKtv");
-                    if (ktv == null) ktv = "Chưa phân công";
 
                     inc(data, "tongPhieu");
                     if (bienSo != null) setXe.add(bienSo);
@@ -103,6 +93,7 @@ public class ThongKeTiepNhan_DAO {
 
                     String ttLabel = switch (tt) {
                         case "CHO_SUA" -> "Chờ sửa chữa";
+                        case "CHO_XAC_NHAN" -> "Chờ xác nhận báo giá";
                         case "DANG_SUA" -> "Đang sửa chữa";
                         case "CHO_LINH_KIEN" -> "Chờ linh kiện";
                         case "HOAN_TAT" -> "Hoàn tất";
@@ -117,8 +108,6 @@ public class ThongKeTiepNhan_DAO {
                     String dayKey = ts != null ? DAY_KEY_FMT.format(ts) : "N/A";
                     mapVal(data, "xuHuongNgay").put(dayKey, mapVal(data, "xuHuongNgay").getOrDefault(dayKey, 0) + 1);
 
-                    String ngayStr = ts != null ? DATE_FMT.format(ts) : "--/--/----";
-                    listVal(data, "danhSachPhieu").add(row("maPhieu", ma, "ngayTiepNhan", ngayStr, "khachHang", kh, "bienSo", bienSo, "trangThai", ttLabel, "ktv", ktv));
                 }
             }
             data.put("soXe", setXe.size());
@@ -302,107 +291,11 @@ public class ThongKeTiepNhan_DAO {
 
         return data;
     }
-    public Map<String, Object> layTinhHinhXuLy(String maNVTiepNhan) {
-        Map<String, Object> data = new LinkedHashMap<>();
-        for (String key : List.of("choSua", "dangSua", "choLinhKien", "hoanTat", "tongCong")) data.put(key, 0);
-        data.put("danhSachTonDong", new ArrayList<Map<String, Object>>());
-
-        if (!DbUtil.isDatabaseOnline()) {
-            return data;
-        }
-
-        String sqlDem = "SELECT p.trangThai, COUNT(*) AS sl " +
-                "FROM PhieuTiepNhanSuaChua p " +
-                "WHERE 1=1 " +
-                (maNVTiepNhan != null && !maNVTiepNhan.isBlank() ? "AND p.maNVTiepNhan = ? " : "") +
-                "GROUP BY p.trangThai";
-
-        try (Connection con = DbUtil.getConnection()) {
-            try (PreparedStatement ps = con.prepareStatement(sqlDem)) {
-                if (maNVTiepNhan != null && !maNVTiepNhan.isBlank()) {
-                    ps.setString(1, maNVTiepNhan);
-                }
-                try (ResultSet rs = ps.executeQuery()) {
-                    while (rs.next()) {
-                        String tt = rs.getString("trangThai");
-                        int sl = rs.getInt("sl");
-                        switch (tt) {
-                            case "CHO_SUA" -> data.put("choSua", sl);
-                            case "DANG_SUA" -> data.put("dangSua", sl);
-                            case "CHO_LINH_KIEN" -> data.put("choLinhKien", sl);
-                            case "HOAN_TAT" -> data.put("hoanTat", sl);
-                        }
-                    }
-                }
-            }
-            data.put("tongCong", intVal(data, "choSua") + intVal(data, "dangSua") + intVal(data, "choLinhKien") + intVal(data, "hoanTat"));
-
-            String sqlTonDong = "SELECT TOP 20 p.maPhieu, p.bienSoXe, p.ngayGioTiepNhan, p.trangThai, " +
-                    "       kh.hoTen AS tenKhach, nvkt.hoTen AS tenKtv " +
-                    "FROM PhieuTiepNhanSuaChua p " +
-                    "JOIN Xe x ON p.bienSoXe = x.bienSoXe " +
-                    "JOIN KhachHang kh ON x.maKH = kh.maKH " +
-                    "LEFT JOIN NhanVien nvkt ON p.maNVKyThuat = nvkt.maNV " +
-                    "WHERE p.trangThai IN ('CHO_SUA', 'DANG_SUA', 'CHO_LINH_KIEN') " +
-                    (maNVTiepNhan != null && !maNVTiepNhan.isBlank() ? "AND p.maNVTiepNhan = ? " : "") +
-                    "ORDER BY p.ngayGioTiepNhan ASC";
-
-            try (PreparedStatement psTon = con.prepareStatement(sqlTonDong)) {
-                if (maNVTiepNhan != null && !maNVTiepNhan.isBlank()) {
-                    psTon.setString(1, maNVTiepNhan);
-                }
-                try (ResultSet rs = psTon.executeQuery()) {
-                    long now = System.currentTimeMillis();
-                    while (rs.next()) {
-                        String ma = rs.getString("maPhieu");
-                        String bs = rs.getString("bienSoXe");
-                        Timestamp ts = rs.getTimestamp("ngayGioTiepNhan");
-                        String tt = rs.getString("trangThai");
-                        String kh = rs.getString("tenKhach");
-                        String ktv = rs.getString("tenKtv");
-                        if (ktv == null) ktv = "Chưa phân công";
-
-                        String ttLabel = switch (tt) {
-                            case "CHO_SUA" -> "Chờ sửa chữa";
-                            case "DANG_SUA" -> "Đang sửa chữa";
-                            case "CHO_LINH_KIEN" -> "Chờ linh kiện";
-                            default -> tt;
-                        };
-
-                        String thoiGianTon = "Mới tiếp nhận";
-                        if (ts != null) {
-                            long diff = now - ts.getTime();
-                            if (diff < 0) diff = 0;
-                            long days = TimeUnit.MILLISECONDS.toDays(diff);
-                            long hours = TimeUnit.MILLISECONDS.toHours(diff) % 24;
-                            if (days > 0) {
-                                thoiGianTon = days + " ngày " + hours + " giờ";
-                            } else if (hours > 0) {
-                                thoiGianTon = hours + " giờ";
-                            } else {
-                                thoiGianTon = "< 1 giờ";
-                            }
-                        }
-
-                        String ngayStr = ts != null ? DATE_FMT.format(ts) : "--/--/----";
-                        listVal(data, "danhSachTonDong").add(row("maPhieu", ma, "ngayTiepNhan", ngayStr, "bienSo", bs, "khachHang", kh, "trangThai", ttLabel, "ktv", ktv, "thoiGianTonDong", thoiGianTon));
-                    }
-                }
-            }
-
-        } catch (SQLException e) {
-            System.err.println("Lỗi thống kê tình hình xử lý: " + e.getMessage());
-        }
-
-        return data;
-    }
-
     public Map<String, Object> layThongKeDoiTra(String maNVTiepNhan) {
         Map<String, Object> data = new LinkedHashMap<>();
         for (String key : List.of("soPhieuHomNay", "soPhieuThangNay", "soHoanTien", "soDoiMoi", "soSuaLai")) data.put(key, 0);
         data.put("tienHoanHomNay", 0.0); data.put("tienHoanThangNay", 0.0);
         data.put("xuHuong7Ngay", new LinkedHashMap<String, Integer>());
-        data.put("danhSachGanDay", new ArrayList<Map<String, Object>>());
 
         if (!DbUtil.isDatabaseOnline()) return data;
 
@@ -488,52 +381,16 @@ public class ThongKeTiepNhan_DAO {
             System.err.println("Lỗi xu hướng 7 ngày đổi trả: " + e.getMessage());
         }
 
-        String sqlDs = "SELECT TOP 10 p.maPhieuDT, p.ngayLap, p.maHoaDon," +
-            "   kh.hoTen AS tenKhach, x.bienSoXe," +
-            "   ISNULL(v.soTienHoanTra, 0) AS soTienHoanTra," +
-            "   (SELECT STRING_AGG(c.huongXuLy, ' / ') FROM ChiTietDoiTra c WHERE c.maPhieuDT = p.maPhieuDT) AS huongXuLy" +
-            " FROM PhieuDoiTra p" +
-            " JOIN vw_PhieuDoiTra_HoanTien v ON v.maPhieuDT = p.maPhieuDT" +
-            " JOIN HoaDon h ON h.maHoaDon = p.maHoaDon" +
-            " JOIN PhieuTiepNhanSuaChua pt ON pt.maPhieu = h.maPhieu" +
-            " JOIN Xe x ON x.bienSoXe = pt.bienSoXe" +
-            " JOIN KhachHang kh ON kh.maKH = x.maKH" +
-            (maNVTiepNhan != null && !maNVTiepNhan.isBlank() ? " WHERE p.maNV = ?" : "") +
-            " ORDER BY p.ngayLap DESC";
-        try (Connection con = DbUtil.getConnection();
-             PreparedStatement ps = con.prepareStatement(sqlDs)) {
-            if (maNVTiepNhan != null && !maNVTiepNhan.isBlank()) ps.setString(1, maNVTiepNhan);
-            DecimalFormat mf = new DecimalFormat("#,### đ");
-            try (ResultSet rs = ps.executeQuery()) {
-                while (rs.next()) {
-                    Timestamp ts = rs.getTimestamp("ngayLap");
-                    String ngayStr = ts != null ? DATE_FMT.format(ts) : "--";
-                    String tienStr = mf.format(rs.getDouble("soTienHoanTra"));
-                    String hx = rs.getString("huongXuLy");
-                    if (hx != null) {
-                        hx = hx.replace("HOAN_TIEN", "Hoàn tiền")
-                               .replace("DOI_MOI", "Đổi mới")
-                               .replace("SUA_LAI_MIEN_PHI", "Sửa lại");
-                    }
-                    listVal(data, "danhSachGanDay").add(row("maPhieuDT", rs.getString("maPhieuDT"), "ngayLap", ngayStr, "maHoaDon", rs.getString("maHoaDon"), "khachHang", rs.getString("tenKhach"), "bienSo", rs.getString("bienSoXe"), "tienHoan", tienStr, "huongXuLy", hx != null ? hx : "--"));
-                }
-            }
-        } catch (SQLException e) {
-            System.err.println("Lỗi danh sách đổi trả gần đây: " + e.getMessage());
-        }
-
         return data;
     }
     @SuppressWarnings("unchecked")
     private static Map<String, Integer> mapVal(Map<String, Object> data, String key) { return (Map<String, Integer>) data.get(key); }
     @SuppressWarnings("unchecked")
-    private static List<Map<String, Object>> listVal(Map<String, Object> data, String key) { return (List<Map<String, Object>>) data.get(key); }
     private static int intVal(Map<String, Object> data, String key) { return ((Number) data.getOrDefault(key, 0)).intValue(); }
     private static long longVal(Map<String, Object> data, String key) { return ((Number) data.getOrDefault(key, 0L)).longValue(); }
     private static double doubleVal(Map<String, Object> data, String key) { return ((Number) data.getOrDefault(key, 0.0)).doubleValue(); }
     private static boolean boolVal(Map<String, Object> data, String key) { return Boolean.TRUE.equals(data.get(key)); }
     private static void inc(Map<String, Object> data, String key) { data.put(key, intVal(data, key) + 1); }
     private static void inc(int[] values, int index) { values[index]++; }
-    private static Map<String, Object> row(Object... values) { Map<String, Object> result = new LinkedHashMap<>(); for (int i = 0; i < values.length; i += 2) result.put((String) values[i], values[i + 1]); return result; }
 }
 

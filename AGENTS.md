@@ -45,7 +45,9 @@ Làm việc trên nhánh `develop`; chủ repo tự merge sau, agent KHÔNG merg
 - **Luật nghiệp vụ kết hợp hai tầng (đã chốt):** DB có trigger/stored procedure/CHECK (V1) và Java cũng validate. DB sinh mã và trừ/cộng tồn kho, Java không làm hai việc này; Java validate sớm, kiểm quyền, dịch lỗi DB (50xxx) sang tiếng Việt. Đổi luật thì sửa `docs/business-rules.md` trước rồi cập nhật cả hai tầng.
 
 ## Luật nghiệp vụ (chi tiết: `docs/business-rules.md`)
-- Phiếu sửa chữa: `CHO_SUA → DANG_SUA ⇄ CHO_LINH_KIEN → HOAN_TAT`. Mỗi phiếu đúng 1 kỹ thuật viên chính.
+- Phiếu sửa chữa: KTV lập báo giá chuyển `CHO_SUA → CHO_XAC_NHAN`; khi chờ xác nhận, KTV có thể chỉnh sửa và gửi báo giá lại nhiều lần, trạng thái tiếp tục là `CHO_XAC_NHAN`. Khách đồng ý và KTV xác nhận thì chuyển `CHO_XAC_NHAN → DANG_SUA`; sau đó `DANG_SUA ⇄ CHO_LINH_KIEN → HOAN_TAT`. Xác nhận báo giá chỉ đổi trạng thái, không tự thêm hạng mục đề xuất vào phiếu thực hiện. Mỗi phiếu đúng 1 kỹ thuật viên chính.
+- Báo giá KTV được lưu theo phiên (`BaoGiaSuaChua`, `ChiTietBaoGia`); lần gửi mới đánh dấu phiên chờ trước đó là bị thay thế, lưu snapshot giá/tên/đơn vị và cho phép khôi phục phiên mới nhất. Xác nhận phiên và đổi trạng thái phiếu được thực hiện nguyên tử; báo giá linh kiện không kiểm tồn.
+- Trang cập nhật KTV không cho chọn phiếu thủ công: dùng phiếu được điều hướng tới, nếu mở độc lập tự lấy phiếu đang được giao đầu tiên. Không dùng combobox trạng thái; nút Hoàn tất chỉ chuyển `DANG_SUA → HOAN_TAT`. Khi thêm linh kiện vượt tồn có thể chờ; sau khi nhập kho và thêm thành công, hệ thống tự chuyển `CHO_LINH_KIEN → DANG_SUA` cùng transaction trừ tồn.
 - Chỉ phiếu `HOAN_TAT` mới lập được hóa đơn; tổng tiền do hệ thống tính, không nhập tay.
 - Linh kiện dùng không vượt tồn; tồn tự trừ.
 - Hóa đơn `DA_THANH_TOAN` không sửa/xóa/quay lại. Chuyển khoản bắt buộc có `maGiaoDich`.
@@ -151,7 +153,7 @@ Mỗi skill là một tệp Markdown thường (có phần đầu `name`/`descri
   - Nút "Xem chi tiết" trong bảng dữ liệu (ví dụ Dashboard KTV) không được điều hướng trùng lặp với link "Mở danh sách ↗". Nút này mở modal dialog hiển thị đầy đủ thông tin chi tiết của phiếu, kèm nút hành động phù hợp: phiếu chưa xong có nút *"Cập nhật phiếu này ↗"*, phiếu đã xong có nút *"Xem lịch sử sửa chữa ↗"*.
   - Khi điều hướng sang form cập nhật phiếu (`CapNhatPhieuSuaChuaUI`), BẮT BUỘC hỗ trợ biến hàng đợi `maPhieuChoSua` để tự động chọn đúng phiếu kể cả khi danh sách phiếu đang nạp bất đồng bộ qua `SwingWorker`.
 - **Ràng buộc nghiệp vụ phiếu hoàn tất**:
-  - Phiếu `HOAN_TAT` là bất biến; combobox chọn phiếu của `CapNhatPhieuSuaChuaUI` BẮT BUỘC lọc bỏ phiếu `HOAN_TAT`, chỉ hiển thị `CHO_SUA`, `DANG_SUA`, `CHO_LINH_KIEN`.
+  - Phiếu `HOAN_TAT` là bất biến; combobox chọn phiếu của `CapNhatPhieuSuaChuaUI` BẮT BUỘC lọc bỏ phiếu `HOAN_TAT`, chỉ hiển thị `CHO_SUA`, `CHO_XAC_NHAN`, `DANG_SUA`, `CHO_LINH_KIEN`. Phiếu `CHO_XAC_NHAN` được phép sửa/gửi báo giá lại nhiều lần và chỉ chuyển sang `DANG_SUA` qua nút Xác nhận báo giá.
   - KPI "Phiếu cần hoàn thành" = `Tổng phiếu được giao - Phiếu đã hoàn tất`.
   - Biểu đồ thống kê hiệu suất theo ngày phải gom nhóm và đếm từ ngày tiếp nhận thực tế của các phiếu trong database, không dùng số liệu giả lập.
 - **Phân quyền Tra cứu 3 vai trò (RBAC) & Màn hình dùng chung**:
@@ -164,7 +166,8 @@ Mỗi skill là một tệp Markdown thường (có phần đầu `name`/`descri
   - Dashboard KTV (Figma `50-589`): 4 thẻ KPI ưu tiên, bảng công việc gần đây, biểu đồ tiến độ & tỷ lệ hoàn tất, khối truy cập nhanh.
   - Thống kê sửa chữa (Figma `172-5247`): 4 thẻ KPI năng suất, 2 thẻ phụ, biểu đồ cột 7 ngày, biểu đồ donut trạng thái, bảng chi tiết phiếu kèm badge và xuất CSV UTF-8 BOM.
   - Phiếu được phân công (Figma `50-701`): Lọc phiếu, toolbar tác vụ, bảng phiếu phân công, khối chi tiết chỉ đọc footer.
-  - Cập nhật phiếu sửa chữa (Figma `50-787`): Chọn phiếu, 6 ô chỉ đọc, khối cập nhật dịch vụ, khối cập nhật linh kiện (kho tự động trừ/cộng tồn qua trigger DB), chuyển trạng thái công việc (`CHO_SUA` -> `DANG_SUA` ⇄ `CHO_LINH_KIEN` -> `HOAN_TAT`).
+  - Trang Phiếu được phân công mặc định bảng rỗng; chỉ truy vấn khi KTV nhập từ khóa, chọn trạng thái cụ thể hoặc chọn ngày rồi bấm Tìm kiếm. Không coi trạng thái mặc định “Tất cả” là tiêu chí; Làm mới xóa kết quả.
+  - Cập nhật phiếu sửa chữa (Figma `50-787`): Chọn phiếu, 6 ô chỉ đọc, tab cập nhật dịch vụ/linh kiện (kho tự động trừ/cộng tồn qua trigger DB), tab báo giá không ràng buộc tồn kho; KTV có thể điều chỉnh/gửi báo giá lại khi `CHO_XAC_NHAN`, xác nhận chuyển sang `DANG_SUA`, rồi tiếp tục (`DANG_SUA` ⇄ `CHO_LINH_KIEN` → `HOAN_TAT`).
   - Chủ cửa hàng theo dõi cảnh báo tồn kho trên trang **Cảnh báo tồn kho**; tồn 1–4 là sắp hết, tồn 0 là hết hàng. Chủ cửa hàng có thể gửi yêu cầu nhập tới email nhà cung cấp, chọn email gần đây và xác nhận số thực nhận sau khi gửi thành công; Kỹ thuật viên không gửi yêu cầu. Trang cảnh báo chỉ tải sau khi bấm Tìm kiếm.
 - **Luồng Use Case hoàn chỉnh**:
   - Tự động focus ô nhập đầu tiên khi mở màn hình.

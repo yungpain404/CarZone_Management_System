@@ -18,7 +18,6 @@ import javax.swing.*;
 import javax.swing.border.EmptyBorder;
 import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
-import javax.swing.table.TableRowSorter;
 import javax.swing.table.JTableHeader;
 import java.awt.*;
 import java.awt.event.WindowAdapter;
@@ -113,6 +112,7 @@ public class MainFrame extends JFrame {
     private final Set<String> visitedNavIds = new HashSet<>(Set.of("NAV_DASHBOARD"));
     private String activeNavId = "NAV_DASHBOARD";
     private CapNhatPhieuSuaChuaUI capNhatPhieuUI;
+    private ThongKeSuaChuaUI thongKeSuaChuaUI;
     private CanhBaoTonKhoUI canhBaoTonKhoCCHUI;
     private QuanLyDichVuUI quanLyDichVuCCHUI;
     private QuanLyLinhKienUI quanLyLinhKienCCHUI;
@@ -630,8 +630,8 @@ public class MainFrame extends JFrame {
             } else if ("NAV_THONG_KE".equals(item.getId()) && nhanVien.getVaiTro() == VaiTro.CHU_CUA_HANG) {
                 addNavigationPage(item.getId(), new ThongKeDoanhThuUI(nhanVien));
             } else if ("NAV_THONG_KE".equals(item.getId()) && nhanVien.getVaiTro() != VaiTro.CHU_CUA_HANG) {
-                ThongKeSuaChuaUI thongKeUI = new ThongKeSuaChuaUI();
-                addNavigationPage(item.getId(), thongKeUI);
+                thongKeSuaChuaUI = new ThongKeSuaChuaUI();
+                addNavigationPage(item.getId(), thongKeSuaChuaUI);
             } else if ("NAV_QUAN_LY_DICH_VU".equals(item.getId()) && nhanVien.getVaiTro() == VaiTro.CHU_CUA_HANG) {
                 quanLyDichVuCCHUI = new QuanLyDichVuUI();
                 addNavigationPage(item.getId(), quanLyDichVuCCHUI);
@@ -649,7 +649,9 @@ public class MainFrame extends JFrame {
                     }
                 }));
             } else if ("NAV_CAP_NHAT_SUA_CHUA".equals(item.getId())) {
-                capNhatPhieuUI = new CapNhatPhieuSuaChuaUI(v -> moPageTheoNavigation("NAV_PHIEU_PHAN_CONG"));
+                capNhatPhieuUI = new CapNhatPhieuSuaChuaUI(
+                        v -> moPageTheoNavigation("NAV_PHIEU_PHAN_CONG"),
+                        this::capNhatDashboardVaThongKeKTV);
                 addNavigationPage(item.getId(), capNhatPhieuUI);
             } else if ("NAV_KHUYEN_MAI".equals(item.getId()) && nhanVien.getVaiTro() == VaiTro.CHU_CUA_HANG) {
                 addNavigationPage(item.getId(), new QuanLyKhuyenMaiUI());
@@ -700,6 +702,21 @@ public class MainFrame extends JFrame {
         scroll.setOpaque(false);
         scroll.getViewport().setOpaque(false);
         return scroll;
+    }
+
+    private void capNhatDashboardVaThongKeKTV() {
+        JComponent dashboardCu = pageComponents.get("NAV_DASHBOARD");
+        if (dashboardCu != null) {
+            pnlContentPanel.remove(dashboardCu);
+            JComponent dashboardMoi = buildRoleDashboardPage();
+            pageComponents.put("NAV_DASHBOARD", dashboardMoi);
+            pnlContentPanel.add(dashboardMoi, "NAV_DASHBOARD");
+            pnlContentPanel.revalidate();
+            pnlContentPanel.repaint();
+        }
+        if (thongKeSuaChuaUI != null) {
+            thongKeSuaChuaUI.taiLaiDuLieu();
+        }
     }
 
     private JComponent buildChuCuaHangDashboardView() {
@@ -1240,14 +1257,12 @@ public class MainFrame extends JFrame {
     }
 
     public class TiepNhanVienDashboardPanel extends ScrollableContentPanel {
-        private final JLabel lblSubTitle;
         private final JButton btnLamMoi;
         private final JButton btnAddPhieu;
         private final JButton btnAddHoaDon;
         private final JButton btnDoiTra;
 
         private final JLabel[] kpiSo = new JLabel[4];
-        private final JLabel[] kpiSub = new JLabel[4];
         private final JLabel[] kpiLink = new JLabel[4];
         private final JPanel[] kpiCards = new JPanel[4];
         private JLabel lblKpi2Icon;
@@ -1269,10 +1284,6 @@ public class MainFrame extends JFrame {
         private final JLabel lblBadgeCanhBao;
         private final JPanel pnlCanhBaoList;
 
-        private final DefaultTableModel modelLiveXe;
-        private final JTable tableLiveXe;
-        private final TableRowSorter<DefaultTableModel> sorterLiveXe;
-
         private Runnable onRefresh;
         private boolean dangTaiDuLieu;
 
@@ -1283,21 +1294,10 @@ public class MainFrame extends JFrame {
             pnlTitle.setOpaque(false);
             pnlTitle.setMaximumSize(new Dimension(Integer.MAX_VALUE, 44));
 
-            JPanel titleBlock = new JPanel();
-            titleBlock.setLayout(new BoxLayout(titleBlock, BoxLayout.Y_AXIS));
-            titleBlock.setOpaque(false);
-
             JLabel lblTitle = new JLabel("Bảng điều hành Tiếp nhận viên");
             lblTitle.setFont(f(Font.BOLD, 22));
             lblTitle.setForeground(C_TEXT_HEAD);
-            titleBlock.add(lblTitle);
-
-            String ngayHienTai = LocalDate.now().format(DateTimeFormatter.ofPattern("dd/MM/yyyy"));
-            lblSubTitle = new JLabel("Ca trực hôm nay: " + ngayHienTai + " · Giám sát xe xưởng, điều phối KTV và hàng đợi xử lý");
-            lblSubTitle.setFont(f(Font.PLAIN, 12));
-            lblSubTitle.setForeground(C_TEXT_SUBTLE);
-            titleBlock.add(lblSubTitle);
-            pnlTitle.add(titleBlock, BorderLayout.WEST);
+            pnlTitle.add(lblTitle, BorderLayout.WEST);
 
             JPanel pnlQuickActions = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
             pnlQuickActions.setOpaque(false);
@@ -1376,20 +1376,20 @@ public class MainFrame extends JFrame {
             pnlStats.setPreferredSize(new Dimension(800, 130));
             pnlStats.setMaximumSize(new Dimension(Integer.MAX_VALUE, 135));
 
-            pnlStats.add(taoTheKpiTnv(0, "Tiếp nhận hôm nay", "Lượt xe vào xưởng hôm nay", "Lập phiếu tiếp nhận mới ↗",
-                    new CarVectorIcon(C_WHITE, 22), C_PRIMARY, C_PRIMARY, C_WHITE, C_WHITE, new Color(0xDBEAFE), C_WHITE,
+            pnlStats.add(taoTheKpiTnv(0, "Tiếp nhận hôm nay", "Lập phiếu tiếp nhận mới ↗",
+                    new CarVectorIcon(C_WHITE, 22), C_PRIMARY, C_PRIMARY, C_WHITE, C_WHITE, C_WHITE,
                     () -> moLapPhieuTiepNhanVoiLoc(null, null)));
 
-            pnlStats.add(taoTheKpiTnv(1, "Cần phân công KTV", "Đã phân công đầy đủ", "Xem danh sách xe ↗",
-                    new CheckVectorIcon(new Color(0x059669), 22), C_WHITE, C_BORDER, C_TEXT_HEAD, C_TEXT_HEAD, C_TEXT_SUBTLE, C_PRIMARY,
+            pnlStats.add(taoTheKpiTnv(1, "Cần phân công KTV", "Xem danh sách xe ↗",
+                    new CheckVectorIcon(new Color(0x059669), 22), C_WHITE, C_BORDER, C_TEXT_HEAD, C_TEXT_HEAD, C_PRIMARY,
                     () -> moLapPhieuTiepNhanVoiLoc(TrangThaiPhieu.CHO_SUA, null)));
 
-            pnlStats.add(taoTheKpiTnv(2, "Xe đang sửa chữa", "Đang tiến hành tại xưởng", "Xem tiến độ sửa chữa ↗",
-                    new WrenchVectorIcon(C_PRIMARY, 22), C_WHITE, C_BORDER, C_TEXT_HEAD, C_TEXT_HEAD, C_TEXT_SUBTLE, C_PRIMARY,
+            pnlStats.add(taoTheKpiTnv(2, "Xe đang sửa chữa", "Xem tiến độ sửa chữa ↗",
+                    new WrenchVectorIcon(C_PRIMARY, 22), C_WHITE, C_BORDER, C_TEXT_HEAD, C_TEXT_HEAD, C_PRIMARY,
                     () -> moLapPhieuTiepNhanVoiLoc(TrangThaiPhieu.DANG_SUA, null)));
 
-            pnlStats.add(taoTheKpiTnv(3, "Chờ thanh toán & giao xe", "Không có xe tồn thu", "Lập hóa đơn thanh toán ↗",
-                    new MoneyVectorIcon(C_TEXT_SUBTLE, 22), C_WHITE, C_BORDER, C_TEXT_HEAD, C_TEXT_HEAD, C_TEXT_SUBTLE, C_PRIMARY,
+            pnlStats.add(taoTheKpiTnv(3, "Chờ thanh toán & giao xe", "Lập hóa đơn thanh toán ↗",
+                    new MoneyVectorIcon(C_TEXT_SUBTLE, 22), C_WHITE, C_BORDER, C_TEXT_HEAD, C_TEXT_HEAD, C_PRIMARY,
                     MainFrame.this::moHoaDonChoThanhToan));
 
             add(pnlStats);
@@ -1444,8 +1444,6 @@ public class MainFrame extends JFrame {
             pnlWorkloadHead.setOpaque(false);
             JLabel lblWorkloadTitle = taoNhan("Tải công việc Kỹ thuật viên", Font.BOLD, 14, C_TEXT_HEAD);
             pnlWorkloadHead.add(lblWorkloadTitle, BorderLayout.WEST);
-            JLabel lblWorkloadSub = taoNhan("Chọn KTV ít việc để phân công", Font.PLAIN, 11, C_TEXT_SUBTLE);
-            pnlWorkloadHead.add(lblWorkloadSub, BorderLayout.EAST);
             cardWorkload.add(pnlWorkloadHead, BorderLayout.NORTH);
 
             pnlKtvList = new JPanel();
@@ -1550,10 +1548,10 @@ public class MainFrame extends JFrame {
             pnlCanhBaoHead.setOpaque(false);
             JPanel pnlCanhBaoTitle = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
             pnlCanhBaoTitle.setOpaque(false);
-            JLabel lblCanhBaoTitle = taoNhan("Cảnh báo & Việc cần can thiệp", Font.BOLD, 14, C_TEXT_HEAD);
+            JLabel lblCanhBaoTitle = taoNhan("Phiếu chưa phân KTV", Font.BOLD, 14, C_TEXT_HEAD);
             pnlCanhBaoTitle.add(lblCanhBaoTitle);
 
-            lblBadgeCanhBao = taoNhan("0 mục", Font.BOLD, 11, new Color(0x059669));
+            lblBadgeCanhBao = taoNhan("0 phiếu", Font.BOLD, 11, new Color(0x059669));
             lblBadgeCanhBao.setBackground(new Color(0xECFDF5));
             lblBadgeCanhBao.setOpaque(true);
             lblBadgeCanhBao.setBorder(new EmptyBorder(2, 6, 2, 6));
@@ -1575,81 +1573,6 @@ public class MainFrame extends JFrame {
             add(pnlActionRow);
             add(Box.createVerticalStrut(18));
 
-            RoundedPanel cardLiveTable = new RoundedPanel(C_WHITE, 14, C_BORDER, new Insets(14, 16, 14, 16));
-            cardLiveTable.setLayout(new BorderLayout(0, 10));
-            cardLiveTable.setMaximumSize(new Dimension(Integer.MAX_VALUE, 460));
-
-            JPanel tblHead = new JPanel(new BorderLayout());
-            tblHead.setOpaque(false);
-            JLabel lblTblTitle = taoNhan("Danh sách xe đang tiếp nhận & xử lý tại xưởng", Font.BOLD, 15, C_TEXT_HEAD);
-            tblHead.add(lblTblTitle, BorderLayout.WEST);
-
-            String[] colsLiveXe = { "MÃ PHIẾU", "BIỂN SỐ XE", "KHÁCH HÀNG", "SỐ ĐIỆN THOẠI", "KTV CHÍNH", "THỜI ĐIỂM", "TRẠNG THÁI" };
-            modelLiveXe = new DefaultTableModel(colsLiveXe, 0) {
-                @Override public boolean isCellEditable(int row, int col) { return false; }
-            };
-            tableLiveXe = new JTable(modelLiveXe);
-            styleTable(tableLiveXe);
-            tableLiveXe.setRowHeight(36);
-            tableLiveXe.getColumnModel().getColumn(6).setCellRenderer(new StatusBadgeRenderer());
-
-            tableLiveXe.addMouseListener(new java.awt.event.MouseAdapter() {
-                @Override
-                public void mouseClicked(java.awt.event.MouseEvent e) {
-                    if (e.getClickCount() == 2) {
-                        int row = tableLiveXe.getSelectedRow();
-                        if (row >= 0) {
-                            int mRow = tableLiveXe.convertRowIndexToModel(row);
-                            String mp = (String) modelLiveXe.getValueAt(mRow, 0);
-                            moLapPhieuTiepNhanVoiLoc(null, mp);
-                        } else {
-                            moPageTheoNavigation("NAV_PHIEU_TIEP_NHAN");
-                        }
-                    }
-                }
-            });
-
-            sorterLiveXe = new TableRowSorter<>(modelLiveXe);
-            tableLiveXe.setRowSorter(sorterLiveXe);
-
-            JPanel pnlFilters = new JPanel(new FlowLayout(FlowLayout.RIGHT, 6, 0));
-            pnlFilters.setOpaque(false);
-
-            String[] filterNames = { "Tất cả", "Chờ sửa", "Đang sửa", "Chờ linh kiện", "Hoàn tất" };
-            for (String fn : filterNames) {
-                JButton btnF = new JButton(fn);
-                btnF.setFont(f(Font.PLAIN, 11));
-                btnF.setBackground(C_WHITE);
-                btnF.setForeground(C_TEXT_MAIN);
-                btnF.setFocusPainted(false);
-                btnF.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-                btnF.addActionListener(e -> {
-                    if ("Tất cả".equals(fn)) {
-                        sorterLiveXe.setRowFilter(null);
-                    } else {
-                        String query = switch (fn) {
-                            case "Chờ sửa" -> "CHO_SUA";
-                            case "Đang sửa" -> "DANG_SUA";
-                            case "Chờ linh kiện" -> "CHO_LINH_KIEN";
-                            case "Hoàn tất" -> "HOAN_TAT";
-                            default -> fn;
-                        };
-                        sorterLiveXe.setRowFilter(RowFilter.regexFilter(query, 6));
-                    }
-                });
-                pnlFilters.add(btnF);
-            }
-
-            tblHead.add(pnlFilters, BorderLayout.EAST);
-            cardLiveTable.add(tblHead, BorderLayout.NORTH);
-
-            JScrollPane scrollTable = new JScrollPane(tableLiveXe);
-            scrollTable.setBorder(BorderFactory.createLineBorder(C_BORDER, 1));
-            scrollTable.getViewport().setBackground(C_WHITE);
-            scrollTable.setPreferredSize(new Dimension(0, 240));
-            cardLiveTable.add(scrollTable, BorderLayout.CENTER);
-
-            add(cardLiveTable);
         }
 
         public boolean batDauTaiDuLieu() {
@@ -1671,28 +1594,21 @@ public class MainFrame extends JFrame {
         }
 
         public void capNhatDuLieu(Map<String, Object> data) {
-            String ngayHienTai = LocalDate.now().format(DateTimeFormatter.ofPattern("dd/MM/yyyy"));
-            lblSubTitle.setText("Ca trực hôm nay: " + ngayHienTai + " · Giám sát xe xưởng, điều phối KTV và hàng đợi xử lý");
-
             kpiSo[0].setText(String.format("%02d", number(data, "tiepNhanHomNay")));
 
             boolean coChuaPhanCong = number(data, "chuaPhanCongKTV") > 0;
             kpiSo[1].setText(String.format("%02d", number(data, "chuaPhanCongKTV")));
             if (coChuaPhanCong) {
-                kpiSub[1].setText("Phiếu chờ chỉ định thợ!");
                 kpiLink[1].setText("Phân công KTV ngay ↗");
                 lblKpi2Icon.setIcon(new AlertTriangleIcon(C_DANGER, 22));
                 kpiCards[1].setBackground(new Color(0xFEF2F2));
                 kpiSo[1].setForeground(C_DANGER);
-                kpiSub[1].setForeground(new Color(0xB91C1C));
                 kpiLink[1].setForeground(C_DANGER);
             } else {
-                kpiSub[1].setText("Đã phân công đầy đủ");
                 kpiLink[1].setText("Xem danh sách xe ↗");
                 lblKpi2Icon.setIcon(new CheckVectorIcon(new Color(0x059669), 22));
                 kpiCards[1].setBackground(C_WHITE);
                 kpiSo[1].setForeground(C_TEXT_HEAD);
-                kpiSub[1].setForeground(C_TEXT_SUBTLE);
                 kpiLink[1].setForeground(C_PRIMARY);
             }
 
@@ -1701,20 +1617,16 @@ public class MainFrame extends JFrame {
             boolean coChoThu = number(data, "phieuChoThuTien") > 0;
             kpiSo[3].setText(String.format("%02d", number(data, "phieuChoThuTien")));
             if (coChoThu) {
-                kpiSub[3].setText("Sẵn sàng lập hóa đơn thu tiền");
                 kpiLink[3].setText("Lập hóa đơn thanh toán ↗");
                 lblKpi4Icon.setIcon(new MoneyVectorIcon(new Color(0x059669), 22));
                 kpiCards[3].setBackground(new Color(0xECFDF5));
                 kpiSo[3].setForeground(new Color(0x059669));
-                kpiSub[3].setForeground(new Color(0x047857));
                 kpiLink[3].setForeground(new Color(0x059669));
             } else {
-                kpiSub[3].setText("Không có xe tồn thu");
                 kpiLink[3].setText("Lập hóa đơn thanh toán ↗");
                 lblKpi4Icon.setIcon(new MoneyVectorIcon(C_TEXT_SUBTLE, 22));
                 kpiCards[3].setBackground(C_WHITE);
                 kpiSo[3].setForeground(C_TEXT_HEAD);
-                kpiSub[3].setForeground(C_TEXT_SUBTLE);
                 kpiLink[3].setForeground(C_PRIMARY);
             }
 
@@ -1771,7 +1683,7 @@ public class MainFrame extends JFrame {
 
             List<Map<String, Object>> danhSachCanhBao = mapRows(data, "danhSachCanhBao");
             int countCb = danhSachCanhBao != null ? danhSachCanhBao.size() : 0;
-            lblBadgeCanhBao.setText(countCb + " mục");
+            lblBadgeCanhBao.setText(number(data, "chuaPhanCongKTV") + " phiếu");
             if (countCb > 0) {
                 lblBadgeCanhBao.setForeground(C_DANGER);
                 lblBadgeCanhBao.setBackground(new Color(0xFEF2F2));
@@ -1784,37 +1696,24 @@ public class MainFrame extends JFrame {
             if (danhSachCanhBao == null || danhSachCanhBao.isEmpty()) {
                 JPanel pnlOk = new JPanel(new FlowLayout(FlowLayout.CENTER, 0, 40));
                 pnlOk.setOpaque(false);
-                JLabel lblOk = taoNhan("✓ Không có cảnh báo tồn đọng. Mọi việc đang trôi chảy!", Font.PLAIN, 12, new Color(0x059669));
+                JLabel lblOk = taoNhan("Không có phiếu cần phân công", Font.PLAIN, 13, new Color(0x059669));
                 pnlOk.add(lblOk);
                 pnlCanhBaoList.add(pnlOk);
             } else {
                 for (Map<String, Object> cb : danhSachCanhBao) {
-                    pnlCanhBaoList.add(taoHangCanhBao(cb));
+                    pnlCanhBaoList.add(taoHangPhieuChuaPhanCong(cb));
                     pnlCanhBaoList.add(Box.createVerticalStrut(6));
                 }
             }
             pnlCanhBaoList.revalidate();
             pnlCanhBaoList.repaint();
 
-            modelLiveXe.setRowCount(0);
-            for (Map<String, Object> r : mapRows(data, "danhSachPhieu")) {
-                modelLiveXe.addRow(new Object[]{
-                        field(r, "maPhieu"),
-                        field(r, "bienSo"),
-                        field(r, "khachHang"),
-                        field(r, "soDienThoai"),
-                        field(r, "ktvChinh"),
-                        field(r, "thoiDiem"),
-                        field(r, "trangThai")
-                });
-            }
-
             revalidate();
             repaint();
         }
 
-        private JPanel taoTheKpiTnv(int index, String title, String defaultSub, String defaultLink, Icon icon,
-                                    Color bg, Color border, Color textNum, Color textTitle, Color textSub, Color textLink,
+        private JPanel taoTheKpiTnv(int index, String title, String defaultLink, Icon icon,
+                                    Color bg, Color border, Color textNum, Color textTitle, Color textLink,
                                     Runnable onClick) {
             JPanel card = new JPanel() {
                 @Override
@@ -1862,10 +1761,6 @@ public class MainFrame extends JFrame {
             lblT.setForeground(textTitle);
             center.add(lblT);
 
-            kpiSub[index] = new JLabel(defaultSub);
-            kpiSub[index].setFont(f(Font.PLAIN, 11));
-            kpiSub[index].setForeground(textSub);
-            center.add(kpiSub[index]);
             card.add(center, BorderLayout.CENTER);
 
             kpiLink[index] = new JLabel(defaultLink);
@@ -1949,37 +1844,29 @@ public class MainFrame extends JFrame {
             return row;
         }
 
-        private JPanel taoHangCanhBao(Map<String, Object> cb) {
-            boolean isDanger = "DANGER".equals(field(cb, "mucDo"));
+        private JPanel taoHangPhieuChuaPhanCong(Map<String, Object> phieu) {
             JPanel item = new JPanel(new BorderLayout(8, 0));
-            item.setBackground(isDanger ? new Color(0xFEF2F2) : new Color(0xFFFBEB));
+            item.setBackground(new Color(0xFFFBEB));
             item.setBorder(BorderFactory.createCompoundBorder(
-                    BorderFactory.createLineBorder(isDanger ? new Color(0xFCA5A5) : new Color(0xFDE68A), 1),
+                    BorderFactory.createLineBorder(new Color(0xFDE68A), 1),
                     new EmptyBorder(6, 10, 6, 10)
             ));
-            item.setMaximumSize(new Dimension(Integer.MAX_VALUE, 44));
+            item.setMaximumSize(new Dimension(Integer.MAX_VALUE, 48));
 
             JPanel left = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 0));
             left.setOpaque(false);
-            if (isDanger) {
-                left.add(new JLabel(new AlertTriangleIcon(C_DANGER, 14)));
-            } else {
-                left.add(new JLabel(new DotIcon(new Color(0xD97706), 10)));
-            }
-
-            JLabel bs = taoNhan(field(cb, "bienSo"), Font.BOLD, 12, isDanger ? C_DANGER : new Color(0xB45309));
-            left.add(bs);
-
-            JLabel note = taoNhan("– " + field(cb, "thongTin"), Font.PLAIN, 11, C_TEXT_MAIN);
-            left.add(note);
+            left.add(new JLabel(new DotIcon(new Color(0xD97706), 10)));
+            left.add(taoNhan(field(phieu, "maPhieu"), Font.BOLD, 12, C_TEXT_HEAD));
+            left.add(taoNhan(field(phieu, "bienSo"), Font.PLAIN, 12, C_TEXT_MAIN));
+            left.add(taoNhan(field(phieu, "khachHang"), Font.PLAIN, 12, C_TEXT_MAIN));
             item.add(left, BorderLayout.CENTER);
 
-            JLabel btnAction = taoNhan("Xử lý ↗", Font.BOLD, 11, C_PRIMARY);
+            JLabel btnAction = taoNhan("Phân công ↗", Font.BOLD, 12, C_PRIMARY);
             btnAction.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
             btnAction.addMouseListener(new java.awt.event.MouseAdapter() {
                 @Override
                 public void mouseClicked(java.awt.event.MouseEvent e) {
-                    moLapPhieuTiepNhanVoiLoc(null, field(cb, "bienSo"));
+                    moLapPhieuTiepNhanVoiLoc(TrangThaiPhieu.CHO_SUA, field(phieu, "maPhieu"));
                 }
             });
             item.add(btnAction, BorderLayout.EAST);
@@ -2162,7 +2049,7 @@ public class MainFrame extends JFrame {
 
         JPanel tblTop = new JPanel(new BorderLayout());
         tblTop.setOpaque(false);
-        tblTop.add(taoNhan("Phiếu được phân công gần đây", Font.BOLD, 14, F_TITLE), BorderLayout.WEST);
+        tblTop.add(taoNhan("Phiếu chờ sửa & đang sửa theo thứ tự ưu tiên", Font.BOLD, 14, F_TITLE), BorderLayout.WEST);
         JLabel lblMoDanhSach = taoNhan("Mở danh sách ↗", Font.BOLD, 12, C_PRIMARY);
         lblMoDanhSach.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
         lblMoDanhSach.addMouseListener(new java.awt.event.MouseAdapter() {
@@ -2175,7 +2062,7 @@ public class MainFrame extends JFrame {
         addFull(cardTable, tblTop);
         cardTable.add(Box.createVerticalStrut(10));
 
-        String[] cols = { "Mã phiếu", "Biển số xe", "Nội dung sửa chữa", "Ngày phân công", "Trạng thái" };
+        String[] cols = { "Mã phiếu", "Biển số xe", "Nội dung sửa chữa", "Ngày tiếp nhận", "Trạng thái" };
         DefaultTableModel modelRecent = new DefaultTableModel(cols, 0) {
             @Override
             public boolean isCellEditable(int r, int c) {
@@ -2253,11 +2140,12 @@ public class MainFrame extends JFrame {
                 try {
                     Map<String, Object> d = get();
                     int tong = field(d, "tongPhieu"), hoanTat = field(d, "phieuHoanTat"), dangSua = field(d, "phieuDangSua"),
-                            choLK = field(d, "phieuChoLinhKien");
-                    int choSua = Math.max(0, tong - hoanTat - dangSua - choLK);
+                            choLK = field(d, "phieuChoLinhKien"), choXacNhan = field(d, "phieuChoXacNhan");
+                    int choSua = Math.max(0, tong - hoanTat - dangSua - choLK - choXacNhan);
                     int canHoanThanh = Math.max(0, tong - hoanTat);
                     lblKpi1Num.setText(String.valueOf(canHoanThanh));
-                    lblKpi1Sub.setText(choSua + " chờ sửa · " + dangSua + " đang sửa · " + choLK + " chờ linh kiện");
+                    lblKpi1Sub.setText(choSua + " chờ sửa · " + choXacNhan + " chờ xác nhận · "
+                            + dangSua + " đang sửa · " + choLK + " chờ linh kiện");
                     lblKpi2Num.setText(String.valueOf(dangSua));
                     lblKpi2Sub.setText(dangSua + " phiếu đang được xử lý");
                     lblKpi3Num.setText(String.valueOf(choLK));
@@ -2276,7 +2164,7 @@ public class MainFrame extends JFrame {
         new SwingWorker<java.util.List<Map<String, Object>>, Void>() {
             @Override
             protected java.util.List<Map<String, Object>> doInBackground() {
-                return ktvController.timPhieuKTV(null, null, null, null);
+                return ktvController.layCongViecUuTienKTV();
             }
 
             @Override
@@ -2293,6 +2181,7 @@ public class MainFrame extends JFrame {
                         String yeuCau = field(p, "yeuCauBanDau");
                         String trangThai = switch (trangThaiGoc == null ? "" : trangThaiGoc) {
                             case "CHO_SUA" -> "Chờ sửa";
+                            case "CHO_XAC_NHAN" -> "Chờ xác nhận báo giá";
                             case "DANG_SUA" -> "Đang sửa";
                             case "CHO_LINH_KIEN" -> "Chờ linh kiện";
                             case "HOAN_TAT" -> "Hoàn tất";
@@ -2307,8 +2196,8 @@ public class MainFrame extends JFrame {
                                 trangThai
                         });
                     }
-                    lblSec2Count.setText(list.size() + " phiếu (hiển thị " + limit + " gần nhất)");
-                    lblTblFootLeft.setText(list.size() + " phiếu được phân công");
+                    lblSec2Count.setText(list.size() + " phiếu cần xử lý (hiển thị " + limit + " phiếu đến trước)");
+                    lblTblFootLeft.setText("Ưu tiên theo ngày tiếp nhận: phiếu cũ nhất trước");
                 } catch (Exception ex) {
                     lblTblFootLeft.setText("Lỗi tải dữ liệu: " + ex.getMessage());
                 }
@@ -2445,6 +2334,7 @@ public class MainFrame extends JFrame {
         String trangThaiGoc = field(p, "trangThai");
         String stTen = switch (trangThaiGoc == null ? "" : trangThaiGoc) {
             case "CHO_SUA" -> "Chờ sửa";
+            case "CHO_XAC_NHAN" -> "Chờ xác nhận báo giá";
             case "DANG_SUA" -> "Đang sửa";
             case "CHO_LINH_KIEN" -> "Chờ linh kiện";
             case "HOAN_TAT" -> "Hoàn tất";
@@ -3918,7 +3808,11 @@ public class MainFrame extends JFrame {
             Color bg = new Color(0xF1F5F9);
             Color fg = new Color(0x64748B);
 
-            if (s.contains("CHO_SUA") || s.contains("Chờ sửa")) {
+            if (s.contains("CHO_XAC_NHAN") || s.contains("Chờ xác nhận báo giá")) {
+                txt = "Chờ xác nhận báo giá";
+                bg = new Color(0xFFFBEB);
+                fg = new Color(0xB45309);
+            } else if (s.contains("CHO_SUA") || s.contains("Chờ sửa")) {
                 txt = "Chờ sửa";
                 bg = new Color(0xFFFBEB);
                 fg = new Color(0xD97706);

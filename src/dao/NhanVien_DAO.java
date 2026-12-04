@@ -82,7 +82,7 @@ public class NhanVien_DAO {
                 + "FROM NhanVien nv "
                 + "LEFT JOIN TaiKhoan tk ON tk.maNV = nv.maNV "
                 + "LEFT JOIN PhieuTiepNhanSuaChua p ON p.maNVKyThuat = nv.maNV "
-                + "     AND p.trangThai IN ('CHO_SUA', 'DANG_SUA', 'CHO_LINH_KIEN') "
+                + "     AND p.trangThai IN ('CHO_SUA', 'CHO_XAC_NHAN', 'DANG_SUA', 'CHO_LINH_KIEN') "
                 + "     AND (? IS NULL OR p.maPhieu <> ?) "
                 + "WHERE nv.vaiTro = 'KY_THUAT_VIEN' "
                 + "  AND (tk.trangThaiHoatDong IS NULL OR tk.trangThaiHoatDong = 1) "
