@@ -104,14 +104,7 @@ public class LapPhieuTiepNhanUI extends JPanel {
         txtTimKiem.setBorder(BorderFactory.createCompoundBorder(
                 BorderFactory.createLineBorder(C_BORDER, 1),
                 new EmptyBorder(4, 10, 4, 10)));
-        txtTimKiem.addKeyListener(new KeyAdapter() {
-            @Override
-            public void keyReleased(KeyEvent e) {
-                if (e.getKeyCode() == KeyEvent.VK_ENTER) {
-                    thucHienTimKiem();
-                }
-            }
-        });
+        txtTimKiem.addActionListener(e -> thucHienTimKiem(true));
         left.add(txtTimKiem);
 
         cboLocTrangThai = new JComboBox<>(new String[]{
@@ -216,6 +209,7 @@ public class LapPhieuTiepNhanUI extends JPanel {
         tblPhieu.getTableHeader().setPreferredSize(new Dimension(0, 36));
         tblPhieu.setSelectionBackground(C_PRIMARY_BG);
         tblPhieu.setSelectionForeground(C_TEXT_HEAD);
+        tblPhieu.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
 
         tblPhieu.getColumnModel().getColumn(0).setPreferredWidth(45);
         tblPhieu.getColumnModel().getColumn(1).setPreferredWidth(130);
@@ -236,6 +230,16 @@ public class LapPhieuTiepNhanUI extends JPanel {
         tblPhieu.getSelectionModel().addListSelectionListener(e -> {
             boolean coChon = tblPhieu.getSelectedRow() >= 0;
             btnXemChiTiet.setEnabled(coChon);
+        });
+        tblPhieu.getInputMap(JComponent.WHEN_FOCUSED)
+                .put(KeyStroke.getKeyStroke(KeyEvent.VK_ENTER, 0), "moChiTietPhieuDangChon");
+        tblPhieu.getActionMap().put("moChiTietPhieuDangChon", new AbstractAction() {
+            @Override
+            public void actionPerformed(java.awt.event.ActionEvent e) {
+                if (tblPhieu.getSelectedRow() < 0 && tblPhieu.getRowCount() > 0)
+                    tblPhieu.setRowSelectionInterval(0, 0);
+                onXemChiTietPhieu();
+            }
         });
 
         tblPhieu.addMouseListener(new MouseAdapter() {
@@ -278,6 +282,10 @@ public class LapPhieuTiepNhanUI extends JPanel {
     }
 
     public void thucHienTimKiem() {
+        thucHienTimKiem(false);
+    }
+
+    private void thucHienTimKiem(boolean focusDanhSachSauTimKiem) {
         if (workerHienTai != null && !workerHienTai.isDone()) {
             workerHienTai.cancel(true);
         }
@@ -296,6 +304,7 @@ public class LapPhieuTiepNhanUI extends JPanel {
 
         if (kw.isEmpty() && tt == null) {
             xoaKetQuaTimKiem("");
+            if (focusDanhSachSauTimKiem) tblPhieu.requestFocusInWindow();
             return;
         }
 
@@ -314,8 +323,10 @@ public class LapPhieuTiepNhanUI extends JPanel {
                 try {
                     dsPhieu = get();
                     hienThiKetQuaLenBang();
+                    if (focusDanhSachSauTimKiem) tblPhieu.requestFocusInWindow();
                 } catch (Exception ex) {
                     lblSoLuong.setText("Lỗi tìm kiếm: " + ex.getMessage());
+                    if (focusDanhSachSauTimKiem) txtTimKiem.requestFocusInWindow();
                 }
             }
         };

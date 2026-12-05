@@ -22,6 +22,7 @@ import javax.swing.table.JTableHeader;
 import java.awt.*;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
+import java.awt.KeyEventDispatcher;
 import java.awt.geom.Arc2D;
 import java.awt.geom.Path2D;
 import java.io.File;
@@ -111,6 +112,7 @@ public class MainFrame extends JFrame {
     private final Map<String, JComponent> pageComponents = new HashMap<>();
     private final Set<String> visitedNavIds = new HashSet<>(Set.of("NAV_DASHBOARD"));
     private String activeNavId = "NAV_DASHBOARD";
+    private KeyEventDispatcher shortcutDispatcher;
     private CapNhatPhieuSuaChuaUI capNhatPhieuUI;
     private ThongKeSuaChuaUI thongKeSuaChuaUI;
     private CanhBaoTonKhoUI canhBaoTonKhoCCHUI;
@@ -120,6 +122,7 @@ public class MainFrame extends JFrame {
     private TraCuuUI traCuuUI;
     private LapPhieuTiepNhanUI lapPhieuTiepNhanUI;
     private LapHoaDonThanhToanUI lapHoaDonThanhToanUI;
+    private TaoPhieuDoiTraUI phieuDoiTraUI;
 
     private JLabel lblHeaderUserName;
     private JLabel lblHeaderUserRole;
@@ -167,6 +170,11 @@ public class MainFrame extends JFrame {
             public void windowClosing(WindowEvent e) {
                 AppShutdownManager.handleExit(MainFrame.this);
             }
+
+            @Override
+            public void windowClosed(WindowEvent e) {
+                UIShortcutManager.uninstall(shortcutDispatcher);
+            }
         });
 
         initComponents();
@@ -194,9 +202,20 @@ public class MainFrame extends JFrame {
         pnlContentPanel.setOpaque(false);
 
         napCacPageTheoRole();
+        shortcutDispatcher = UIShortcutManager.install(this,
+                () -> pageComponents.get(activeNavId), () -> activeNavId,
+                () -> moPageHeader("PAGE_TRO_GIUP"), this::lamMoiTrangHienTai);
 
         centerContainer.add(pnlContentPanel, BorderLayout.CENTER);
         add(centerContainer, BorderLayout.CENTER);
+    }
+
+    private void lamMoiTrangHienTai() {
+        if ("NAV_DASHBOARD".equals(activeNavId) && nhanVien.getVaiTro() == VaiTro.KY_THUAT_VIEN) {
+            capNhatDashboardVaThongKeKTV();
+            return;
+        }
+        resetPageListState(activeNavId);
     }
 
     private JPanel buildHeader() {
@@ -494,6 +513,9 @@ public class MainFrame extends JFrame {
                     "Không đủ quyền", JOptionPane.WARNING_MESSAGE);
             return;
         }
+        if ("NAV_DASHBOARD".equals(navId) && UserSession.getInstance().getVaiTro() == VaiTro.KY_THUAT_VIEN) {
+            capNhatDashboardVaThongKeKTV();
+        }
         if (visitedNavIds.contains(navId)) {
             resetPageListState(navId);
         }
@@ -621,6 +643,13 @@ public class MainFrame extends JFrame {
         }
     }
 
+    private void moDanhSachDoiTraChoXacNhanTNV() {
+        moPageTheoNavigation("NAV_DOI_TRA");
+        if ("NAV_DOI_TRA".equals(activeNavId) && phieuDoiTraUI != null) {
+            phieuDoiTraUI.taiDanhSachChoTiepNhanVienXacNhan();
+        }
+    }
+
     private void napCacPageTheoRole() {
         List<NavigationItem> items = authController.layDanhSachNavigationTheoRole(nhanVien.getVaiTro());
 
@@ -676,7 +705,8 @@ public class MainFrame extends JFrame {
                 lapHoaDonThanhToanUI = new LapHoaDonThanhToanUI();
                 addNavigationPage(item.getId(), lapHoaDonThanhToanUI);
             } else if ("NAV_DOI_TRA".equals(item.getId())) {
-                addNavigationPage(item.getId(), new TaoPhieuDoiTraUI());
+                phieuDoiTraUI = new TaoPhieuDoiTraUI();
+                addNavigationPage(item.getId(), phieuDoiTraUI);
             } else if ("NAV_THONG_KE_TIEP_NHAN".equals(item.getId())) {
                 addNavigationPage(item.getId(), new ThongKeTiepNhanUI());
             } else {
@@ -1237,7 +1267,10 @@ public class MainFrame extends JFrame {
         new SwingWorker<Map<String, Object>, Void>() {
             @Override
             protected Map<String, Object> doInBackground() {
-                return dashboardController.layDataTiepNhanVien();
+                Map<String, Object> data = new HashMap<>(dashboardController.layDataTiepNhanVien());
+                data.put("phieuDoiTraChoXacNhan",
+                        new business.PhieuDoiTra_Business().demPhieuChoTiepNhanVienXacNhan());
+                return data;
             }
 
             @Override
@@ -1388,9 +1421,9 @@ public class MainFrame extends JFrame {
                     new WrenchVectorIcon(C_PRIMARY, 22), C_WHITE, C_BORDER, C_TEXT_HEAD, C_TEXT_HEAD, C_PRIMARY,
                     () -> moLapPhieuTiepNhanVoiLoc(TrangThaiPhieu.DANG_SUA, null)));
 
-            pnlStats.add(taoTheKpiTnv(3, "Chờ thanh toán & giao xe", "Lập hóa đơn thanh toán ↗",
-                    new MoneyVectorIcon(C_TEXT_SUBTLE, 22), C_WHITE, C_BORDER, C_TEXT_HEAD, C_TEXT_HEAD, C_PRIMARY,
-                    MainFrame.this::moHoaDonChoThanhToan));
+            pnlStats.add(taoTheKpiTnv(3, "Phiếu đổi trả chờ xác nhận", "Mở phiếu chờ xác nhận ↗",
+                    new RefreshIcon(C_PRIMARY, 22), C_WHITE, C_BORDER, C_TEXT_HEAD, C_TEXT_HEAD, C_PRIMARY,
+                    MainFrame.this::moDanhSachDoiTraChoXacNhanTNV));
 
             add(pnlStats);
             add(Box.createVerticalStrut(18));
@@ -1614,17 +1647,17 @@ public class MainFrame extends JFrame {
 
             kpiSo[2].setText(String.format("%02d", number(data, "phieuDangSua")));
 
-            boolean coChoThu = number(data, "phieuChoThuTien") > 0;
-            kpiSo[3].setText(String.format("%02d", number(data, "phieuChoThuTien")));
-            if (coChoThu) {
-                kpiLink[3].setText("Lập hóa đơn thanh toán ↗");
-                lblKpi4Icon.setIcon(new MoneyVectorIcon(new Color(0x059669), 22));
-                kpiCards[3].setBackground(new Color(0xECFDF5));
-                kpiSo[3].setForeground(new Color(0x059669));
-                kpiLink[3].setForeground(new Color(0x059669));
+            int phieuDoiTraChoXacNhan = number(data, "phieuDoiTraChoXacNhan");
+            kpiSo[3].setText(String.format("%02d", phieuDoiTraChoXacNhan));
+            if (phieuDoiTraChoXacNhan > 0) {
+                kpiLink[3].setText("Mở phiếu chờ xác nhận ↗");
+                lblKpi4Icon.setIcon(new RefreshIcon(C_PRIMARY, 22));
+                kpiCards[3].setBackground(C_PRIMARY_BG);
+                kpiSo[3].setForeground(C_PRIMARY);
+                kpiLink[3].setForeground(C_PRIMARY);
             } else {
-                kpiLink[3].setText("Lập hóa đơn thanh toán ↗");
-                lblKpi4Icon.setIcon(new MoneyVectorIcon(C_TEXT_SUBTLE, 22));
+                kpiLink[3].setText("Mở phiếu chờ xác nhận ↗");
+                lblKpi4Icon.setIcon(new RefreshIcon(C_TEXT_SUBTLE, 22));
                 kpiCards[3].setBackground(C_WHITE);
                 kpiSo[3].setForeground(C_TEXT_HEAD);
                 kpiLink[3].setForeground(C_PRIMARY);
@@ -2026,8 +2059,8 @@ public class MainFrame extends JFrame {
                 "Phiếu đang xử lý", lblKpi2Sub, "Xem phiếu ↗", "NAV_PHIEU_PHAN_CONG"));
         pnlKpis.add(taoKpiKtvCardDynamic("Chờ linh kiện", "phiếu", new Color(0xEFF6FF), C_PRIMARY, lblKpi3Num, "📦",
                 "Phiếu đang chờ linh kiện", lblKpi3Sub, "Mở danh sách phiếu ↗", "NAV_PHIEU_PHAN_CONG"));
-        pnlKpis.add(taoKpiKtvCardDynamic("Hoàn tất", "phiếu", new Color(0xF1F5F9), C_TEXT_SUBTLE, lblKpi4Num, "✅",
-                "Phiếu đã hoàn thành", lblKpi4Sub, "Xem thống kê ↗", "NAV_THONG_KE"));
+        pnlKpis.add(taoKpiKtvCardDynamic("Đổi trả", "phiếu", F_ACCENT_BG, C_PRIMARY, lblKpi4Num, "↻",
+                "Phiếu đổi trả chờ xử lý", lblKpi4Sub, "Mở danh sách đổi trả ↗", "NAV_DOI_TRA"));
 
         main.add(pnlKpis);
         main.add(Box.createVerticalStrut(20));
@@ -2157,6 +2190,26 @@ public class MainFrame extends JFrame {
                     lblKpi2Num.setText("?");
                     lblKpi3Num.setText("?");
                     lblKpi4Num.setText("?");
+                }
+            }
+        }.execute();
+
+        business.PhieuDoiTra_Business doiTraBusiness = new business.PhieuDoiTra_Business();
+        new SwingWorker<Integer, Void>() {
+            @Override
+            protected Integer doInBackground() {
+                return doiTraBusiness.demPhieuChoXuLyCuaKyThuatVien();
+            }
+
+            @Override
+            protected void done() {
+                try {
+                    int choXuLy = get();
+                    lblKpi4Num.setText(String.valueOf(choXuLy));
+                    lblKpi4Sub.setText(choXuLy + " phiếu đổi trả cần kỹ thuật xử lý");
+                } catch (Exception ignored) {
+                    lblKpi4Num.setText("?");
+                    lblKpi4Sub.setText("Không tải được phiếu đổi trả");
                 }
             }
         }.execute();
@@ -2433,6 +2486,9 @@ public class MainFrame extends JFrame {
             @Override
             public void mouseClicked(java.awt.event.MouseEvent e) {
                 moPageTheoNavigation(navId);
+                if ("NAV_DOI_TRA".equals(navId) && phieuDoiTraUI != null) {
+                    phieuDoiTraUI.taiDanhSachChoXuLyKTV();
+                }
             }
         });
         addFull(card, lblLink);

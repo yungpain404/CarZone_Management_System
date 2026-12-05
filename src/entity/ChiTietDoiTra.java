@@ -11,6 +11,7 @@ public class ChiTietDoiTra {
     private String maDV;
     private String maLK;
     private int soLuong;
+    private int soLuongKhachTra;
     private double donGia;
     private HuongXuLyDoiTra huongXuLy;
     private String tenHangMuc;
@@ -80,6 +81,8 @@ public class ChiTietDoiTra {
         return soLuong;
     }
 
+    public int getSoLuongKhachTra() { return soLuongKhachTra; }
+
     public double getDonGia() {
         return donGia;
     }
@@ -133,6 +136,12 @@ public class ChiTietDoiTra {
     public void setSoLuong(int soLuong) {
         if (soLuong <= 0) throw new IllegalArgumentException("Số lượng đổi trả phải lớn hơn 0.");
         this.soLuong = soLuong;
+    }
+
+    public void setSoLuongKhachTra(int soLuongKhachTra) {
+        if (soLuongKhachTra < 0 || soLuongKhachTra > soLuong || (maLK == null && soLuongKhachTra != 0))
+            throw new IllegalArgumentException("Số lượng linh kiện khách giao lại không hợp lệ.");
+        this.soLuongKhachTra = soLuongKhachTra;
     }
 
     public void setHuongXuLy(HuongXuLyDoiTra huongXuLy) {

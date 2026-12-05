@@ -39,7 +39,7 @@ public class LinhKien_DAO {
     }
 
     private List<LinhKien> timKiemTheoTinhTrangTonKho(String tuKhoa, Boolean dangKinhDoanh, int tinhTrangTonKho) {
-        String sql = "SELECT maLK, tenLK, donGia, donViTinh, soLuongTon, mucCanhBao, dangKinhDoanh FROM LinhKien "
+        String sql = "SELECT maLK, tenLK, donGia, donViTinh, soLuongTon, soLuongTonLoi, mucCanhBao, dangKinhDoanh FROM LinhKien "
                 + "WHERE (? IS NULL OR maLK LIKE ? OR tenLK LIKE ?) "
                 + "AND (? = -1 OR CAST(dangKinhDoanh AS INT) = ?) "
                 + "AND (? = -1 OR (? = 3 AND soLuongTon < mucCanhBao) "
@@ -64,7 +64,7 @@ public class LinhKien_DAO {
     }
 
     public LinhKien timTheoMa(String maLK) {
-        String sql = "SELECT maLK, tenLK, donGia, donViTinh, soLuongTon, mucCanhBao, dangKinhDoanh FROM LinhKien WHERE maLK=?";
+        String sql = "SELECT maLK, tenLK, donGia, donViTinh, soLuongTon, soLuongTonLoi, mucCanhBao, dangKinhDoanh FROM LinhKien WHERE maLK=?";
         try (Connection con = DbUtil.getConnection(); PreparedStatement ps = con.prepareStatement(sql)) {
             ps.setString(1, maLK);
             try (ResultSet rs = ps.executeQuery()) { return rs.next() ? mapRow(rs) : null; }
@@ -143,7 +143,8 @@ public class LinhKien_DAO {
         LinhKien lk = new LinhKien();
         lk.setMaLK(rs.getString("maLK")); lk.setTenLK(rs.getString("tenLK"));
         lk.setDonGia(rs.getDouble("donGia")); lk.setDonViTinh(rs.getString("donViTinh"));
-        lk.setSoLuongTon(rs.getInt("soLuongTon")); lk.setMucCanhBao(rs.getInt("mucCanhBao"));
+        lk.setSoLuongTon(rs.getInt("soLuongTon")); lk.setSoLuongTonLoi(rs.getInt("soLuongTonLoi"));
+        lk.setMucCanhBao(rs.getInt("mucCanhBao"));
         lk.setDangKinhDoanh(rs.getBoolean("dangKinhDoanh"));
         return lk;
     }

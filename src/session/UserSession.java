@@ -116,5 +116,5 @@ public class UserSession {
             "NAV_PHIEU_TIEP_NHAN", "NAV_HOA_DON", "NAV_DOI_TRA", "NAV_TRA_CUU"); }
 
     private static Set<String> chucNangKTV() { return Set.of("NAV_THONG_KE", "NAV_PHIEU_PHAN_CONG",
-            "NAV_CAP_NHAT_SUA_CHUA", "NAV_TRA_CUU"); }
+            "NAV_CAP_NHAT_SUA_CHUA", "NAV_DOI_TRA", "NAV_TRA_CUU"); }
 }

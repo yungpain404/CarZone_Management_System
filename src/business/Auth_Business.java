@@ -220,6 +220,8 @@ public class Auth_Business {
                             "Kỹ thuật / Danh sách phiếu được giao"),
                     new NavigationItem("NAV_CAP_NHAT_SUA_CHUA", "🛠️", "Cập nhật phiếu sửa chữa",
                             "Kỹ thuật / Tiến độ & Thay thế linh kiện"),
+                    new NavigationItem("NAV_DOI_TRA", "↻", "Xử lý linh kiện đổi trả",
+                            "Kỹ thuật / Kiểm tra linh kiện khách trả"),
                     new NavigationItem("NAV_TRA_CUU", "🔍", "Tra cứu", "Tra cứu / Tìm kiếm kỹ thuật"),
                     new NavigationItem("NAV_THONG_TIN_CA_NHAN", "👤", "Thông tin cá nhân",
                             "Tài khoản / Hồ sơ cá nhân"));

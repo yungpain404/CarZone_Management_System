@@ -47,7 +47,7 @@ public class QuanLyLinhKienUI extends JPanel {
     private final JLabel lblError = label("", 12, RED, Font.PLAIN);
     private final JPanel pnlKetQua = new JPanel(new BorderLayout());
     private final DefaultTableModel model = new DefaultTableModel(
-            new Object[]{"Mã linh kiện", "Tên linh kiện", "Đơn vị", "Giá bán (VNĐ)", "Tồn", "Mức cảnh báo", "Tình trạng tồn kho", "Trạng thái kinh doanh"}, 0) {
+            new Object[]{"Mã linh kiện", "Tên linh kiện", "Đơn vị", "Giá bán (VNĐ)", "Tồn khả dụng", "Tồn linh kiện lỗi", "Mức cảnh báo", "Tình trạng tồn kho", "Trạng thái kinh doanh"}, 0) {
         @Override public boolean isCellEditable(int row, int column) { return false; }
     };
     private final JTable table = new JTable(model);
@@ -184,7 +184,7 @@ public class QuanLyLinhKienUI extends JPanel {
                 JLabel cell=(JLabel)super.getTableCellRendererComponent(t,value,selected,focus,row,column);
                 cell.setHorizontalAlignment(SwingConstants.RIGHT);cell.setForeground(BODY);cell.setBackground(selected?PRIMARY_BG:(row%2==0?new Color(0xF7F9FC):WHITE));cell.setBorder(new EmptyBorder(0,10,0,10));return cell;
             }
-        };table.getColumnModel().getColumn(3).setCellRenderer(number);table.getColumnModel().getColumn(4).setCellRenderer(number);
+        };table.getColumnModel().getColumn(3).setCellRenderer(number);table.getColumnModel().getColumn(4).setCellRenderer(number);table.getColumnModel().getColumn(5).setCellRenderer(number);
         JScrollPane tableScroll=new JScrollPane(table);tableScroll.setBorder(BorderFactory.createLineBorder(BORDER));tableScroll.getViewport().setBackground(WHITE);
         card.add(tableScroll,BorderLayout.CENTER);pnlKetQua.add(card,BorderLayout.CENTER);
         if(ketQua.isEmpty()){
@@ -192,7 +192,7 @@ public class QuanLyLinhKienUI extends JPanel {
             empty.add(label("Không tìm thấy linh kiện phù hợp.",13,SUBTLE,Font.PLAIN));card.add(empty,BorderLayout.CENTER);
         }
         DecimalFormat money=new DecimalFormat("#,##0");
-        for(LinhKien lk:ketQua)model.addRow(new Object[]{lk.getMaLK(),lk.getTenLK(),lk.getDonViTinh(),money.format(lk.getDonGia()),lk.getSoLuongTon(),lk.getMucCanhBao(),tinhTrangTonKho(lk.getSoLuongTon(),lk.getMucCanhBao()),lk.isDangKinhDoanh()?"Đang kinh doanh":"Ngừng kinh doanh"});
+        for(LinhKien lk:ketQua)model.addRow(new Object[]{lk.getMaLK(),lk.getTenLK(),lk.getDonViTinh(),money.format(lk.getDonGia()),lk.getSoLuongTon(),lk.getSoLuongTonLoi(),lk.getMucCanhBao(),tinhTrangTonKho(lk.getSoLuongTon(),lk.getMucCanhBao()),lk.isDangKinhDoanh()?"Đang kinh doanh":"Ngừng kinh doanh"});
         if(!ketQua.isEmpty())table.setRowSelectionInterval(0,0);
         pnlKetQua.revalidate();pnlKetQua.repaint();capNhatNut();
     }

@@ -287,17 +287,11 @@ public class LapHoaDonThanhToanUI extends JPanel {
         txtTimKiemChoTT.setFont(f(Font.PLAIN, 13));
         txtTimKiemChoTT.setPreferredSize(new Dimension(320, 36));
         txtTimKiemChoTT.putClientProperty("JTextField.placeholderText", "Tìm mã phiếu, biển số xe, khách hàng, SĐT...");
+        txtTimKiemChoTT.putClientProperty("CarZone.enterSearch", Boolean.TRUE);
         txtTimKiemChoTT.setBorder(BorderFactory.createCompoundBorder(
                 BorderFactory.createLineBorder(C_BORDER, 1),
                 new EmptyBorder(4, 10, 4, 10)));
-        txtTimKiemChoTT.addKeyListener(new KeyAdapter() {
-            @Override
-            public void keyReleased(KeyEvent e) {
-                if (e.getKeyCode() == KeyEvent.VK_ENTER) {
-                    locTab1();
-                }
-            }
-        });
+        txtTimKiemChoTT.addActionListener(e -> locTab1(true));
         left.add(txtTimKiemChoTT);
 
         dpTuNgayTab1 = new DatePickerField();
@@ -370,6 +364,7 @@ public class LapHoaDonThanhToanUI extends JPanel {
         tblChoTT.getTableHeader().setPreferredSize(new Dimension(0, 36));
         tblChoTT.setSelectionBackground(C_PRIMARY_BG);
         tblChoTT.setSelectionForeground(C_TEXT_HEAD);
+        UIShortcutManager.bindEnterToSelectedRow(tblChoTT, this::onMoThanhToan);
 
         tblChoTT.getColumnModel().getColumn(0).setPreferredWidth(45);
         tblChoTT.getColumnModel().getColumn(1).setPreferredWidth(130);
@@ -501,17 +496,11 @@ public class LapHoaDonThanhToanUI extends JPanel {
         txtTimKiemLichSu.setFont(f(Font.PLAIN, 13));
         txtTimKiemLichSu.setPreferredSize(new Dimension(280, 36));
         txtTimKiemLichSu.putClientProperty("JTextField.placeholderText", "Tìm mã hóa đơn, mã phiếu, biển số, khách hàng...");
+        txtTimKiemLichSu.putClientProperty("CarZone.enterSearch", Boolean.TRUE);
         txtTimKiemLichSu.setBorder(BorderFactory.createCompoundBorder(
                 BorderFactory.createLineBorder(C_BORDER, 1),
                 new EmptyBorder(4, 10, 4, 10)));
-        txtTimKiemLichSu.addKeyListener(new KeyAdapter() {
-            @Override
-            public void keyReleased(KeyEvent e) {
-                if (e.getKeyCode() == KeyEvent.VK_ENTER) {
-                    locTab2();
-                }
-            }
-        });
+        txtTimKiemLichSu.addActionListener(e -> locTab2(true));
         left.add(txtTimKiemLichSu);
 
         cboLocPhuongThuc = new JComboBox<>(new String[]{"-- Tất cả phương thức --", "Tiền mặt (TIEN_MAT)", "Chuyển khoản (CHUYEN_KHOAN)"});
@@ -588,6 +577,7 @@ public class LapHoaDonThanhToanUI extends JPanel {
         tblLichSu.getTableHeader().setPreferredSize(new Dimension(0, 36));
         tblLichSu.setSelectionBackground(C_PRIMARY_BG);
         tblLichSu.setSelectionForeground(C_TEXT_HEAD);
+        UIShortcutManager.bindEnterToSelectedRow(tblLichSu, this::onXemChiTietHD);
 
         tblLichSu.getColumnModel().getColumn(0).setPreferredWidth(45);
         tblLichSu.getColumnModel().getColumn(1).setPreferredWidth(120);
@@ -689,7 +679,11 @@ public class LapHoaDonThanhToanUI extends JPanel {
     }
 
     private void locTab1() {
-        taiTrangTab1(1);
+        locTab1(false);
+    }
+
+    private void locTab1(boolean focusDanhSachSauTimKiem) {
+        taiTrangTab1(1, focusDanhSachSauTimKiem);
     }
 
     private void datLaiBoLocTab1() {
@@ -733,6 +727,10 @@ public class LapHoaDonThanhToanUI extends JPanel {
     }
 
     private void taiTrangTab1(int trang) {
+        taiTrangTab1(trang, false);
+    }
+
+    private void taiTrangTab1(int trang, boolean focusDanhSachSauTimKiem) {
         Date[] khoangNgay = layKhoangNgay(dpTuNgayTab1, dpDenNgayTab1);
         if (khoangNgay == null) return;
         if (workerTab1 != null && !workerTab1.isDone()) {
@@ -762,6 +760,10 @@ public class LapHoaDonThanhToanUI extends JPanel {
                     tongTrangTab1 = ((Number) kq.getOrDefault("tongTrang", 1)).intValue();
                     tongSoPhieuTab1 = ((Number) kq.getOrDefault("tongBanGhi", 0)).intValue();
                     capNhatBangTab1(dsChoThanhToan);
+                    if (focusDanhSachSauTimKiem) {
+                        if (tblChoTT.getRowCount() > 0) tblChoTT.setRowSelectionInterval(0, 0);
+                        tblChoTT.requestFocusInWindow();
+                    }
                 } catch (Exception ex) {
                     xoaKetQuaTab1();
                     lblSoLuongChoTT.setText("Lỗi tải dữ liệu: " + ex.getMessage());
@@ -851,7 +853,11 @@ public class LapHoaDonThanhToanUI extends JPanel {
     }
 
     private void locTab2() {
-        taiTrangTab2(1);
+        locTab2(false);
+    }
+
+    private void locTab2(boolean focusDanhSachSauTimKiem) {
+        taiTrangTab2(1, focusDanhSachSauTimKiem);
     }
 
     private Date[] layKhoangNgayTab2() {
@@ -859,6 +865,10 @@ public class LapHoaDonThanhToanUI extends JPanel {
     }
 
     private void taiTrangTab2(int trang) {
+        taiTrangTab2(trang, false);
+    }
+
+    private void taiTrangTab2(int trang, boolean focusDanhSachSauTimKiem) {
         Date[] khoangNgay = layKhoangNgayTab2();
         if (khoangNgay == null) return;
         if (workerTab2 != null && !workerTab2.isDone()) {
@@ -895,6 +905,10 @@ public class LapHoaDonThanhToanUI extends JPanel {
                     tongTrangTab2 = ((Number) kq.getOrDefault("tongTrang", 1)).intValue();
                     tongSoHoaDonTab2 = ((Number) kq.getOrDefault("tongBanGhi", 0)).intValue();
                     capNhatBangTab2(dsLichSuHD);
+                    if (focusDanhSachSauTimKiem) {
+                        if (tblLichSu.getRowCount() > 0) tblLichSu.setRowSelectionInterval(0, 0);
+                        tblLichSu.requestFocusInWindow();
+                    }
                 } catch (Exception ex) {
                     xoaKetQuaTab2();
                     lblSoLuongLichSu.setText("Lỗi tải dữ liệu: " + ex.getMessage());

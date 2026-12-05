@@ -129,3 +129,11 @@ Mục đích là tránh hai bên làm trùng hoặc mâu thuẫn:
 - Chủ cửa hàng nhập số lượng thực nhận khi xác nhận. Trigger DB cộng tồn kho đúng số thực nhận một lần; Java không tự thay đổi tồn.
 - Ngưỡng cảnh báo là tồn dưới 5: 1–4 là sắp hết, 0 là hết hàng. Màn hình cảnh báo chỉ truy vấn sau khi bấm Tìm kiếm.
 - Migration V9 bổ sung luồng mới mà không sửa V1–V8; trạng thái lịch sử cũ được giữ để tương thích dữ liệu hiện có.
+
+## Luồng hoàn tiền và xử lý linh kiện đổi trả (Chốt 04/12/2026)
+- Lập phiếu đổi trả chỉ ghi nghĩa vụ hoàn tiền dự kiến. Giao dịch hoàn tiền được xác nhận riêng với phương thức, thời điểm, nhân viên thực hiện và mã giao dịch bắt buộc khi chuyển khoản; báo cáo trừ hoàn tiền theo ngày thực trả.
+- Kỹ thuật viên được phân công phân loại linh kiện khách giao lại theo dòng thành đúng hai hướng: nhập kho khả dụng hoặc nhập kho linh kiện lỗi. DB lưu hai số lượng tồn riêng; cảnh báo và xuất bán chỉ dựa trên tồn khả dụng. Trigger cập nhật đúng loại tồn; Tiếp nhận viên không xử lý phân loại linh kiện.
+- Phiếu đổi trả cũ có khoản hoàn chưa được xác nhận chi trả được chuyển về `CHO_HOAN_TIEN`; TNV xác nhận sau khi đã thực hoàn, không cần `CAN_DOI_SOAT`. Chủ cửa hàng theo dõi dòng tiền qua báo cáo.
+- Đổi mới linh kiện (chốt 04/12/2026): TNV lập phiếu và ghi số lượng khách giao lại; KTV được phân công phân loại linh kiện cũ, cấp linh kiện mới cùng mã (chính sách khác loại để giai đoạn sau), lắp đặt và kiểm tra; TNV xác nhận bàn giao. Phiếu chỉ hoàn tất sau bàn giao; cấp mới trừ tồn khả dụng ở DB, linh kiện cũ phân loại theo hai luồng tồn khả dụng/tồn lỗi.
+- Nhật ký phân loại linh kiện đổi trả và nhật ký đổi mới được gộp vào `XuLyLinhKienDoiTra`, dùng `loaiThaoTac` để phân biệt phân loại cũ, cấp mới và lắp đặt/kiểm tra. Migration phải chuyển dữ liệu lịch sử trước khi xóa bảng riêng `XuLyDoiMoiLinhKien`.
+- Sửa lại miễn phí áp dụng cho dịch vụ: KTV được phân công ghi nhận hoàn thành; không hoàn tiền và không tác động kho. TNV chỉ xác nhận bàn giao sau khi toàn bộ dịch vụ sửa miễn phí hoàn tất và các dòng đổi mới linh kiện (nếu có) đều kiểm tra đạt. Sự kiện dùng chung bảng `XuLyLinhKienDoiTra` với `loaiThaoTac = SUA_LAI_DICH_VU`.

@@ -10,18 +10,26 @@ import enums.VaiTro;
 import java.sql.*;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.LinkedHashMap;
 
 public class PhieuDoiTra_DAO {
 
     private static final String SELECT_BASE =
             "SELECT p.maPhieuDT, p.maHoaDon, p.maNV, p.ngayLap, p.lyDoDoiTra, " +
-            "       p.soTienHoanTra, nv.hoTen AS tenNhanVien, " +
+            "       p.soTienHoanTra, p.trangThaiHoanTien, p.phuongThucHoanTien, p.ngayHoanTien, " +
+            "       p.maGiaoDichHoanTien, nvHoan.maNV AS maNVHoanTien, nvHoan.hoTen AS tenNVHoanTien, nvHoan.vaiTro AS vaiTroNVHoan, nv.hoTen AS tenNhanVien, " +
+            "       p.trangThaiDoiMoi, p.ngayBanGiao, nvBG.maNV AS maNVBangiao, nvBG.hoTen AS tenNVBangiao, " +
             "       h.maPhieu, h.ngayLap AS ngayLapHoaDon, h.trangThaiThanhToan, " +
-            "       pt.trangThai AS trangThaiPhieu, pt.bienSoXe, kh.hoTen AS tenKhachHang " +
+            "       pt.trangThai AS trangThaiPhieu, pt.maNVKyThuat, ktv.hoTen AS tenKyThuatVien, " +
+            "       pt.bienSoXe, kh.hoTen AS tenKhachHang, kh.soDienThoai AS soDienThoaiKhachHang " +
             "FROM PhieuDoiTra p " +
             "LEFT JOIN NhanVien nv ON p.maNV = nv.maNV " +
+            "LEFT JOIN NhanVien nvHoan ON p.maNVHoanTien = nvHoan.maNV " +
+            "LEFT JOIN NhanVien nvBG ON p.maNVTiepNhanBanGiao = nvBG.maNV " +
             "LEFT JOIN HoaDon h ON p.maHoaDon = h.maHoaDon " +
             "LEFT JOIN PhieuTiepNhanSuaChua pt ON h.maPhieu = pt.maPhieu " +
+            "LEFT JOIN NhanVien ktv ON pt.maNVKyThuat = ktv.maNV " +
             "LEFT JOIN Xe x ON pt.bienSoXe = x.bienSoXe " +
             "LEFT JOIN KhachHang kh ON x.maKH = kh.maKH ";
     public PhieuDoiTra timTheoMa(String maPhieuDT) {
@@ -70,7 +78,7 @@ public class PhieuDoiTra_DAO {
     public List<ChiTietDoiTra> layChiTiet(String maPhieuDT) {
         String sql = "SELECT c.maPhieuDT, c.stt, c.maPhieu, c.maDV, c.maLK, c.soLuong, c.donGia, c.huongXuLy, " +
                      "       COALESCE(d.tenDV, l.tenLK) AS tenHangMuc, " +
-                     "       COALESCE(d.donViTinh, l.donViTinh) AS donViTinh " +
+            "       COALESCE(d.donViTinh, l.donViTinh) AS donViTinh, c.soLuongKhachTra " +
                      "FROM ChiTietDoiTra c " +
                      "LEFT JOIN DichVu d ON c.maDV = d.maDV " +
                      "LEFT JOIN LinhKien l ON c.maLK = l.maLK " +
@@ -88,6 +96,7 @@ public class PhieuDoiTra_DAO {
                     ct.setMaDV(rs.getString("maDV"));
                     ct.setMaLK(rs.getString("maLK"));
                     ct.setSoLuong(rs.getInt("soLuong"));
+                    ct.setSoLuongKhachTra(rs.getInt("soLuongKhachTra"));
                     ct.setDonGia(rs.getDouble("donGia"));
                     String hx = rs.getString("huongXuLy");
                     if (hx != null) ct.setHuongXuLy(HuongXuLyDoiTra.valueOf(hx));
@@ -101,6 +110,22 @@ public class PhieuDoiTra_DAO {
         }
         return list;
     }
+
+    public Map<String, Integer> laySoLuongDaDoiTraTheoPhieu(String maPhieu) {
+        String sql = "SELECT COALESCE(maDV, maLK) AS maHangMuc, SUM(soLuong) AS soLuongDaDoiTra " +
+                "FROM ChiTietDoiTra WHERE maPhieu = ? GROUP BY maDV, maLK";
+        Map<String, Integer> result = new LinkedHashMap<>();
+        try (Connection con = DbUtil.getConnection(); PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setString(1, maPhieu);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) result.put(rs.getString("maHangMuc"), rs.getInt("soLuongDaDoiTra"));
+            }
+        } catch (SQLException e) {
+            throw new RuntimeException("Lỗi lấy số lượng đã đổi trả: " + e.getMessage(), e);
+        }
+        return result;
+    }
+
     public String lapPhieuDoiTra(PhieuDoiTra pdt, List<ChiTietDoiTra> dsChiTiet) {
         if (dsChiTiet == null || dsChiTiet.isEmpty()) {
             throw new IllegalArgumentException("Phiếu đổi trả phải có ít nhất một hạng mục đổi trả.");
@@ -119,8 +144,8 @@ public class PhieuDoiTra_DAO {
                 maPhieuDT = cs.getString(4).trim();
             }
 
-            String insertCt = "INSERT INTO ChiTietDoiTra (maPhieuDT, stt, maPhieu, maDV, maLK, soLuong, donGia, huongXuLy) " +
-                              "VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
+            String insertCt = "INSERT INTO ChiTietDoiTra (maPhieuDT, stt, maPhieu, maDV, maLK, soLuong, donGia, huongXuLy, soLuongKhachTra) " +
+                              "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)";
             try (PreparedStatement ps = con.prepareStatement(insertCt)) {
                 int stt = 1;
                 for (ChiTietDoiTra ct : dsChiTiet) {
@@ -132,6 +157,7 @@ public class PhieuDoiTra_DAO {
                     ps.setInt(6, ct.getSoLuong());
                     ps.setDouble(7, ct.getDonGia());
                     ps.setString(8, ct.getHuongXuLy().name());
+                    ps.setInt(9, ct.getSoLuongKhachTra());
                     ps.addBatch();
                 }
                 ps.executeBatch();
@@ -148,7 +174,7 @@ public class PhieuDoiTra_DAO {
             } else if (e.getErrorCode() == 50153) {
                 throw new RuntimeException("Hóa đơn đã quá hạn đổi trả quy định (7 ngày).");
             } else if (e.getErrorCode() == 50162 || e.getErrorCode() == 50163) {
-                throw new RuntimeException("Số lượng đổi trả vượt quá số lượng trên hóa đơn.");
+                throw new RuntimeException("Số lượng đổi trả vượt quá số lượng còn được phép. Vui lòng tải lại hóa đơn để kiểm tra.");
             }
             throw new RuntimeException("Lỗi lập phiếu đổi trả: " + e.getMessage(), e);
         }
@@ -186,6 +212,232 @@ public class PhieuDoiTra_DAO {
         return list;
     }
 
+    public List<PhieuDoiTra> timKiemLinhKienChoXuLyCuaKyThuatVien(String tuKhoa, String maNVKyThuat) {
+        if (tuKhoa == null || tuKhoa.isBlank() || maNVKyThuat == null || maNVKyThuat.isBlank()) return List.of();
+        String sql = SELECT_BASE +
+                "WHERE pt.maNVKyThuat = ? " +
+                "AND (EXISTS (SELECT 1 FROM ChiTietDoiTra c WHERE c.maPhieuDT = p.maPhieuDT AND c.maLK IS NOT NULL " +
+                "AND c.soLuongKhachTra > (SELECT COALESCE(SUM(x.soLuong), 0) FROM XuLyLinhKienDoiTra x " +
+                "WHERE x.maPhieuDT = c.maPhieuDT AND x.stt = c.stt AND x.loaiThaoTac = 'PHAN_LOAI_LINH_KIEN')) " +
+                "OR p.trangThaiDoiMoi IN ('CHO_KY_THUAT', 'DANG_XU_LY')) " +
+                "AND (p.maPhieuDT LIKE ? OR p.maHoaDon LIKE ? OR h.maPhieu LIKE ? OR pt.bienSoXe LIKE ? OR kh.hoTen LIKE ?) " +
+                "ORDER BY p.ngayLap DESC";
+        String pattern = "%" + tuKhoa.trim() + "%";
+        List<PhieuDoiTra> list = new ArrayList<>();
+        try (Connection con = DbUtil.getConnection(); PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setString(1, maNVKyThuat);
+            for (int i = 2; i <= 6; i++) ps.setString(i, pattern);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) list.add(mapRow(rs));
+            }
+        } catch (SQLException e) {
+            throw new RuntimeException("Lỗi tìm phiếu đổi trả có linh kiện chờ xử lý: " + e.getMessage(), e);
+        }
+        return list;
+    }
+
+    public int demPhieuChoXuLyCuaKyThuatVien(String maNVKyThuat) {
+        String sql = "SELECT COUNT(*) FROM PhieuDoiTra p " +
+                "JOIN HoaDon h ON p.maHoaDon = h.maHoaDon " +
+                "JOIN PhieuTiepNhanSuaChua pt ON h.maPhieu = pt.maPhieu " +
+                "WHERE pt.maNVKyThuat = ? AND p.trangThaiDoiMoi IN ('CHO_KY_THUAT', 'DANG_XU_LY')";
+        try (Connection con = DbUtil.getConnection(); PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setString(1, maNVKyThuat);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() ? rs.getInt(1) : 0;
+            }
+        } catch (SQLException e) {
+            throw new RuntimeException("Lỗi đếm phiếu đổi trả chờ kỹ thuật xử lý: " + e.getMessage(), e);
+        }
+    }
+
+    public List<PhieuDoiTra> layPhieuChoXuLyCuaKyThuatVien(String maNVKyThuat) {
+        String sql = SELECT_BASE +
+                "WHERE pt.maNVKyThuat = ? AND p.trangThaiDoiMoi IN ('CHO_KY_THUAT', 'DANG_XU_LY') " +
+                "ORDER BY h.ngayLap ASC, p.ngayLap ASC";
+        List<PhieuDoiTra> list = new ArrayList<>();
+        try (Connection con = DbUtil.getConnection(); PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setString(1, maNVKyThuat);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) list.add(mapRow(rs));
+            }
+        } catch (SQLException e) {
+            throw new RuntimeException("Lỗi tải phiếu đổi trả chờ kỹ thuật xử lý: " + e.getMessage(), e);
+        }
+        return list;
+    }
+
+    public int demPhieuChoTiepNhanVienXacNhan(String maNV) {
+        String sql = "SELECT COUNT(*) FROM PhieuDoiTra p " +
+                "WHERE p.maNV = ? AND (p.trangThaiHoanTien = 'CHO_HOAN_TIEN' " +
+                "OR p.trangThaiDoiMoi = 'CHO_BAN_GIAO')";
+        try (Connection con = DbUtil.getConnection(); PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setString(1, maNV);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() ? rs.getInt(1) : 0;
+            }
+        } catch (SQLException e) {
+            throw new RuntimeException("Lỗi đếm phiếu đổi trả chờ tiếp nhận viên xác nhận: " + e.getMessage(), e);
+        }
+    }
+
+    public List<PhieuDoiTra> layPhieuChoTiepNhanVienXacNhan(String maNV) {
+        String sql = SELECT_BASE +
+                "WHERE p.maNV = ? AND (p.trangThaiHoanTien = 'CHO_HOAN_TIEN' " +
+                "OR p.trangThaiDoiMoi = 'CHO_BAN_GIAO') " +
+                "ORDER BY p.ngayLap ASC";
+        List<PhieuDoiTra> list = new ArrayList<>();
+        try (Connection con = DbUtil.getConnection(); PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setString(1, maNV);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) list.add(mapRow(rs));
+            }
+        } catch (SQLException e) {
+            throw new RuntimeException("Lỗi tải phiếu đổi trả chờ tiếp nhận viên xác nhận: " + e.getMessage(), e);
+        }
+        return list;
+    }
+
+    public void xacNhanHoanTien(String maPhieuDT, String maNV, enums.PhuongThucThanhToan phuongThuc, String maGiaoDich) {
+        String sql = "{call sp_XacNhanHoanTienDoiTra(?, ?, ?, ?)}";
+        try (Connection con = DbUtil.getConnection(); CallableStatement cs = con.prepareCall(sql)) {
+            cs.setString(1, maPhieuDT);
+            cs.setString(2, maNV);
+            cs.setString(3, phuongThuc.name());
+            cs.setString(4, maGiaoDich);
+            cs.execute();
+        } catch (SQLException e) {
+            throw new RuntimeException("Lỗi xác nhận hoàn tiền: " + e.getMessage(), e);
+        }
+    }
+
+    public void xuLyLinhKien(String maPhieuDT, int stt, int soLuong, String huongXuLy, String maNV, String ghiChu) {
+        String sql = "{call sp_XuLyLinhKienDoiTra(?, ?, ?, ?, ?, ?)}";
+        try (Connection con = DbUtil.getConnection(); CallableStatement cs = con.prepareCall(sql)) {
+            cs.setString(1, maPhieuDT);
+            cs.setInt(2, stt);
+            cs.setInt(3, soLuong);
+            cs.setString(4, huongXuLy);
+            cs.setString(5, maNV);
+            cs.setString(6, ghiChu);
+            cs.execute();
+        } catch (SQLException e) {
+            throw new RuntimeException("Lỗi xử lý linh kiện đổi trả: " + e.getMessage(), e);
+        }
+    }
+
+    public List<Map<String, Object>> layXuLyLinhKien(String maPhieuDT) {
+        String sql = "SELECT x.maXuLy, x.stt, x.soLuong, x.huongXuLy, x.ngayXuLy, x.ghiChu, nv.hoTen AS tenNhanVien " +
+                "FROM XuLyLinhKienDoiTra x JOIN NhanVien nv ON nv.maNV = x.maNVXuLy " +
+                "WHERE x.maPhieuDT = ? AND x.loaiThaoTac = 'PHAN_LOAI_LINH_KIEN' ORDER BY x.maXuLy";
+        List<Map<String, Object>> result = new ArrayList<>();
+        try (Connection con = DbUtil.getConnection(); PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setString(1, maPhieuDT);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    Map<String, Object> row = new LinkedHashMap<>();
+                    row.put("maXuLy", rs.getLong("maXuLy"));
+                    row.put("stt", rs.getInt("stt"));
+                    row.put("soLuong", rs.getInt("soLuong"));
+                    row.put("huongXuLy", rs.getString("huongXuLy"));
+                    row.put("ngayXuLy", rs.getTimestamp("ngayXuLy"));
+                    row.put("ghiChu", rs.getString("ghiChu"));
+                    row.put("tenNhanVien", rs.getString("tenNhanVien"));
+                    result.add(row);
+                }
+            }
+        } catch (SQLException e) {
+            throw new RuntimeException("Lỗi lấy lịch sử xử lý linh kiện đổi trả: " + e.getMessage(), e);
+        }
+        return result;
+    }
+
+    public void capLinhKienDoiMoi(String maPhieuDT, int stt, int soLuong, String maNV, String ghiChu) {
+        String sql = "{call sp_CapLinhKienDoiMoi(?, ?, ?, ?, ?)}";
+        try (Connection con = DbUtil.getConnection(); CallableStatement cs = con.prepareCall(sql)) {
+            cs.setString(1, maPhieuDT);
+            cs.setInt(2, stt);
+            cs.setInt(3, soLuong);
+            cs.setString(4, maNV);
+            cs.setString(5, ghiChu);
+            cs.execute();
+        } catch (SQLException e) {
+            throw new RuntimeException("Lỗi cấp linh kiện đổi mới: " + e.getMessage(), e);
+        }
+    }
+
+    public void ghiNhanLapDatDoiMoi(String maPhieuDT, int stt, String ketQuaKiemTra, String maNV, String ghiChu) {
+        String sql = "{call sp_GhiNhanLapDatDoiMoi(?, ?, ?, ?, ?)}";
+        try (Connection con = DbUtil.getConnection(); CallableStatement cs = con.prepareCall(sql)) {
+            cs.setString(1, maPhieuDT);
+            cs.setInt(2, stt);
+            cs.setString(3, ketQuaKiemTra);
+            cs.setString(4, maNV);
+            cs.setString(5, ghiChu);
+            cs.execute();
+        } catch (SQLException e) {
+            throw new RuntimeException("Lỗi ghi nhận lắp đặt linh kiện đổi mới: " + e.getMessage(), e);
+        }
+    }
+
+    public void ghiNhanSuaLaiDichVuDoiTra(String maPhieuDT, int stt, String maNV, String ghiChu) {
+        try (Connection con = DbUtil.getConnection();
+             CallableStatement cs = con.prepareCall("{call sp_GhiNhanSuaLaiDichVuDoiTra(?, ?, ?, ?)}")) {
+            cs.setString(1, maPhieuDT);
+            cs.setInt(2, stt);
+            cs.setString(3, maNV);
+            cs.setString(4, ghiChu);
+            cs.execute();
+        } catch (SQLException e) {
+            throw new RuntimeException("Lỗi ghi nhận sửa lại dịch vụ miễn phí: " + e.getMessage(), e);
+        }
+    }
+
+    public void xacNhanBanGiaoDoiMoi(String maPhieuDT, String maNV) {
+        try (Connection con = DbUtil.getConnection(); CallableStatement cs = con.prepareCall("{call sp_XacNhanBanGiaoDoiMoi(?, ?)}")) {
+            cs.setString(1, maPhieuDT);
+            cs.setString(2, maNV);
+            cs.execute();
+        } catch (SQLException e) {
+            throw new RuntimeException("Lỗi xác nhận bàn giao linh kiện đổi mới: " + e.getMessage(), e);
+        }
+    }
+
+    public List<Map<String, Object>> layLichSuXuLyKyThuat(String maPhieuDT) {
+        String sql = "SELECT x.maXuLy, x.stt, x.loaiThaoTac, x.soLuong, x.ketQuaKiemTra, " +
+                "x.ngayXuLy AS thoiDiem, x.ghiChu, nv.maNV, nv.hoTen AS tenNhanVien, " +
+                "COALESCE(c.maLK, c.maDV) AS maHangMuc, COALESCE(lk.tenLK, dv.tenDV) AS tenHangMuc " +
+                "FROM dbo.XuLyLinhKienDoiTra x JOIN dbo.NhanVien nv ON nv.maNV = x.maNVXuLy " +
+                "JOIN dbo.ChiTietDoiTra c ON c.maPhieuDT = x.maPhieuDT AND c.stt = x.stt " +
+                "LEFT JOIN dbo.LinhKien lk ON lk.maLK = c.maLK " +
+                "LEFT JOIN dbo.DichVu dv ON dv.maDV = c.maDV " +
+                "WHERE x.maPhieuDT = ? AND x.loaiThaoTac IN ('CAP_LINH_KIEN', 'LAP_DAT_KIEM_TRA', 'SUA_LAI_DICH_VU') ORDER BY x.maXuLy";
+        List<Map<String, Object>> result = new ArrayList<>();
+        try (Connection con = DbUtil.getConnection(); PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setString(1, maPhieuDT);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    Map<String, Object> row = new LinkedHashMap<>();
+                    row.put("maXuLy", rs.getLong("maXuLy"));
+                    row.put("stt", rs.getInt("stt"));
+                    row.put("loaiThaoTac", rs.getString("loaiThaoTac"));
+                    row.put("soLuong", rs.getInt("soLuong"));
+                    row.put("ketQuaKiemTra", rs.getString("ketQuaKiemTra"));
+                    row.put("thoiDiem", rs.getTimestamp("thoiDiem"));
+                    row.put("ghiChu", rs.getString("ghiChu"));
+                    row.put("maNV", rs.getString("maNV"));
+                    row.put("tenNhanVien", rs.getString("tenNhanVien"));
+                    row.put("maHangMuc", rs.getString("maHangMuc"));
+                    row.put("tenHangMuc", rs.getString("tenHangMuc"));
+                    result.add(row);
+                }
+            }
+        } catch (SQLException e) {
+            throw new RuntimeException("Lỗi lấy lịch sử đổi mới linh kiện: " + e.getMessage(), e);
+        }
+        return result;
+    }
+
     private PhieuDoiTra mapRow(ResultSet rs) throws SQLException {
         PhieuDoiTra p = new PhieuDoiTra();
         p.setMaPhieuDT(rs.getString("maPhieuDT").trim());
@@ -197,6 +449,13 @@ public class PhieuDoiTra_DAO {
             String maPhieu = rs.getString("maPhieu");
             if (maPhieu != null) {
                 PhieuTiepNhanSuaChua pt = new PhieuTiepNhanSuaChua(maPhieu);
+                String maNVKyThuat = rs.getString("maNVKyThuat");
+                if (maNVKyThuat != null) {
+                    NhanVien ktv = new NhanVien(maNVKyThuat);
+                    ktv.setHoTen(rs.getString("tenKyThuatVien"));
+                    ktv.setVaiTro(VaiTro.KY_THUAT_VIEN);
+                    pt.setNhanVienSuaChua(ktv);
+                }
                 String ttPhieu = rs.getString("trangThaiPhieu");
                 if (ttPhieu != null) pt.setTrangThai(TrangThaiPhieu.valueOf(ttPhieu));
                 String bienSo = rs.getString("bienSoXe");
@@ -206,6 +465,8 @@ public class PhieuDoiTra_DAO {
                     if (tenKh != null) {
                         KhachHang kh = new KhachHang();
                         kh.setHoTen(tenKh);
+                        String soDienThoai = rs.getString("soDienThoaiKhachHang");
+                        if (soDienThoai != null) kh.setSoDienThoai(soDienThoai);
                         xe.setChuXe(kh);
                     }
                     pt.setXe(xe);
@@ -234,6 +495,29 @@ public class PhieuDoiTra_DAO {
 
         p.setLyDoDoiTra(rs.getString("lyDoDoiTra"));
         p.setSoTienHoanTra(rs.getDouble("soTienHoanTra"));
+        p.setTrangThaiHoanTien(enums.TrangThaiHoanTien.valueOf(rs.getString("trangThaiHoanTien")));
+        String methodRefund = rs.getString("phuongThucHoanTien");
+        if (methodRefund != null) p.setPhuongThucHoanTien(enums.PhuongThucThanhToan.valueOf(methodRefund));
+        Timestamp tsHoan = rs.getTimestamp("ngayHoanTien");
+        if (tsHoan != null) p.setNgayHoanTien(new java.util.Date(tsHoan.getTime()));
+        p.setMaGiaoDichHoanTien(rs.getString("maGiaoDichHoanTien"));
+        p.setTrangThaiDoiMoi(enums.TrangThaiDoiMoi.valueOf(rs.getString("trangThaiDoiMoi")));
+        Timestamp tsBanGiao = rs.getTimestamp("ngayBanGiao");
+        if (tsBanGiao != null) p.setNgayBanGiao(new java.util.Date(tsBanGiao.getTime()));
+        String maNVBangiao = rs.getString("maNVBangiao");
+        if (maNVBangiao != null) {
+            NhanVien nvBanGiao = new NhanVien(maNVBangiao);
+            nvBanGiao.setHoTen(rs.getString("tenNVBangiao"));
+            nvBanGiao.setVaiTro(VaiTro.TIEP_NHAN_VIEN);
+            p.setNhanVienBanGiao(nvBanGiao);
+        }
+        String maNVHoan = rs.getString("maNVHoanTien");
+        if (maNVHoan != null) {
+            NhanVien nvHoan = new NhanVien(maNVHoan);
+            nvHoan.setHoTen(rs.getString("tenNVHoanTien"));
+            nvHoan.setVaiTro(VaiTro.valueOf(rs.getString("vaiTroNVHoan")));
+            p.setNhanVienHoanTien(nvHoan);
+        }
 
         return p;
     }

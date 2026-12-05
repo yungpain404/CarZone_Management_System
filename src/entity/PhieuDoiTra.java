@@ -4,7 +4,10 @@ import java.util.Date;
 import java.util.Objects;
 
 import enums.TrangThaiThanhToan;
+import enums.TrangThaiHoanTien;
+import enums.PhuongThucThanhToan;
 import enums.VaiTro;
+import enums.TrangThaiDoiMoi;
 
 public class PhieuDoiTra {
     private String maPhieuDT;
@@ -13,6 +16,14 @@ public class PhieuDoiTra {
     private Date ngayLap;
     private String lyDoDoiTra;
     private double soTienHoanTra;
+    private TrangThaiHoanTien trangThaiHoanTien;
+    private PhuongThucThanhToan phuongThucHoanTien;
+    private Date ngayHoanTien;
+    private NhanVien nhanVienHoanTien;
+    private String maGiaoDichHoanTien;
+    private TrangThaiDoiMoi trangThaiDoiMoi;
+    private Date ngayBanGiao;
+    private NhanVien nhanVienBanGiao;
 
     public PhieuDoiTra() {
     }
@@ -59,6 +70,15 @@ public class PhieuDoiTra {
         return soTienHoanTra;
     }
 
+    public TrangThaiHoanTien getTrangThaiHoanTien() { return trangThaiHoanTien; }
+    public PhuongThucThanhToan getPhuongThucHoanTien() { return phuongThucHoanTien; }
+    public Date getNgayHoanTien() { return ngayHoanTien; }
+    public NhanVien getNhanVienHoanTien() { return nhanVienHoanTien; }
+    public String getMaGiaoDichHoanTien() { return maGiaoDichHoanTien; }
+    public TrangThaiDoiMoi getTrangThaiDoiMoi() { return trangThaiDoiMoi; }
+    public Date getNgayBanGiao() { return ngayBanGiao; }
+    public NhanVien getNhanVienBanGiao() { return nhanVienBanGiao; }
+
     public void setHoaDon(HoaDon hoaDon) {
         if (hoaDon == null || hoaDon.getTrangThaiThanhToan() != TrangThaiThanhToan.DA_THANH_TOAN) throw new IllegalArgumentException("Hóa đơn gốc không hợp lệ.");
         this.hoaDon = hoaDon;
@@ -88,6 +108,22 @@ public class PhieuDoiTra {
         }
         this.soTienHoanTra = soTienHoanTra;
     }
+
+    public void setTrangThaiHoanTien(TrangThaiHoanTien trangThaiHoanTien) {
+        if (trangThaiHoanTien == null) throw new IllegalArgumentException("Trạng thái hoàn tiền không hợp lệ.");
+        this.trangThaiHoanTien = trangThaiHoanTien;
+    }
+
+    public void setPhuongThucHoanTien(PhuongThucThanhToan phuongThucHoanTien) { this.phuongThucHoanTien = phuongThucHoanTien; }
+    public void setNgayHoanTien(Date ngayHoanTien) { this.ngayHoanTien = ngayHoanTien == null ? null : new Date(ngayHoanTien.getTime()); }
+    public void setNhanVienHoanTien(NhanVien nhanVienHoanTien) { this.nhanVienHoanTien = nhanVienHoanTien; }
+    public void setMaGiaoDichHoanTien(String maGiaoDichHoanTien) { this.maGiaoDichHoanTien = maGiaoDichHoanTien; }
+    public void setTrangThaiDoiMoi(TrangThaiDoiMoi trangThaiDoiMoi) {
+        if (trangThaiDoiMoi == null) throw new IllegalArgumentException("Trạng thái đổi mới linh kiện không hợp lệ.");
+        this.trangThaiDoiMoi = trangThaiDoiMoi;
+    }
+    public void setNgayBanGiao(Date ngayBanGiao) { this.ngayBanGiao = ngayBanGiao == null ? null : new Date(ngayBanGiao.getTime()); }
+    public void setNhanVienBanGiao(NhanVien nhanVienBanGiao) { this.nhanVienBanGiao = nhanVienBanGiao; }
 
     public void setMaPhieuDT(String maPhieuDT) {
 

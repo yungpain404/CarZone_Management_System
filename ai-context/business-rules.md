@@ -5,7 +5,7 @@ Nguồn: báo cáo `Nhom01_v3_ApplicationDevelopment.docx`, bảng Q&A, và migr
 ## 1. Vai trò và quyền
 | Vai trò (`VaiTro`) | Được làm | Không được |
 |---|---|---|
-| `CHU_CUA_HANG` (duy nhất 1 người, DB có chỉ mục unique) | CRUD dịch vụ, linh kiện, tài khoản/nhân viên, khuyến mãi; tự theo dõi cảnh báo tồn kho; xem báo cáo doanh thu, lịch sử; **toàn quyền quản trị Sao lưu & Phục hồi CSDL** (thủ công, phục hồi chuỗi liên hoàn, cấu hình & chạy tiến trình tự động Quartz/kết ca) | |
+| `CHU_CUA_HANG` (duy nhất 1 người, DB có chỉ mục unique) | CRUD dịch vụ, linh kiện, tài khoản/nhân viên, khuyến mãi; tự theo dõi cảnh báo tồn kho; xem báo cáo doanh thu, lịch sử; **toàn quyền quản trị Sao lưu & Phục hồi CSDL** (thủ công, phục hồi chuỗi liên hoàn, cấu hình & chạy tiến trình tự động Quartz/kết ca) | Lập/tìm kiếm/xử lý phiếu đổi trả và xử lý linh kiện khách trả |
 | `TIEP_NHAN_VIEN` | Quản lý khách hàng, xe, phiếu sửa chữa, hóa đơn, thanh toán, phiếu đổi trả; tra cứu lịch sử; xem thống kê phiếu lập/đổi trả **của mình** | Sửa dịch vụ/linh kiện do kỹ thuật viên ghi; truy cập chức năng Sao lưu & Phục hồi CSDL |
 | `KY_THUAT_VIEN` | Xem/cập nhật phiếu **được giao**; tra cứu; xem thống kê dịch vụ/linh kiện đã sửa **của mình** | Gửi yêu cầu nhập linh kiện; xem phiếu người khác; xem số liệu người khác; truy cập chức năng Sao lưu & Phục hồi CSDL |
 
@@ -50,7 +50,11 @@ Nguồn: báo cáo `Nhom01_v3_ApplicationDevelopment.docx`, bảng Q&A, và migr
 - Xe: biển số duy nhất; bắt buộc có chủ xe; số km không giảm; năm sản xuất ≤ năm hiện tại.
 - Khách hàng: SĐT đúng 10 số, bắt đầu bằng 0, duy nhất (V2); CCCD nếu có thì không trùng; có `thanhVienThanThiet` và `diemTichLuy ≥ 0` (V2).
 - Tài khoản: tên đăng nhập khớp vai trò của nhân viên; mật khẩu ≥ 8 ký tự gồm chữ hoa, chữ thường, số, ký tự đặc biệt; lưu dạng băm SHA-256 (hex in hoa).
-- Đổi trả: hóa đơn `DA_THANH_TOAN`, ≤ 7 ngày từ ngày lập hóa đơn, lý do không rỗng; chỉ Tiếp nhận viên lập phiếu.
+- Đổi trả: hóa đơn `DA_THANH_TOAN`, ≤ 7 ngày từ ngày lập hóa đơn, lý do không rỗng; chỉ Tiếp nhận viên lập phiếu. Số tiền hoàn trên phiếu là nghĩa vụ dự kiến; chỉ ghi doanh thu giảm sau khi khoản tiền thực tế đã được hoàn, kèm phương thức, thời điểm, nhân viên và mã giao dịch nếu chuyển khoản. Phiếu cũ có khoản hoàn chưa được ghi nhận thanh toán được chuyển về `CHO_HOAN_TIEN`; Tiếp nhận viên có thể xác nhận sau khi thực trả, không cần trạng thái đối soát riêng. Chủ cửa hàng theo dõi dòng tiền vào/ra qua báo cáo.
+- Linh kiện khách giao lại được ghi nhận riêng theo số lượng; Kỹ thuật viên được phân công chọn một trong hai hướng: nhập kho khả dụng hoặc nhập kho linh kiện lỗi. DB lưu hai số lượng tồn riêng; chỉ tồn khả dụng tham gia xuất bán và cảnh báo thiếu hàng, tồn lỗi không được dùng thay thế tồn khả dụng. Trigger cộng đúng loại tồn theo hướng chọn. Việc hoàn tiền không thay đổi tồn kho; phần chưa phân loại vẫn chờ xử lý.
+- Đổi mới linh kiện: chỉ áp dụng cho dòng linh kiện và trong phiên bản hiện tại linh kiện cấp mới cùng mã với linh kiện cũ; số lượng khách giao lại phải bằng số lượng đổi. KTV được phân công phải phân loại đủ linh kiện cũ trước; khi cấp linh kiện mới, DB kiểm tra và trừ tồn khả dụng đúng một lần. KTV ghi nhận lắp đặt và kết quả kiểm tra (`DAT`/`CHUA_DAT`); chỉ khi mọi dòng đổi mới có lần kiểm tra mới nhất đạt thì phiếu chờ TNV bàn giao. TNV xác nhận bàn giao mới hoàn tất phiếu, lưu nhân viên và thời điểm; phiếu hoàn tất không chuyển ngược trạng thái.
+- Sửa lại miễn phí dịch vụ: chỉ áp dụng cho dòng dịch vụ. KTV được phân công ghi nhận đã sửa lại miễn phí; thao tác không phát sinh hoàn tiền hoặc thay đổi tồn kho. Phiếu chỉ chờ bàn giao khi tất cả dịch vụ cần sửa lại đã được ghi nhận hoàn thành và mọi dòng đổi mới linh kiện (nếu có) đã lắp đặt, kiểm tra đạt. TNV xác nhận bàn giao để hoàn tất phiếu.
+- Nhật ký phân loại linh kiện cũ và nhật ký cấp/lắp/kiểm tra đổi mới dùng chung bảng `XuLyLinhKienDoiTra`; `loaiThaoTac` phân biệt từng bước. Tổng số lượng đã phân loại chỉ cộng các dòng `PHAN_LOAI_LINH_KIEN`.
 - Hóa đơn: mỗi phiếu sửa chữa tối đa 1 hóa đơn (`UQ_HoaDon_maPhieu`); chỉ Tiếp nhận viên lập.
 - Bảo hành: điện 6 tháng; động cơ/hộp số 6 tháng hoặc 5000 km; thay dầu và phụ kiện 3 tháng hoặc 3000 km (từ ngày lập hóa đơn).
 

@@ -306,25 +306,24 @@ public class ThongKeTiepNhan_DAO {
             mapVal(data, "xuHuong7Ngay").put(DAY_KEY_FMT.format(tmp.getTime()), 0);
         }
 
-        String sqlKpi = "SELECT " +
-            " SUM(CASE WHEN CAST(p.ngayLap AS DATE) = CAST(SYSDATETIME() AS DATE) THEN 1 ELSE 0 END) AS soPhieuHomNay," +
-            " ISNULL(SUM(CASE WHEN CAST(p.ngayLap AS DATE) = CAST(SYSDATETIME() AS DATE) THEN v.soTienHoanTra ELSE 0 END), 0) AS tienHoanHomNay," +
-            " COUNT(*) AS soPhieuThangNay," +
-            " ISNULL(SUM(v.soTienHoanTra), 0) AS tienHoanThangNay" +
-            " FROM PhieuDoiTra p" +
-            " JOIN vw_PhieuDoiTra_HoanTien v ON v.maPhieuDT = p.maPhieuDT" +
-            " WHERE YEAR(p.ngayLap) = YEAR(SYSDATETIME()) AND MONTH(p.ngayLap) = MONTH(SYSDATETIME())";
-
-        List<Object> kpiParams = new ArrayList<>();
-        String kpiFilter = sqlKpi;
-        if (maNVTiepNhan != null && !maNVTiepNhan.isBlank()) {
-            kpiFilter += " AND p.maNV = ?";
-            kpiParams.add(maNVTiepNhan);
-        }
+        boolean locNhanVien = maNVTiepNhan != null && !maNVTiepNhan.isBlank();
+        String locPhieuHomNay = locNhanVien ? " AND p.maNV = ?" : "";
+        String locHoanHomNay = locNhanVien ? " AND v.maNV = ?" : "";
+        String locPhieuThang = locNhanVien ? " AND p.maNV = ?" : "";
+        String locHoanThang = locNhanVien ? " AND v.maNV = ?" : "";
+        String kpiFilter = "SELECT " +
+            "(SELECT COUNT(*) FROM PhieuDoiTra p WHERE CAST(p.ngayLap AS DATE)=CAST(SYSDATETIME() AS DATE)" + locPhieuHomNay + ") AS soPhieuHomNay," +
+            "(SELECT COALESCE(SUM(v.soTienHoanTra),0) FROM vw_PhieuDoiTra_HoanTien v WHERE CAST(v.ngayLap AS DATE)=CAST(SYSDATETIME() AS DATE)" + locHoanHomNay + ") AS tienHoanHomNay," +
+            "(SELECT COUNT(*) FROM PhieuDoiTra p WHERE YEAR(p.ngayLap)=YEAR(SYSDATETIME()) AND MONTH(p.ngayLap)=MONTH(SYSDATETIME())" + locPhieuThang + ") AS soPhieuThangNay," +
+            "(SELECT COALESCE(SUM(v.soTienHoanTra),0) FROM vw_PhieuDoiTra_HoanTien v WHERE YEAR(v.ngayLap)=YEAR(SYSDATETIME()) AND MONTH(v.ngayLap)=MONTH(SYSDATETIME())" + locHoanThang + ") AS tienHoanThangNay";
 
         try (Connection con = DbUtil.getConnection();
              PreparedStatement ps = con.prepareStatement(kpiFilter)) {
-            for (int i = 0; i < kpiParams.size(); i++) ps.setObject(i + 1, kpiParams.get(i));
+            int paramIndex = 1;
+            if (locNhanVien) ps.setString(paramIndex++, maNVTiepNhan);
+            if (locNhanVien) ps.setString(paramIndex++, maNVTiepNhan);
+            if (locNhanVien) ps.setString(paramIndex++, maNVTiepNhan);
+            if (locNhanVien) ps.setString(paramIndex, maNVTiepNhan);
             try (ResultSet rs = ps.executeQuery()) {
                 if (rs.next()) {
                     data.put("soPhieuHomNay", rs.getInt("soPhieuHomNay"));
