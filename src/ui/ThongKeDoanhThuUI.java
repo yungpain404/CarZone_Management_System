@@ -5,9 +5,6 @@ import enums.VaiTro;
 import business.ThongKeDoanhThu_Business;
 import business.ThongKeDoanhThu_Business.BaoCao;
 import business.ThongKeDoanhThu_Business.Dong;
-import com.toedter.calendar.JDateChooser;
-import com.toedter.calendar.JTextFieldDateEditor;
-
 import javax.imageio.ImageIO;
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
@@ -32,7 +29,7 @@ public class ThongKeDoanhThuUI extends JPanel {
     private final NhanVien nhanVien;
     private final ThongKeDoanhThu_Business controller = new ThongKeDoanhThu_Business();
     private final JComboBox<String> cboLoai = new JComboBox<>(new String[]{ThongKeDoanhThu_Business.DOANH_THU, ThongKeDoanhThu_Business.XE_PHIEU, ThongKeDoanhThu_Business.DICH_VU_LINH_KIEN});
-    private final JDateChooser dcTuNgay = createDateChooser(164), dcDenNgay = createDateChooser(164);
+    private final DatePickerField dpTuNgay = new DatePickerField(), dpDenNgay = new DatePickerField();
     private final JButton btnXem = new JButton("Xem");
     private final JButton btnXuat = new JButton("Xuất báo cáo");
     private final JLabel lblError = label("", 12, RED, Font.PLAIN);
@@ -51,9 +48,9 @@ public class ThongKeDoanhThuUI extends JPanel {
         add(buildContent(), BorderLayout.CENTER);
         bindActions();
         Date today = Date.from(LocalDate.now().atStartOfDay(java.time.ZoneId.systemDefault()).toInstant());
-        dcTuNgay.setDate(today);
-        dcDenNgay.setDate(today);
-        SwingUtilities.invokeLater(() -> { dcTuNgay.getCalendarButton().requestFocusInWindow(); taiBaoCao(); });
+        dpTuNgay.setDate(today);
+        dpDenNgay.setDate(today);
+        SwingUtilities.invokeLater(() -> taiBaoCao());
     }
 
     private JComponent buildContent() {
@@ -89,8 +86,8 @@ public class ThongKeDoanhThuUI extends JPanel {
         card.setAlignmentX(Component.LEFT_ALIGNMENT);
         GridBagConstraints g = new GridBagConstraints(); g.gridy=0; g.insets=new Insets(0, 0, 0, 12); g.anchor=GridBagConstraints.WEST;
         addField(card, g, "Loại báo cáo", cboLoai, 0, 0.28);
-        addField(card, g, "Từ ngày", dcTuNgay, 1, 0.20);
-        addField(card, g, "Đến ngày", dcDenNgay, 2, 0.20);
+        addField(card, g, "Từ ngày", dpTuNgay, 1, 0.20);
+        addField(card, g, "Đến ngày", dpDenNgay, 2, 0.20);
         btnXem.setFont(new Font("SansSerif", Font.BOLD, 13));
         btnXem.setForeground(WHITE);
         btnXem.setBackground(PRIMARY);
@@ -142,21 +139,21 @@ public class ThongKeDoanhThuUI extends JPanel {
         p.add(label(caption, 13, BODY, Font.PLAIN), BorderLayout.NORTH);
         field.setFont(new Font("SansSerif", Font.PLAIN, 13));
         field.setPreferredSize(new Dimension(caption.equals("Loại báo cáo") ? 216 : 164, 44));
-        if (!(field instanceof JDateChooser)) {
+        if (!(field instanceof DatePickerField)) {
             field.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createLineBorder(INPUT), new EmptyBorder(0, 10, 0, 10)));
         }
         p.add(field, BorderLayout.CENTER); GridBagConstraints g=(GridBagConstraints)base.clone(); g.gridx=x; g.weightx=weight; g.fill=GridBagConstraints.HORIZONTAL; card.add(p,g);
     }
 
     private void bindActions() {
-        dcTuNgay.addPropertyChangeListener("date", e -> { clearError(); capNhatTrangThaiXuat(); });
-        dcDenNgay.addPropertyChangeListener("date", e -> { clearError(); capNhatTrangThaiXuat(); });
+        dpTuNgay.setOnDateChanged(() -> { clearError(); capNhatTrangThaiXuat(); });
+        dpDenNgay.setOnDateChanged(() -> { clearError(); capNhatTrangThaiXuat(); });
     }
 
     private void taiBaoCao() {
         if(loading)return;
         LocalDate from,to;
-        try { from=UIInputRules.readDate(dcTuNgay); to=UIInputRules.readDate(dcDenNgay);
+        try { from=UIInputRules.readDate(dpTuNgay); to=UIInputRules.readDate(dpDenNgay);
             if(to.isBefore(from)) throw new IllegalArgumentException("Ngày kết thúc phải bằng hoặc sau ngày bắt đầu.");
         } catch(DateTimeParseException|IllegalArgumentException ex){showError(ex.getMessage()==null?"Ngày phải có định dạng dd/MM/yyyy.":ex.getMessage());return;}
         setLoading(true); clearError();
@@ -255,7 +252,7 @@ public class ThongKeDoanhThuUI extends JPanel {
     private void capNhatTrangThaiXuat(){
         boolean current=baoCao!=null&&!loading&&baoCao.loai.equals(loai);
         if(current){
-            try{current=baoCao.tuNgay.equals(UIInputRules.readDate(dcTuNgay))&&baoCao.denNgay.equals(UIInputRules.readDate(dcDenNgay));}
+            try{current=baoCao.tuNgay.equals(UIInputRules.readDate(dpTuNgay))&&baoCao.denNgay.equals(UIInputRules.readDate(dpDenNgay));}
             catch(DateTimeParseException ex){current=false;}
         }
         btnXuat.setEnabled(current);
@@ -296,7 +293,7 @@ public class ThongKeDoanhThuUI extends JPanel {
     }
 
     private void renderEmpty(){reportContent.removeAll();reportContent.revalidate();reportContent.repaint();}
-    private void setLoading(boolean value){loading=value;cboLoai.setEnabled(!value);dcTuNgay.setEnabled(!value);dcDenNgay.setEnabled(!value);dcTuNgay.getCalendarButton().setEnabled(!value);dcDenNgay.getCalendarButton().setEnabled(!value);btnXem.setEnabled(!value);capNhatTrangThaiXuat();}
+    private void setLoading(boolean value){loading=value;cboLoai.setEnabled(!value);dpTuNgay.setEnabled(!value);dpDenNgay.setEnabled(!value);btnXem.setEnabled(!value);capNhatTrangThaiXuat();}
     private void showError(String message){lblError.setText(message==null?"Có lỗi khi tải dữ liệu.":message);}
     private void clearError(){lblError.setText("");}
     private static Component leftGap(int height){JComponent gap=(JComponent)Box.createRigidArea(new Dimension(0,height));gap.setAlignmentX(Component.LEFT_ALIGNMENT);return gap;}
@@ -304,24 +301,6 @@ public class ThongKeDoanhThuUI extends JPanel {
     private static JLabel label(String text,int size,Color color,int style){JLabel l=new JLabel(text);l.setFont(new Font("SansSerif",style,size));l.setForeground(color);return l;}
     private static String money(double n){return new java.text.DecimalFormat("#,##0",java.text.DecimalFormatSymbols.getInstance(java.util.Locale.forLanguageTag("vi-VN"))).format(n);}
 
-    private static JDateChooser createDateChooser(int width) {
-        JDateChooser chooser = new JDateChooser();
-        chooser.setDateFormatString("dd/MM/yyyy");
-        chooser.setPreferredSize(new Dimension(width, 44));
-        chooser.setBackground(WHITE);
-        if (chooser.getDateEditor() instanceof JTextFieldDateEditor editor) {
-            editor.setEditable(false);
-            editor.setFont(new Font("SansSerif", Font.PLAIN, 13));
-            editor.setBorder(new EmptyBorder(0, 10, 0, 2));
-            editor.setMargin(new Insets(0, 0, 0, 0));
-        }
-        JButton calendar = chooser.getCalendarButton();
-        calendar.setPreferredSize(new Dimension(32, 34));
-        calendar.setFocusable(false);
-        calendar.setMargin(new Insets(0, 0, 0, 0));
-        chooser.setBorder(new TraCuuUI.RoundedLineBorder(INPUT, 10));
-        return chooser;
-    }
 
     private static class BarChart extends JPanel {
         private final String[] labels;
