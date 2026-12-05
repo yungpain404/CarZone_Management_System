@@ -1,7 +1,5 @@
 package ui;
 
-import com.toedter.calendar.JDateChooser;
-import com.toedter.calendar.JTextFieldDateEditor;
 import business.KhuyenMai_Business;
 import entity.DichVu;
 import entity.KhuyenMai;
@@ -43,8 +41,8 @@ public class QuanLyKhuyenMaiUI extends JPanel {
 
     private final KhuyenMai_Business controller = new KhuyenMai_Business();
     private final JTextField txtQuery = new JTextField();
-    private final JDateChooser dcTuNgay = createDateChooser(null, 165);
-    private final JDateChooser dcDenNgay = createDateChooser(null, 165);
+    private final DatePickerField dpTuNgay = new DatePickerField(null);
+    private final DatePickerField dpDenNgay = new DatePickerField(null);
     private final JButton btnSearch = button("Tìm kiếm", true);
     private final JButton btnReset = button("Làm mới", false);
     private final JButton btnAdd = button("Thêm chương trình", true);
@@ -137,8 +135,8 @@ public class QuanLyKhuyenMaiUI extends JPanel {
         g.fill = GridBagConstraints.HORIZONTAL;
         g.insets = new Insets(0, 0, 0, 12);
         addSearchField(row, g, "Tìm mã / tên", txtQuery, 0, 0.34, 255);
-        addSearchField(row, g, "Từ ngày", dcTuNgay, 1, 0.22, 165);
-        addSearchField(row, g, "Đến ngày", dcDenNgay, 2, 0.22, 165);
+        addSearchField(row, g, "Từ ngày", dpTuNgay, 1, 0.22, 165);
+        addSearchField(row, g, "Đến ngày", dpDenNgay, 2, 0.22, 165);
         JPanel buttons = new JPanel(new BorderLayout(0, 6));
         buttons.setOpaque(false);
         buttons.add(label(" ", 12, BODY, Font.PLAIN), BorderLayout.NORTH);
@@ -165,14 +163,8 @@ public class QuanLyKhuyenMaiUI extends JPanel {
         field.setFont(new Font("SansSerif", Font.PLAIN, 13));
         field.setPreferredSize(new Dimension(width, 44));
         field.setBackground(WHITE);
-        if (field instanceof JDateChooser chooser) {
-            chooser.setBorder(new RoundedBorder(new Color(0xC9D5E5), 10));
-            if (chooser.getDateEditor() instanceof JTextFieldDateEditor editor) {
-                editor.setEditable(false);
-                editor.setBorder(new EmptyBorder(0, 10, 0, 2));
-            }
-            chooser.getCalendarButton().setFocusable(false);
-            chooser.getCalendarButton().setPreferredSize(new Dimension(32, 34));
+        if (field instanceof DatePickerField) {
+            // DatePickerField tự vẽ border và nút lịch, không cần cấu hình thêm
         } else {
             field.setBorder(BorderFactory.createCompoundBorder(new RoundedBorder(new Color(0xC9D5E5), 10), new EmptyBorder(0, 11, 0, 10)));
         }
@@ -201,8 +193,8 @@ public class QuanLyKhuyenMaiUI extends JPanel {
             @Override public void removeUpdate(DocumentEvent e) { clearError(); updateActions(); }
             @Override public void changedUpdate(DocumentEvent e) { clearError(); updateActions(); }
         });
-        dcTuNgay.addPropertyChangeListener("date", e -> updateActions());
-        dcDenNgay.addPropertyChangeListener("date", e -> updateActions());
+        dpTuNgay.setOnDateChanged(() -> updateActions());
+        dpDenNgay.setOnDateChanged(() -> updateActions());
         txtQuery.addKeyListener(new KeyAdapter() {
             @Override public void keyPressed(KeyEvent e) { if (e.getKeyCode() == KeyEvent.VK_ESCAPE && !txtQuery.getText().isBlank()) reset(); }
         });
@@ -211,14 +203,14 @@ public class QuanLyKhuyenMaiUI extends JPanel {
     private void search() {
         String keyword = txtQuery.getText().trim();
         if (!UIInputRules.isSearch(keyword)) { showError("Từ khóa tìm kiếm tối đa 150 ký tự; chỉ nhập chữ, số và dấu câu."); txtQuery.requestFocusInWindow(); return; }
-        boolean hasFrom = dcTuNgay.getDate() != null;
-        boolean hasThrough = dcDenNgay.getDate() != null;
+        boolean hasFrom = dpTuNgay.getDate() != null;
+        boolean hasThrough = dpDenNgay.getDate() != null;
         if (keyword.isBlank() && !hasFrom && !hasThrough) return;
         LocalDate fromDate = null;
         LocalDate throughDate = null;
         try {
-            if (hasFrom) fromDate = UIInputRules.readDate(dcTuNgay);
-            if (hasThrough) throughDate = UIInputRules.readDate(dcDenNgay);
+            if (hasFrom) fromDate = UIInputRules.readDate(dpTuNgay);
+            if (hasThrough) throughDate = UIInputRules.readDate(dpDenNgay);
         } catch (DateTimeParseException ex) {
             showError("Ngày tìm kiếm phải đúng định dạng dd/MM/yyyy và là ngày hợp lệ.");
             return;
@@ -258,8 +250,8 @@ public class QuanLyKhuyenMaiUI extends JPanel {
 
     private void reset() {
         txtQuery.setText("");
-        dcTuNgay.setDate(null);
-        dcDenNgay.setDate(null);
+        dpTuNgay.setDate(null);
+        dpDenNgay.setDate(null);
         results = new ArrayList<>();
         selectedDetails = null;
         searched = false;
@@ -429,8 +421,8 @@ public class QuanLyKhuyenMaiUI extends JPanel {
         dialog.setVisible(true);
         if (dialog.saved != null) {
             txtQuery.setText(dialog.saved.getMaKM());
-            dcTuNgay.setDate(normalizedDate(dialog.saved.getNgayBatDau()));
-            dcDenNgay.setDate(normalizedDate(dialog.saved.getNgayKetThuc()));
+            dpTuNgay.setDate(normalizedDate(dialog.saved.getNgayBatDau()));
+            dpDenNgay.setDate(normalizedDate(dialog.saved.getNgayKetThuc()));
             search();
         }
     }
@@ -439,17 +431,15 @@ public class QuanLyKhuyenMaiUI extends JPanel {
         btnEdit.setEnabled(!busy && selectedDetails != null && searched);
         btnAdd.setEnabled(!busy);
         btnSearch.setEnabled(!busy && (!txtQuery.getText().trim().isEmpty()
-                || dcTuNgay.getDate() != null || dcDenNgay.getDate() != null));
+                || dpTuNgay.getDate() != null || dpDenNgay.getDate() != null));
         btnReset.setEnabled(!busy);
     }
 
     private void setBusy(boolean value) {
         busy = value;
         txtQuery.setEnabled(!value);
-        dcTuNgay.setEnabled(!value);
-        dcDenNgay.setEnabled(!value);
-        dcTuNgay.getCalendarButton().setEnabled(!value);
-        dcDenNgay.getCalendarButton().setEnabled(!value);
+        dpTuNgay.setEnabled(!value);
+        dpDenNgay.setEnabled(!value);
         table.setEnabled(!value);
         updateActions();
         if (value) lblStatus.setText("Đang xử lý…");
@@ -508,26 +498,8 @@ public class QuanLyKhuyenMaiUI extends JPanel {
         };
     }
 
-    private static JDateChooser createDateChooser(Date value, int width) {
-        JDateChooser chooser = new JDateChooser();
-        chooser.setDateFormatString("dd/MM/yyyy");
-        chooser.setDate(normalizedDate(value));
-        chooser.setPreferredSize(new Dimension(width, 44));
-        chooser.setBackground(WHITE);
-        if (chooser.getDateEditor() instanceof JTextFieldDateEditor editor) {
-            editor.setEditable(false);
-            editor.setBackground(WHITE);
-            editor.setFont(new Font("SansSerif", Font.PLAIN, 13));
-            editor.setBorder(new EmptyBorder(0, 10, 0, 2));
-        }
-        chooser.getCalendarButton().setFocusable(false);
-        chooser.getCalendarButton().setPreferredSize(new Dimension(32, 34));
-        chooser.setBorder(new RoundedBorder(new Color(0xC9D5E5), 10));
-        return chooser;
-    }
-
-    private static JDateChooser dateSpinner(Date value) {
-        return createDateChooser(value, 165);
+    private static DatePickerField dateSpinner(Date value) {
+        return new DatePickerField(value);
     }
 
     private static Date normalizedDate(Date date) {
@@ -576,8 +548,8 @@ public class QuanLyKhuyenMaiUI extends JPanel {
         private final boolean readOnlyRules;
         private final JTextField txtName = new JTextField();
         private final JSpinner spnPercent = new JSpinner(new SpinnerNumberModel(10.0, 0.01, 100.0, 1.0));
-        private final JDateChooser spnStart = dateSpinner(new Date());
-        private final JDateChooser spnEnd = dateSpinner(new Date());
+        private final DatePickerField spnStart = dateSpinner(new Date());
+        private final DatePickerField spnEnd = dateSpinner(new Date());
         private final JTextArea txtNote = new JTextArea(3, 30);
         private final JLabel lblError = label("", 12, RED, Font.PLAIN);
         private final JLabel lblRule = label("", 12, SUBTLE, Font.PLAIN);
@@ -691,7 +663,7 @@ public class QuanLyKhuyenMaiUI extends JPanel {
             field.setFont(new Font("SansSerif", Font.PLAIN, 13));
             field.setPreferredSize(new Dimension(210, 42));
             field.setBorder(BorderFactory.createCompoundBorder(new RoundedBorder(new Color(0xC9D5E5), 10), new EmptyBorder(0, 10, 0, 10)));
-            if (field instanceof JDateChooser chooser && chooser.getDateEditor() instanceof JTextFieldDateEditor editor) editor.setBorder(new EmptyBorder(0, 10, 0, 2));
+            // DatePickerField tự quản lý border, không cần can thiệp thêm
             cell.add(field, BorderLayout.CENTER);
             parent.add(cell);
         }
