@@ -133,7 +133,8 @@ public class HoaDon_DAO {
         String sql = "{call sp_ThanhToanHoaDon(?, ?, ?)}";
         try (Connection con = DbUtil.getConnection(); CallableStatement cs = con.prepareCall(sql)) {
             cs.setString(1, maHoaDon); cs.setString(2, phuongThucTT.name());
-            if (phuongThucTT == PhuongThucThanhToan.CHUYEN_KHOAN) cs.setString(3, maGiaoDich.trim());
+            if (phuongThucTT == PhuongThucThanhToan.CHUYEN_KHOAN
+                    && maGiaoDich != null && !maGiaoDich.isBlank()) cs.setString(3, maGiaoDich.trim());
             else cs.setNull(3, Types.VARCHAR);
             cs.execute(); return true;
         } catch (SQLException e) { throw new RuntimeException("Lỗi thanh toán hóa đơn: " + e.getMessage(), e); }

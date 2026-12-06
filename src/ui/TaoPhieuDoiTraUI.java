@@ -1723,6 +1723,30 @@ public class TaoPhieuDoiTraUI extends JPanel {
             JPanel content = new JPanel(new BorderLayout(0, 4));
             content.setOpaque(false);
 
+            JPanel pnlLyDoNhanh = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 2));
+            pnlLyDoNhanh.setOpaque(false);
+            JLabel lblLyDoNhanh = new JLabel("Chọn nhanh:");
+            lblLyDoNhanh.setFont(f(Font.BOLD, 12));
+            lblLyDoNhanh.setForeground(C_TEXT_MAIN);
+            pnlLyDoNhanh.add(lblLyDoNhanh);
+            String[] lyDoMacDinh = {
+                    "Linh kiện bị lỗi hoặc hư hỏng",
+                    "Linh kiện không đúng chủng loại",
+                    "Linh kiện thay thế hoạt động không ổn định",
+                    "Dịch vụ chưa khắc phục được lỗi",
+                    "Lỗi cũ tái phát sau sửa chữa"
+            };
+            for (String lyDo : lyDoMacDinh) {
+                JButton btnLyDo = new RoundedButton(lyDo, 8,
+                        new Color(0xEFF6FF), C_WHITE, new Color(0xBFDBFE));
+                btnLyDo.setFont(f(Font.PLAIN, 12));
+                btnLyDo.setForeground(C_PRIMARY);
+                btnLyDo.setToolTipText("Thêm lý do này vào nội dung đề nghị đổi trả");
+                btnLyDo.addActionListener(e -> themLyDoNhanh(lyDo));
+                pnlLyDoNhanh.add(btnLyDo);
+            }
+            content.add(pnlLyDoNhanh, BorderLayout.NORTH);
+
             txtLyDo = new JTextArea(3, 20);
             txtLyDo.setFont(f(Font.PLAIN, 13));
             txtLyDo.setLineWrap(true);
@@ -1734,6 +1758,23 @@ public class TaoPhieuDoiTraUI extends JPanel {
 
             card.add(content, BorderLayout.CENTER);
             return card;
+        }
+
+        private void themLyDoNhanh(String lyDo) {
+            String noiDungHienTai = txtLyDo.getText().trim();
+            boolean daCoLyDo = noiDungHienTai.lines().anyMatch(dong -> dong.trim().equals(lyDo));
+            if (daCoLyDo) return;
+
+            String noiDungMoi = noiDungHienTai.isEmpty() ? lyDo : noiDungHienTai + "\n" + lyDo;
+            if (noiDungMoi.length() > 500) {
+                lblStatus.setText("Nội dung tối đa 500 ký tự; không thể thêm lý do này.");
+                lblStatus.setForeground(C_DANGER);
+                return;
+            }
+
+            txtLyDo.setText(noiDungMoi);
+            txtLyDo.setCaretPosition(txtLyDo.getDocument().getLength());
+            txtLyDo.requestFocusInWindow();
         }
 
         private JPanel buildModalFooter() {

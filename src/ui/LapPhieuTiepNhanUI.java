@@ -496,7 +496,6 @@ public class LapPhieuTiepNhanUI extends JPanel {
         private boolean dangChonGoiYKhachHang;
         private JComboBox<String> cboXe;
         private JComboBox<String> cboKtv;
-        private JTextField txtMaPhieu;
         private JTextField txtThoiGian;
         private JTextField txtNguoiTiepNhan;
         private JTextArea txtYeuCauKhach;
@@ -568,7 +567,7 @@ public class LapPhieuTiepNhanUI extends JPanel {
             pnlC1.setLayout(new BoxLayout(pnlC1, BoxLayout.Y_AXIS));
             pnlC1.setOpaque(false);
 
-            JPanel row1 = new JPanel(new GridLayout(1, 3, 10, 0));
+            JPanel row1 = new JPanel(new GridLayout(1, 2, 10, 0));
             row1.setOpaque(false);
             row1.setMaximumSize(new Dimension(Integer.MAX_VALUE, 58));
             row1.setAlignmentX(0.0f);
@@ -603,19 +602,13 @@ public class LapPhieuTiepNhanUI extends JPanel {
                     return lbl;
                 }
             });
-            row1.add(wrapFieldModal("Kỹ thuật viên chính phụ trách", cboKtv));
-
             pnlC1.add(row1);
             pnlC1.add(Box.createVerticalStrut(10));
 
-            JPanel row2 = new JPanel(new GridLayout(1, 3, 10, 0));
+            JPanel row2 = new JPanel(new GridLayout(1, 2, 10, 0));
             row2.setOpaque(false);
             row2.setMaximumSize(new Dimension(Integer.MAX_VALUE, 58));
             row2.setAlignmentX(0.0f);
-
-            String txtMa = phieuCanSua != null ? phieuCanSua.getMaPhieu() : "";
-            txtMaPhieu = taoTextFieldModal(txtMa, false);
-            row2.add(wrapFieldModal("Mã phiếu", txtMaPhieu));
 
             String txtTime = phieuCanSua != null && phieuCanSua.getNgayGioTiepNhan() != null ?
                     timeFmt.format(phieuCanSua.getNgayGioTiepNhan()) : timeFmt.format(new Date());
@@ -657,6 +650,14 @@ public class LapPhieuTiepNhanUI extends JPanel {
             row3.add(wrapFieldModal("Tình trạng xe khi tiếp nhận (vết xước, đèn báo lỗi, móp méo...)", spTt));
 
             pnlC1.add(row3);
+            pnlC1.add(Box.createVerticalStrut(10));
+
+            JPanel row4 = new JPanel(new GridLayout(1, 1, 10, 0));
+            row4.setOpaque(false);
+            row4.setMaximumSize(new Dimension(Integer.MAX_VALUE, 58));
+            row4.setAlignmentX(0.0f);
+            row4.add(wrapFieldModal("Kỹ thuật viên chính phụ trách", cboKtv));
+            pnlC1.add(row4);
 
             card1.add(pnlC1, BorderLayout.CENTER);
             pnl.add(card1);
@@ -796,7 +797,10 @@ public class LapPhieuTiepNhanUI extends JPanel {
             listGoiYKhachHang.addMouseListener(new MouseAdapter() {
                 @Override public void mousePressed(MouseEvent e) {
                     int index = listGoiYKhachHang.locationToIndex(e.getPoint());
-                    if (index >= 0) chonKhachHangTuGoiY(modelGoiYKhachHang.get(index));
+                    Rectangle bounds = index >= 0 ? listGoiYKhachHang.getCellBounds(index, index) : null;
+                    if (bounds != null && bounds.contains(e.getPoint())) {
+                        chonKhachHangTuGoiY(modelGoiYKhachHang.get(index));
+                    }
                 }
             });
             listGoiYKhachHang.addKeyListener(new KeyAdapter() {
@@ -810,7 +814,7 @@ public class LapPhieuTiepNhanUI extends JPanel {
             popupGoiYKhachHang = new JPopupMenu();
             popupGoiYKhachHang.setBorder(BorderFactory.createLineBorder(C_BORDER));
             popupGoiYKhachHang.add(new JScrollPane(listGoiYKhachHang));
-            popupGoiYKhachHang.setFocusable(true);
+            popupGoiYKhachHang.setFocusable(false);
 
             timerGoiYKhachHang = new javax.swing.Timer(300, e -> timGoiYKhachHang());
             timerGoiYKhachHang.setRepeats(false);
@@ -830,11 +834,32 @@ public class LapPhieuTiepNhanUI extends JPanel {
             });
             txtKhachHang.addKeyListener(new KeyAdapter() {
                 @Override public void keyPressed(KeyEvent e) {
-                    if (e.getKeyCode() == KeyEvent.VK_DOWN && popupGoiYKhachHang.isVisible()) {
-                        listGoiYKhachHang.requestFocusInWindow();
-                        if (!modelGoiYKhachHang.isEmpty()) listGoiYKhachHang.setSelectedIndex(0);
+                    if (e.getKeyCode() == KeyEvent.VK_DOWN && popupGoiYKhachHang.isVisible()
+                            && !modelGoiYKhachHang.isEmpty()) {
+                        int next = listGoiYKhachHang.getSelectedIndex() < 0 ? 0
+                                : Math.min(listGoiYKhachHang.getSelectedIndex() + 1, modelGoiYKhachHang.size() - 1);
+                        listGoiYKhachHang.setSelectedIndex(next);
+                        listGoiYKhachHang.ensureIndexIsVisible(next);
+                        e.consume();
+                    } else if (e.getKeyCode() == KeyEvent.VK_UP && popupGoiYKhachHang.isVisible()
+                            && !modelGoiYKhachHang.isEmpty()) {
+                        int prev = Math.max(0, listGoiYKhachHang.getSelectedIndex() - 1);
+                        listGoiYKhachHang.setSelectedIndex(prev);
+                        listGoiYKhachHang.ensureIndexIsVisible(prev);
+                        e.consume();
+                    } else if (e.getKeyCode() == KeyEvent.VK_ENTER) {
+                        KhachHang kh = popupGoiYKhachHang.isVisible()
+                                ? listGoiYKhachHang.getSelectedValue() : null;
+                        if (kh == null && popupGoiYKhachHang.isVisible() && !modelGoiYKhachHang.isEmpty()) {
+                            kh = modelGoiYKhachHang.getElementAt(0);
+                        }
+                        if (kh != null) {
+                            chonKhachHangTuGoiY(kh);
+                            e.consume();
+                        }
                     } else if (e.getKeyCode() == KeyEvent.VK_ESCAPE) {
                         popupGoiYKhachHang.setVisible(false);
+                        e.consume();
                     }
                 }
             });
@@ -1006,7 +1031,6 @@ public class LapPhieuTiepNhanUI extends JPanel {
 
                     String maKtvUuTien = null;
                     if (phieuCanSua != null) {
-                        txtMaPhieu.setText(phieuCanSua.getMaPhieu());
                         txtThoiGian.setText(phieuCanSua.getNgayGioTiepNhan() != null ? timeFmt.format(phieuCanSua.getNgayGioTiepNhan()) : timeFmt.format(new Date()));
                         txtNguoiTiepNhan.setText(phieuCanSua.getNhanVienLap() != null ? phieuCanSua.getNhanVienLap().getHoTen() : "Tiếp nhận viên");
 
@@ -1101,9 +1125,10 @@ public class LapPhieuTiepNhanUI extends JPanel {
 
             listGoiYDichVu.addMouseListener(new MouseAdapter() {
                 @Override
-                public void mousePressed(MouseEvent e) {
+                public void mouseReleased(MouseEvent e) {
                     int idx = listGoiYDichVu.locationToIndex(e.getPoint());
-                    if (idx >= 0 && idx < modelGoiYDichVu.size()) {
+                    Rectangle bounds = idx >= 0 ? listGoiYDichVu.getCellBounds(idx, idx) : null;
+                    if (bounds != null && bounds.contains(e.getPoint()) && idx < modelGoiYDichVu.size()) {
                         chonDichVuTuGoiY(modelGoiYDichVu.getElementAt(idx));
                     }
                 }
@@ -1142,9 +1167,13 @@ public class LapPhieuTiepNhanUI extends JPanel {
             txtTimDichVu.addFocusListener(new FocusAdapter() {
                 @Override
                 public void focusLost(FocusEvent e) {
-                    if (popupGoiYDichVu.isVisible()) {
-                        popupGoiYDichVu.setVisible(false);
-                    }
+                    Component next = e.getOppositeComponent();
+                    SwingUtilities.invokeLater(() -> {
+                        boolean focusInSuggestions = next != null
+                                && SwingUtilities.isDescendingFrom(next, popupGoiYDichVu);
+                        if (popupGoiYDichVu.isVisible() && !txtTimDichVu.isFocusOwner()
+                                && !focusInSuggestions) popupGoiYDichVu.setVisible(false);
+                    });
                 }
             });
 

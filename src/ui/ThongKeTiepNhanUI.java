@@ -148,7 +148,7 @@ public class ThongKeTiepNhanUI extends JPanel {
         lblKy.setFont(f(Font.BOLD, 12));
         card.add(lblKy);
 
-        cboKyThongKe = new JComboBox<>(new String[]{"7 ngày gần nhất", "Hôm nay", "Tháng này", "Tùy chọn"});
+        cboKyThongKe = new JComboBox<>(new String[]{"Hôm nay", "7 ngày gần nhất", "Tháng này", "Tùy chọn"});
         cboKyThongKe.setFont(f(Font.PLAIN, 13));
         cboKyThongKe.setPreferredSize(new Dimension(140, 32));
 
@@ -212,12 +212,12 @@ public class ThongKeTiepNhanUI extends JPanel {
     private void capNhatNgayTheoKy(int index) {
         switch (index) {
             case 0 -> {
-                Date[] r = controller.layKhoang7NgayGanNhat();
+                Date[] r = controller.layKhoangHomNay();
                 dpTuNgay.setDate(r[0]);
                 dpDenNgay.setDate(r[1]);
             }
             case 1 -> {
-                Date[] r = controller.layKhoangHomNay();
+                Date[] r = controller.layKhoang7NgayGanNhat();
                 dpTuNgay.setDate(r[0]);
                 dpDenNgay.setDate(r[1]);
             }
@@ -231,9 +231,9 @@ public class ThongKeTiepNhanUI extends JPanel {
     }
 
     private void datBoLocMacDinh() {
-        Date[] range7Ngay = controller.layKhoang7NgayGanNhat();
-        dpTuNgay.setDate(range7Ngay[0]);
-        dpDenNgay.setDate(range7Ngay[1]);
+        Date[] homNay = controller.layKhoangHomNay();
+        dpTuNgay.setDate(homNay[0]);
+        dpDenNgay.setDate(homNay[1]);
         cboKyThongKe.setSelectedIndex(0);
         cboTrangThai.setSelectedIndex(0);
     }

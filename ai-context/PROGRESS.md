@@ -3,6 +3,8 @@
 > Đọc đầu phiên, cập nhật khi xong việc; giữ dưới 60 dòng. Mọi agent làm trên nhánh `refactor/three-tier`; chủ repo tự merge.
 
 ## Đã xong
+- **Lý do nhanh khi lập phiếu đổi trả (06/12/2026):** Thêm các nút chọn nhanh cho lỗi/hư hỏng linh kiện, sai chủng loại, linh kiện thay thế không ổn định, dịch vụ chưa đạt và lỗi tái phát; cho phép chọn nhiều lý do, thêm vào nội dung đang nhập không xóa phần mô tả, vẫn hỗ trợ nhập tự do và giữ giới hạn 500 ký tự.
+- **Bỏ mã giao dịch và sửa tải QR VietQR (06/12/2026):** Thanh toán hóa đơn chuyển khoản không cần mã giao dịch; V22 cho phép để trống nhưng giữ mã cũ nếu có. Quick Link trả ảnh khung có vùng QR trắng; UI hiện tự tạo payload NAPAS VietQR gồm MB 970422, số tiền và nội dung hóa đơn, rồi dựng ma trận QR offline bằng ZXing. CRC khớp mẫu chuẩn và ZXing giải mã lại đúng payload.
 - **Tài liệu tổng quan hệ thống gara CarZone (05/12/2026):** Tạo `docs/TONG_QUAN_HE_THONG_CARZONE.md`, tổng hợp vai trò, kiến trúc 3 tầng, luồng tiếp nhận–báo giá–sửa chữa–hóa đơn–đổi trả, tồn kho/nhập hàng, dashboard/báo cáo, bảo mật, dữ liệu, mã nghiệp vụ và hướng dẫn chạy. Ghi rõ migration trong repository không chứng minh DB môi trường đã áp dụng.
 - **Enter tìm kiếm trên Đổi trả và Hóa đơn (05/12/2026):** Enter trong ô lọc chạy tìm và chuyển focus xuống bảng với dòng đầu được chọn. Enter trên danh sách đổi trả hoặc lịch sử hóa đơn mở chi tiết; Enter trên danh sách chờ thanh toán mở quy trình lập hóa đơn/thanh toán cho dòng chọn, không tự xác nhận thanh toán.
 - **Enter trên các danh sách có xem chi tiết (05/12/2026):** Tái sử dụng điều phối phím tắt: Enter từ ô tìm kiếm nhấn Tìm kiếm và focus bảng; Enter trong bảng chọn dòng đầu nếu chưa chọn rồi kích hoạt Xem chi tiết. Áp dụng cho các màn hình có nút Xem chi tiết; danh sách không có hành động xem chi tiết không bị kích hoạt nhầm.
@@ -23,6 +25,7 @@
 - **Hiển thị KTV trong chi tiết phiếu đổi trả (05/12/2026):** Nạp KTV được phân công từ phiếu sửa chữa liên quan và hiển thị họ tên, mã nhân viên trong thẻ thông tin giao dịch của modal chi tiết.
 - **Bộ lọc ngày hóa đơn (04/12/2026):** Danh sách chờ thanh toán và lịch sử hóa đơn mặc định để trống, có kỳ 7 ngày gần nhất cùng bộ lọc ngày; chỉ tải khi bấm Tìm kiếm. Danh sách chờ lọc theo ngày tiếp nhận, lịch sử theo ngày lập hóa đơn; phạm vi ngày được áp dụng trước phân trang.
 - **Phân trang hóa đơn (04/12/2026):** Danh sách phiếu chờ lập/thanh toán và lịch sử hóa đơn đều hiển thị 10 dòng mỗi trang.
+- **Cập nhật seed theo Flyway V13 (05/12/2026):** Thêm dữ liệu phiên báo giá/snapshot cho các phiếu mẫu và chuyển trạng thái theo chuỗi `CHO_SUA → CHO_XAC_NHAN → DANG_SUA`; phiếu chờ linh kiện đi tiếp từ `DANG_SUA`. Seed truyền các tổng tiền hóa đơn và số tiền hoàn trả theo V8. Dựng DB sạch, Flyway áp dụng V1–V13 và seed chạy hoàn tất; có 5 phiên báo giá, 2 hóa đơn và 1 phiếu đổi trả.
 - **Lỗi lập hóa đơn (04/12/2026):** Ngày `ngayLap` do SQL Server/stored procedure sinh; entity không còn so sánh timestamp này với đồng hồ Java đến mili giây, tránh từ chối hóa đơn mới do lệch/ làm tròn giây giữa hai đồng hồ.
 - **Tab Báo giá và phiên bản báo giá KTV (04/12/2026):** V12 thêm trạng thái `CHO_XAC_NHAN`; V13 thêm bảng phiên báo giá và chi tiết snapshot. KTV chỉnh sửa/gửi nhiều phiên, mở lại phiếu sẽ nạp phiên mới nhất; phiên cũ giữ lịch sử và đánh dấu thay thế. Lưu phiên cùng chuyển trạng thái ban đầu và xác nhận phiên cùng chuyển `DANG_SUA` trong transaction. Linh kiện báo giá không kiểm tồn; xác nhận không thêm hạng mục vào phiếu sửa chữa.
 - **Luồng cập nhật phiếu KTV (04/12/2026):** Khóa phiếu theo mã điều hướng hoặc tự chọn phiếu được giao đầu tiên; bỏ bộ chọn trạng thái, thêm nút Hoàn tất. Khi không đủ tồn, KTV có thể chuyển sang `CHO_LINH_KIEN`; thêm linh kiện sau khi nhập kho sẽ tự trừ tồn và chuyển lại `DANG_SUA` nguyên tử.
@@ -50,6 +53,7 @@
 - **Kiểm tra:** `mvn -q test` thành công; repo hiện không có test source. `git diff --check` sạch. Không đổi schema, migration, seed hoặc dữ liệu DB trong lượt này.
 - **Kiến trúc 3 tầng trên `refactor/three-tier`:** DTO tách khỏi DAO; UI gọi Business; SQL/DB ở DAO; bỏ package `controller` và `dao.impl`; entity dùng setter chuẩn. Maven compile thành công.
 - **Migration V8:** tính toán hóa đơn/đổi trả nằm ở Business; DB lưu kết quả và giữ các view truy vấn tổng hợp. Flyway Docker đã áp dụng V8 trước lượt này.
+- **Bố cục lập phiếu tiếp nhận và chọn gợi ý (06/12/2026):** Bỏ ô mã phiếu khỏi form; sắp xếp khách hàng/xe và thời điểm tiếp nhận/người tiếp nhận thành hai hàng 2 cột; chuyển KTV phụ trách xuống sau hai vùng yêu cầu và tình trạng xe. Sửa chọn khách hàng/dịch vụ bằng click đúng dòng và điều hướng gợi ý bằng phím lên/xuống, Enter.
 
 ## Việc còn lại
 - Chạy ứng dụng với DB và kiểm tra trực quan các luồng thay đổi; build/test không thay thế kiểm thử UI thực tế.

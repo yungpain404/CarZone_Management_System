@@ -147,7 +147,7 @@ stateDiagram-v2
 - Chỉ phiếu `HOAN_TAT` lập được hóa đơn; một phiếu tối đa một hóa đơn.
 - Trạng thái: `CHUA_THANH_TOAN → DA_THANH_TOAN`. Hóa đơn đã thanh toán không sửa/xóa/quay lại.
 - Mã hóa đơn do DB sinh. Danh sách chờ và lịch sử phân trang 10 dòng; bộ lọc ngày trên UI hiện dùng mặc định 7 ngày gần nhất.
-- Phương thức `TIEN_MAT` hoặc `CHUYEN_KHOAN`; chuyển khoản bắt buộc mã giao dịch.
+- Phương thức `TIEN_MAT` hoặc `CHUYEN_KHOAN`; chuyển khoản không yêu cầu mã giao dịch, QR chứa thông tin người nhận và tổng tiền.
 
 ### Tính tiền
 

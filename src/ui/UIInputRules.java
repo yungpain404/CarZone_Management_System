@@ -94,6 +94,13 @@ public final class UIInputRules {
         return chooser.getDate().toInstant().atZone(ZoneId.systemDefault()).toLocalDate();
     }
 
+    public static LocalDate readDate(DatePickerField picker) {
+        if (picker == null || picker.getDate() == null) {
+            throw new DateTimeParseException("Vui lòng chọn ngày theo định dạng dd/MM/yyyy.", "", 0);
+        }
+        return picker.getDate().toInstant().atZone(ZoneId.systemDefault()).toLocalDate();
+    }
+
     public static void restrictIntegerSpinner(JSpinner spinner) {
         if (!(spinner.getEditor() instanceof JSpinner.NumberEditor editor)) return;
         editor.getFormat().setGroupingUsed(false);

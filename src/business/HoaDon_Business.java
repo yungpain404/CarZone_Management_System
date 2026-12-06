@@ -255,12 +255,6 @@ public class HoaDon_Business {
         if (phuongThucTT == null) {
             throw new IllegalArgumentException("Vui lòng chọn phương thức thanh toán.");
         }
-        if (phuongThucTT == PhuongThucThanhToan.CHUYEN_KHOAN) {
-            if (maGiaoDich == null || maGiaoDich.isBlank()) {
-                throw new IllegalArgumentException("Thanh toán chuyển khoản bắt buộc phải nhập mã giao dịch.");
-            }
-        }
-
         HoaDon hd = hoaDonDao.timTheoMa(maHoaDon.trim());
         if (hd == null) {
             throw new IllegalArgumentException("Không tìm thấy hóa đơn \"" + maHoaDon + "\".");

@@ -13,6 +13,7 @@
 - Mã hóa đơn tự sinh theo ngày + ca (A/P) + số thứ tự.
 
 ## Từ nhóm & Chốt kiến trúc dự án (Cập nhật 28/10/2026)
+- **Thanh toán hóa đơn chuyển khoản (06/12/2026):** Không yêu cầu mã giao dịch ngân hàng khi xác nhận thanh toán; mã giao dịch hóa đơn để trống nếu không có. QR VietQR chứa người nhận và tổng tiền phải thu. Yêu cầu mã giao dịch khi xác nhận hoàn tiền chuyển khoản vẫn giữ nguyên.
 - Mã hóa đơn có tiền tố `HD`: `HDddMMyyyyAXXX`.
 - Loại thuế xác định theo nội dung hóa đơn (chỉ linh kiện 1,5% / chỉ dịch vụ 7% / cả hai 4,5%), không thêm thuộc tính loại vào `HoaDon`.
 - Khuyến mãi: không liệt kê mặt hàng = giảm tất cả; có liệt kê = chỉ các mặt hàng trong danh sách được giảm.

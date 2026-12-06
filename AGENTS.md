@@ -50,7 +50,7 @@ Làm việc trên nhánh `develop`; chủ repo tự merge sau, agent KHÔNG merg
 - Trang cập nhật KTV không cho chọn phiếu thủ công: dùng phiếu được điều hướng tới, nếu mở độc lập tự lấy phiếu đang được giao đầu tiên. Không dùng combobox trạng thái; nút Hoàn tất chỉ chuyển `DANG_SUA → HOAN_TAT`. Khi thêm linh kiện vượt tồn có thể chờ; sau khi nhập kho và thêm thành công, hệ thống tự chuyển `CHO_LINH_KIEN → DANG_SUA` cùng transaction trừ tồn.
 - Chỉ phiếu `HOAN_TAT` mới lập được hóa đơn; tổng tiền do hệ thống tính, không nhập tay.
 - Linh kiện dùng không vượt tồn; tồn tự trừ.
-- Hóa đơn `DA_THANH_TOAN` không sửa/xóa/quay lại. Chuyển khoản bắt buộc có `maGiaoDich`.
+- Hóa đơn `DA_THANH_TOAN` không sửa/xóa/quay lại. Chuyển khoản không yêu cầu `maGiaoDich`; QR chứa thông tin người nhận và tổng tiền. Mã giao dịch khi hoàn tiền chuyển khoản vẫn bắt buộc.
 - Đổi trả: hóa đơn đã thanh toán, trong 7 ngày; hoàn tiền trừ vào doanh thu ngày phát sinh.
 - Thuế theo nội dung hóa đơn (chỉ linh kiện 1,5%, chỉ dịch vụ 7%, cả hai 4,5%). Khuyến mãi: tối đa 1/hóa đơn, còn hiệu lực; danh sách áp dụng rỗng = giảm tất cả, có danh sách = chỉ giảm các mặt hàng trong danh sách.
 - Entity giữ `java.util.Date` và `double` (đã chốt), không đổi sang `LocalDateTime`/`BigDecimal`.

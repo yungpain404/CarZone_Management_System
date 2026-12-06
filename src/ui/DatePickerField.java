@@ -58,6 +58,13 @@ public class DatePickerField extends JPanel {
         setDate(initialDate);
     }
 
+    @Override
+    public void setEnabled(boolean enabled) {
+        super.setEnabled(enabled);
+        txtDate.setEnabled(enabled);
+        btnCalendar.setEnabled(enabled);
+    }
+
     public Date getDate() {
         parseFromText();
         return selectedDate;

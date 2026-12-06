@@ -154,9 +154,6 @@ public class HoaDon {
 
     public void setMaGiaoDich(String maGiaoDich) {
         boolean coMa = maGiaoDich != null && !maGiaoDich.isBlank();
-        if (phuongThucTT == PhuongThucThanhToan.CHUYEN_KHOAN && !coMa) {
-            throw new IllegalArgumentException("Thiếu mã giao dịch chuyển khoản.");
-        }
         if (phuongThucTT != PhuongThucThanhToan.CHUYEN_KHOAN && coMa) {
             throw new IllegalArgumentException("Chỉ hóa đơn chuyển khoản mới có mã giao dịch.");
         }

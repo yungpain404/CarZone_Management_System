@@ -113,6 +113,17 @@ BEGIN
          @yeuCauBanDau = N'Xe có tiếng kêu lạ khi phanh',
          @maPhieu = @maPhieuA OUTPUT;
 
+    UPDATE PhieuTiepNhanSuaChua SET trangThai = 'CHO_XAC_NHAN' WHERE maPhieu = @maPhieuA;
+
+    DECLARE @baoGiaA BIGINT;
+    INSERT INTO BaoGiaSuaChua (maPhieu, lanBaoGia, maKTV, trangThai, tongTienDichVu, tongTienLinhKien, tongCong)
+    VALUES (@maPhieuA, 1, @ktv, 'CHO_XAC_NHAN', 300000, 900000, 1200000);
+    SET @baoGiaA = SCOPE_IDENTITY();
+    INSERT INTO ChiTietBaoGia (maBaoGia, loaiHang, maDV, tenHang, donViTinh, soLuong, donGia, thanhTien)
+    SELECT @baoGiaA, 'DICH_VU', maDV, tenDV, donViTinh, 1, donGia, donGia FROM DichVu WHERE maDV = 'DV00002';
+    INSERT INTO ChiTietBaoGia (maBaoGia, loaiHang, maLK, tenHang, donViTinh, soLuong, donGia, thanhTien)
+    SELECT @baoGiaA, 'LINH_KIEN', maLK, tenLK, donViTinh, 2, donGia, donGia * 2 FROM LinhKien WHERE maLK = 'LK00002';
+    UPDATE BaoGiaSuaChua SET trangThai = 'DA_CHAP_NHAN' WHERE maBaoGia = @baoGiaA;
     UPDATE PhieuTiepNhanSuaChua SET trangThai = 'DANG_SUA' WHERE maPhieu = @maPhieuA;
 
     INSERT INTO ChiTietDichVu (maPhieu, maDV, soLuong, donGiaThucHien)
@@ -126,11 +137,13 @@ BEGIN
     DECLARE @km VARCHAR(10), @maHDA CHAR(14);
     SELECT @km = maKM FROM KhuyenMai WHERE tenChuongTrinh = N'Ưu đãi bảo dưỡng phanh';
 
-    EXEC sp_LapHoaDon @maPhieu = @maPhieuA, @maNV = @tnv, @maKM = @km, @maHoaDon = @maHDA OUTPUT;
+    EXEC sp_LapHoaDon @maPhieu = @maPhieuA, @maNV = @tnv, @maKM = @km, @maHoaDon = @maHDA OUTPUT,
+         @tongTienDichVu = 300000, @tongTienLinhKien = 900000, @tienGiam = 30000,
+         @thue = 54000, @tongThanhToan = 1224000;
     EXEC sp_ThanhToanHoaDon @maHoaDon = @maHDA, @phuongThucTT = 'CHUYEN_KHOAN', @maGiaoDich = 'FT26265123456';
 
     DECLARE @maPhieuDT VARCHAR(14);
-    EXEC sp_LapPhieuDoiTra @maHoaDon = @maHDA, @maNV = @tnv, @lyDoDoiTra = N'Má phanh mới lắp bị kêu bất thường', @maPhieuDT = @maPhieuDT OUTPUT;
+    EXEC sp_LapPhieuDoiTra @maHoaDon = @maHDA, @maNV = @tnv, @lyDoDoiTra = N'Má phanh mới lắp bị kêu bất thường', @maPhieuDT = @maPhieuDT OUTPUT, @soTienHoanTra = 450000;
     INSERT INTO ChiTietDoiTra (maPhieuDT, stt, maPhieu, maLK, soLuong, donGia, huongXuLy)
     VALUES (@maPhieuDT, 1, @maPhieuA, 'LK00002', 1, 450000, 'HOAN_TIEN');
 END;
@@ -164,6 +177,16 @@ BEGIN
          @yeuCauBanDau = N'Bảo dưỡng hệ thống phanh, súc rửa két nước làm mát',
          @maPhieu = @p3 OUTPUT;
 
+    UPDATE PhieuTiepNhanSuaChua SET trangThai = 'CHO_XAC_NHAN' WHERE maPhieu = @p3;
+    DECLARE @baoGiaP3 BIGINT;
+    INSERT INTO BaoGiaSuaChua (maPhieu, lanBaoGia, maKTV, trangThai, tongTienDichVu, tongTienLinhKien, tongCong)
+    VALUES (@p3, 1, @ktv1, 'CHO_XAC_NHAN', 500000, 120000, 620000);
+    SET @baoGiaP3 = SCOPE_IDENTITY();
+    INSERT INTO ChiTietBaoGia (maBaoGia, loaiHang, maDV, tenHang, donViTinh, soLuong, donGia, thanhTien)
+    SELECT @baoGiaP3, 'DICH_VU', maDV, tenDV, donViTinh, 1, donGia, donGia FROM DichVu WHERE maDV IN ('DV00002', 'DV00006');
+    INSERT INTO ChiTietBaoGia (maBaoGia, loaiHang, maLK, tenHang, donViTinh, soLuong, donGia, thanhTien)
+    SELECT @baoGiaP3, 'LINH_KIEN', maLK, tenLK, donViTinh, 1, donGia, donGia FROM LinhKien WHERE maLK = 'LK00003';
+    UPDATE BaoGiaSuaChua SET trangThai = 'DA_CHAP_NHAN' WHERE maBaoGia = @baoGiaP3;
     UPDATE PhieuTiepNhanSuaChua SET trangThai = 'DANG_SUA' WHERE maPhieu = @p3;
 
     INSERT INTO ChiTietDichVu (maPhieu, maDV, soLuong, donGiaThucHien)
@@ -187,6 +210,17 @@ BEGIN
          @yeuCauBanDau = N'Thay bộ má phanh trước Brembo và 4 bugi đánh lửa Iridium',
          @maPhieu = @p4 OUTPUT;
 
+    UPDATE PhieuTiepNhanSuaChua SET trangThai = 'CHO_XAC_NHAN' WHERE maPhieu = @p4;
+    DECLARE @baoGiaP4 BIGINT;
+    INSERT INTO BaoGiaSuaChua (maPhieu, lanBaoGia, maKTV, trangThai, tongTienDichVu, tongTienLinhKien, tongCong)
+    VALUES (@p4, 1, @ktv2, 'CHO_XAC_NHAN', 0, 1530000, 1530000);
+    SET @baoGiaP4 = SCOPE_IDENTITY();
+    INSERT INTO ChiTietBaoGia (maBaoGia, loaiHang, maLK, tenHang, donViTinh, soLuong, donGia, thanhTien)
+    SELECT @baoGiaP4, 'LINH_KIEN', maLK, tenLK, donViTinh, CASE maLK WHEN 'LK00004' THEN 1 ELSE 4 END,
+           donGia, donGia * CASE maLK WHEN 'LK00004' THEN 1 ELSE 4 END
+    FROM LinhKien WHERE maLK IN ('LK00004', 'LK00006');
+    UPDATE BaoGiaSuaChua SET trangThai = 'DA_CHAP_NHAN' WHERE maBaoGia = @baoGiaP4;
+    UPDATE PhieuTiepNhanSuaChua SET trangThai = 'DANG_SUA' WHERE maPhieu = @p4;
     UPDATE PhieuTiepNhanSuaChua SET trangThai = 'CHO_LINH_KIEN' WHERE maPhieu = @p4;
     PRINT N'Tạo phiếu Chờ linh kiện: ' + @p4;
 END;
@@ -201,6 +235,16 @@ BEGIN
          @yeuCauBanDau = N'Cân chỉnh góc đặt bánh xe laser và thay dầu máy, lọc dầu',
          @maPhieu = @p5 OUTPUT;
 
+    UPDATE PhieuTiepNhanSuaChua SET trangThai = 'CHO_XAC_NHAN' WHERE maPhieu = @p5;
+    DECLARE @baoGiaP5 BIGINT;
+    INSERT INTO BaoGiaSuaChua (maPhieu, lanBaoGia, maKTV, trangThai, tongTienDichVu, tongTienLinhKien, tongCong)
+    VALUES (@p5, 1, @ktv2, 'CHO_XAC_NHAN', 600000, 80000, 680000);
+    SET @baoGiaP5 = SCOPE_IDENTITY();
+    INSERT INTO ChiTietBaoGia (maBaoGia, loaiHang, maDV, tenHang, donViTinh, soLuong, donGia, thanhTien)
+    SELECT @baoGiaP5, 'DICH_VU', maDV, tenDV, donViTinh, 1, donGia, donGia FROM DichVu WHERE maDV IN ('DV00001', 'DV00004');
+    INSERT INTO ChiTietBaoGia (maBaoGia, loaiHang, maLK, tenHang, donViTinh, soLuong, donGia, thanhTien)
+    SELECT @baoGiaP5, 'LINH_KIEN', maLK, tenLK, donViTinh, 1, donGia, donGia FROM LinhKien WHERE maLK = 'LK00001';
+    UPDATE BaoGiaSuaChua SET trangThai = 'DA_CHAP_NHAN' WHERE maBaoGia = @baoGiaP5;
     UPDATE PhieuTiepNhanSuaChua SET trangThai = 'DANG_SUA' WHERE maPhieu = @p5;
 
     INSERT INTO ChiTietDichVu (maPhieu, maDV, soLuong, donGiaThucHien)
@@ -226,6 +270,14 @@ BEGIN
          @yeuCauBanDau = N'Vệ sinh kim phun buồng đốt và kiểm tra tổng quát toàn diện',
          @maPhieu = @p6 OUTPUT;
 
+    UPDATE PhieuTiepNhanSuaChua SET trangThai = 'CHO_XAC_NHAN' WHERE maPhieu = @p6;
+    DECLARE @baoGiaP6 BIGINT;
+    INSERT INTO BaoGiaSuaChua (maPhieu, lanBaoGia, maKTV, trangThai, tongTienDichVu, tongTienLinhKien, tongCong)
+    VALUES (@p6, 1, @ktv1, 'CHO_XAC_NHAN', 550000, 0, 550000);
+    SET @baoGiaP6 = SCOPE_IDENTITY();
+    INSERT INTO ChiTietBaoGia (maBaoGia, loaiHang, maDV, tenHang, donViTinh, soLuong, donGia, thanhTien)
+    SELECT @baoGiaP6, 'DICH_VU', maDV, tenDV, donViTinh, 1, donGia, donGia FROM DichVu WHERE maDV IN ('DV00005', 'DV00007');
+    UPDATE BaoGiaSuaChua SET trangThai = 'DA_CHAP_NHAN' WHERE maBaoGia = @baoGiaP6;
     UPDATE PhieuTiepNhanSuaChua SET trangThai = 'DANG_SUA' WHERE maPhieu = @p6;
 
     INSERT INTO ChiTietDichVu (maPhieu, maDV, soLuong, donGiaThucHien)
@@ -237,7 +289,9 @@ BEGIN
     UPDATE PhieuTiepNhanSuaChua SET trangThai = 'HOAN_TAT' WHERE maPhieu = @p6;
 
     DECLARE @hd6 CHAR(14);
-    EXEC sp_LapHoaDon @maPhieu = @p6, @maNV = @tnv2, @maKM = NULL, @maHoaDon = @hd6 OUTPUT;
+    EXEC sp_LapHoaDon @maPhieu = @p6, @maNV = @tnv2, @maKM = NULL, @maHoaDon = @hd6 OUTPUT,
+         @tongTienDichVu = 550000, @tongTienLinhKien = 0, @tienGiam = 0,
+         @thue = 38500, @tongThanhToan = 588500;
     EXEC sp_ThanhToanHoaDon @maHoaDon = @hd6, @phuongThucTT = 'TIEN_MAT', @maGiaoDich = NULL;
     PRINT N'Tạo hóa đơn thanh toán tiền mặt: ' + @hd6;
 END;

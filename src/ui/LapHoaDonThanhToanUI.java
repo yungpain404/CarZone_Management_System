@@ -6,6 +6,11 @@ import enums.PhuongThucThanhToan;
 import enums.TrangThaiThanhToan;
 import enums.VaiTro;
 import session.UserSession;
+import com.google.zxing.BarcodeFormat;
+import com.google.zxing.EncodeHintType;
+import com.google.zxing.WriterException;
+import com.google.zxing.qrcode.QRCodeWriter;
+import com.google.zxing.qrcode.decoder.ErrorCorrectionLevel;
 
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
@@ -19,9 +24,11 @@ import java.awt.event.MouseEvent;
 import java.text.DecimalFormat;
 import java.text.ParsePosition;
 import java.text.SimpleDateFormat;
+import java.awt.image.BufferedImage;
 import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.Date;
+import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 
@@ -163,7 +170,7 @@ public class LapHoaDonThanhToanUI extends JPanel {
     }
 
     private JComboBox<String> taoChonKyNgay(DatePickerField tuNgay, DatePickerField denNgay) {
-        JComboBox<String> combo = new JComboBox<>(new String[]{"7 ngày gần nhất", "Hôm nay", "Tháng này", "Tùy chọn"});
+        JComboBox<String> combo = new JComboBox<>(new String[]{"Hôm nay", "7 ngày gần nhất", "Tháng này", "Tùy chọn"});
         combo.setFont(f(Font.PLAIN, 12));
         combo.setPreferredSize(new Dimension(150, 36));
         combo.addActionListener(e -> datKhoangNgay(combo.getSelectedIndex(), tuNgay, denNgay));
@@ -176,7 +183,7 @@ public class LapHoaDonThanhToanUI extends JPanel {
     private void datKhoangNgay(int ky, DatePickerField tuNgay, DatePickerField denNgay) {
         Calendar tu = Calendar.getInstance();
         Calendar den = Calendar.getInstance();
-        if (ky == 0) {
+        if (ky == 1) {
             tu.add(Calendar.DAY_OF_YEAR, -6);
         } else if (ky == 2) {
             tu.set(Calendar.DAY_OF_MONTH, 1);
@@ -298,9 +305,9 @@ public class LapHoaDonThanhToanUI extends JPanel {
         dpDenNgayTab1 = new DatePickerField();
         cboKyNgayTab1 = taoChonKyNgay(dpTuNgayTab1, dpDenNgayTab1);
 
-        JButton btnTim = new RoundedButton("Tìm kiếm", 8, C_WHITE, new Color(0xF1F5F9), C_BORDER);
+        JButton btnTim = new RoundedButton("Tìm kiếm", 8, C_PRIMARY, C_PRIMARY_HV, C_PRIMARY);
         btnTim.setFont(f(Font.PLAIN, 12));
-        btnTim.setForeground(C_TEXT_MAIN);
+        btnTim.setForeground(C_WHITE);
         btnTim.setPreferredSize(new Dimension(90, 36));
         btnTim.setEnabled(true);
         btnTim.addActionListener(e -> locTab1());
@@ -512,9 +519,9 @@ public class LapHoaDonThanhToanUI extends JPanel {
         dpDenNgayTab2 = new DatePickerField();
         cboKyNgayTab2 = taoChonKyNgay(dpTuNgayTab2, dpDenNgayTab2);
 
-        JButton btnTim = new RoundedButton("Tìm kiếm", 8, C_WHITE, new Color(0xF1F5F9), C_BORDER);
+        JButton btnTim = new RoundedButton("Tìm kiếm", 8, C_PRIMARY, C_PRIMARY_HV, C_PRIMARY);
         btnTim.setFont(f(Font.PLAIN, 12));
-        btnTim.setForeground(C_TEXT_MAIN);
+        btnTim.setForeground(C_WHITE);
         btnTim.setPreferredSize(new Dimension(90, 36));
         btnTim.setEnabled(true);
         btnTim.addActionListener(e -> locTab2());
@@ -1073,7 +1080,10 @@ public class LapHoaDonThanhToanUI extends JPanel {
         private JLabel lblTongThanhToan;
 
         private JComboBox<String> cboPhuongThuc;
-        private JTextField txtMaGiaoDich;
+        private JPanel pnlVietQr;
+        private JLabel lblVietQr;
+        private JLabel lblThongTinVietQr;
+        private int lanTaiVietQr = 0;
         private JLabel lblCanhBao;
         private JButton btnXacNhanThanhToan;
 
@@ -1266,30 +1276,28 @@ public class LapHoaDonThanhToanUI extends JPanel {
             cboPhuongThuc.setPreferredSize(new Dimension(220, 36));
             pnlC4.add(cboPhuongThuc);
 
-            JLabel lblMgd = new JLabel("Mã giao dịch ngân hàng (bắt buộc nếu CK):");
-            pnlC4.add(lblMgd);
-
-            txtMaGiaoDich = new JTextField();
-            txtMaGiaoDich.setFont(f(Font.PLAIN, 13));
-            txtMaGiaoDich.setPreferredSize(new Dimension(240, 36));
-            txtMaGiaoDich.setEnabled(false);
-            txtMaGiaoDich.putClientProperty("JTextField.placeholderText", "VD: VCB123456789");
-            txtMaGiaoDich.setBorder(BorderFactory.createCompoundBorder(
-                    BorderFactory.createLineBorder(C_BORDER, 1),
-                    new EmptyBorder(4, 8, 4, 8)));
-            pnlC4.add(txtMaGiaoDich);
-
             cboPhuongThuc.addActionListener(e -> {
                 boolean isCK = cboPhuongThuc.getSelectedIndex() == 1;
-                txtMaGiaoDich.setEnabled(isCK);
+                pnlVietQr.setVisible(isCK);
                 if (isCK) {
-                    txtMaGiaoDich.requestFocusInWindow();
-                } else {
-                    txtMaGiaoDich.setText("");
+                    capNhatMaVietQr();
                 }
             });
 
             card4.add(pnlC4, BorderLayout.CENTER);
+            pnlVietQr = new JPanel(new BorderLayout(12, 0));
+            pnlVietQr.setOpaque(false);
+            pnlVietQr.setBorder(new EmptyBorder(8, 0, 0, 0));
+            lblVietQr = new JLabel("Chọn chuyển khoản để tạo mã QR.", SwingConstants.CENTER);
+            lblVietQr.setPreferredSize(new Dimension(270, 270));
+            lblVietQr.setBorder(BorderFactory.createLineBorder(C_BORDER));
+            lblThongTinVietQr = new JLabel(" ");
+            lblThongTinVietQr.setFont(f(Font.PLAIN, 13));
+            lblThongTinVietQr.setForeground(C_TEXT_MAIN);
+            pnlVietQr.add(lblVietQr, BorderLayout.WEST);
+            pnlVietQr.add(lblThongTinVietQr, BorderLayout.CENTER);
+            pnlVietQr.setVisible(false);
+            card4.add(pnlVietQr, BorderLayout.SOUTH);
             pnl.add(card4);
 
             JScrollPane mainScroll = new JScrollPane(pnl);
@@ -1471,21 +1479,96 @@ public class LapHoaDonThanhToanUI extends JPanel {
             lblGiamGia.setText(moneyFmt.format(tamTinh.getTienGiam()));
             lblThue.setText(moneyFmt.format(tamTinh.getThue()));
             lblTongThanhToan.setText(moneyFmt.format(tamTinh.getTongThanhToan()));
+            if (cboPhuongThuc != null && cboPhuongThuc.getSelectedIndex() == 1) {
+                capNhatMaVietQr();
+            }
+        }
+
+        private void capNhatMaVietQr() {
+            long soTien = Math.round(controller.tinhTamTinhHoaDon(dsDV, dsLK, kmTuDongApDung).getTongThanhToan());
+            int lanTai = ++lanTaiVietQr;
+            lblVietQr.setIcon(null);
+            lblVietQr.setText("Đang tạo mã QR...");
+            lblThongTinVietQr.setText("<html><b>NGUYEN NGOC HAU</b><br>MB Bank<br>STK: 0397889349<br>Số tiền: "
+                    + moneyFmt.format(soTien) + "<br>Nội dung: CarZone " + phieu.getMaPhieu() + "</html>");
+            new SwingWorker<ImageIcon, Void>() {
+                @Override
+                protected ImageIcon doInBackground() throws WriterException {
+                    if (soTien <= 0) throw new IllegalArgumentException("Tổng thanh toán phải lớn hơn 0 để tạo QR.");
+                    String payload = taoPayloadVietQr(soTien, "CarZone " + phieu.getMaPhieu());
+                    Map<EncodeHintType, Object> hints = new EnumMap<>(EncodeHintType.class);
+                    hints.put(EncodeHintType.CHARACTER_SET, "UTF-8");
+                    hints.put(EncodeHintType.ERROR_CORRECTION, ErrorCorrectionLevel.M);
+                    hints.put(EncodeHintType.MARGIN, 4);
+                    var matrix = new QRCodeWriter().encode(payload, BarcodeFormat.QR_CODE, 260, 260, hints);
+                    BufferedImage image = new BufferedImage(matrix.getWidth(), matrix.getHeight(), BufferedImage.TYPE_INT_RGB);
+                    for (int y = 0; y < matrix.getHeight(); y++) {
+                        for (int x = 0; x < matrix.getWidth(); x++) {
+                            image.setRGB(x, y, matrix.get(x, y) ? Color.BLACK.getRGB() : Color.WHITE.getRGB());
+                        }
+                    }
+                    return new ImageIcon(image);
+                }
+
+                @Override
+                protected void done() {
+                    if (lanTai != lanTaiVietQr || cboPhuongThuc.getSelectedIndex() != 1) return;
+                    try {
+                        lblVietQr.setText("");
+                        lblVietQr.setIcon(get());
+                    } catch (Exception ex) {
+                        lblVietQr.setText("Không tạo được QR VietQR.");
+                        Throwable cause = ex.getCause() == null ? ex : ex.getCause();
+                        lblThongTinVietQr.setText("<html>Không thể tạo mã thanh toán.<br>" + cause.getMessage() + "</html>");
+                    }
+                    pnlVietQr.revalidate();
+                    pnlVietQr.repaint();
+                }
+            }.execute();
+        }
+
+        private String taoPayloadVietQr(long soTien, String noiDung) {
+            String thongTinTaiKhoan = taoTlv("00", "970422") + taoTlv("01", "0397889349");
+            String merchantAccount = taoTlv("00", "A000000727")
+                    + taoTlv("01", thongTinTaiKhoan)
+                    + taoTlv("02", "QRIBFTTA");
+            String payload = taoTlv("00", "01")
+                    + taoTlv("01", "12")
+                    + taoTlv("38", merchantAccount)
+                    + taoTlv("52", "0000")
+                    + taoTlv("53", "704")
+                    + taoTlv("54", Long.toString(soTien))
+                    + taoTlv("58", "VN")
+                    + taoTlv("59", "NGUYEN NGOC HAU")
+                    + taoTlv("60", "VIETNAM")
+                    + taoTlv("62", taoTlv("08", noiDung))
+                    + "6304";
+            return payload + String.format("%04X", tinhCrc16(payload));
+        }
+
+        private String taoTlv(String tag, String value) {
+            if (value.length() > 99) throw new IllegalArgumentException("Dữ liệu VietQR vượt quá độ dài cho phép.");
+            return tag + String.format("%02d", value.length()) + value;
+        }
+
+        private int tinhCrc16(String value) {
+            int crc = 0xFFFF;
+            for (byte b : value.getBytes(java.nio.charset.StandardCharsets.UTF_8)) {
+                crc ^= (b & 0xFF) << 8;
+                for (int bit = 0; bit < 8; bit++) {
+                    crc = (crc & 0x8000) != 0 ? (crc << 1) ^ 0x1021 : crc << 1;
+                    crc &= 0xFFFF;
+                }
+            }
+            return crc;
         }
 
         private void thucHienThanhToan() {
             boolean isCK = cboPhuongThuc.getSelectedIndex() == 1;
-            String maGd = txtMaGiaoDich.getText().trim();
-            if (isCK && maGd.isEmpty()) {
-                lblCanhBao.setText("Lỗi: Thanh toán chuyển khoản bắt buộc phải nhập mã giao dịch ngân hàng.");
-                lblCanhBao.setForeground(C_DANGER);
-                txtMaGiaoDich.requestFocusInWindow();
-                return;
-            }
 
             final String finalMaKM = kmTuDongApDung != null ? kmTuDongApDung.getMaKM() : null;
             final PhuongThucThanhToan finalPT = isCK ? PhuongThucThanhToan.CHUYEN_KHOAN : PhuongThucThanhToan.TIEN_MAT;
-            final String finalMaGD = maGd;
+            final String finalMaGD = null;
 
             btnXacNhanThanhToan.setEnabled(false);
             btnXacNhanThanhToan.setText("Đang xử lý...");
