@@ -20,14 +20,16 @@ import java.sql.SQLException;
 import java.sql.Timestamp;
 import java.sql.Types;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 public class HoaDon_DAO {
 
     private static final String SELECT_BASE =
             "SELECT h.maHoaDon, h.maPhieu, h.maNV, h.maKM, h.ngayLap, h.phuongThucTT, " +
             "       h.trangThaiThanhToan, h.thoiGianThanhToan, h.maGiaoDich, " +
-            "       h.tongTienDichVu, h.tongTienLinhKien, h.tienGiam, h.thue, h.tongThanhToan, " +
+            "       h.tongTienDichVu, h.tongTienLinhKien, h.tienGiam, h.thue, h.tongThanhToan, h.soDiemSuDung, " +
             "       p.trangThai AS trangThaiPhieu, p.ngayGioTiepNhan, p.yeuCauBanDau, p.bienSoXe, " +
             "       x.hangXe, x.model, x.mauSac, x.namSanXuat, x.soKmHienTai, x.maKH, " +
             "       kh.hoTen AS tenChuXe, kh.soDienThoai AS sdtChuXe, " +
@@ -60,6 +62,28 @@ public class HoaDon_DAO {
             ps.setString(1, maPhieu);
             try (ResultSet rs = ps.executeQuery()) { return rs.next() ? mapRow(rs) : null; }
         } catch (SQLException e) { throw new RuntimeException("Lỗi tìm hóa đơn theo phiếu: " + e.getMessage(), e); }
+    }
+
+    public Map<String, Object> layThongTinDiemTheoPhieu(String maPhieu) {
+        String sql = "SELECT kh.maKH, kh.thanhVienThanThiet, kh.diemTichLuy, ISNULL(SUM(gd.soDiem), 0) AS diemKhaDung "
+                + "FROM PhieuTiepNhanSuaChua p JOIN Xe x ON x.bienSoXe = p.bienSoXe "
+                + "JOIN KhachHang kh ON kh.maKH = x.maKH "
+                + "LEFT JOIN GiaoDichDiemThuong gd ON gd.maKH = kh.maKH "
+                + "WHERE p.maPhieu = ? GROUP BY kh.maKH, kh.thanhVienThanThiet, kh.diemTichLuy";
+        try (Connection con = DbUtil.getConnection(); PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setString(1, maPhieu);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (!rs.next()) return Map.of("maKH", "", "thanhVienThanThiet", false, "diemTichLuy", 0.0, "diemKhaDung", 0.0);
+                Map<String, Object> result = new LinkedHashMap<>();
+                result.put("maKH", rs.getString("maKH"));
+                result.put("thanhVienThanThiet", rs.getBoolean("thanhVienThanThiet"));
+                result.put("diemTichLuy", rs.getDouble("diemTichLuy"));
+                result.put("diemKhaDung", rs.getDouble("diemKhaDung"));
+                return result;
+            }
+        } catch (SQLException e) {
+            throw new RuntimeException("Lỗi tải điểm thành viên theo phiếu: " + e.getMessage(), e);
+        }
     }
 
     public List<HoaDon> layTatCa() {
@@ -111,7 +135,7 @@ public class HoaDon_DAO {
     }
 
     public String lapHoaDon(String maPhieu, String maNV, String maKM, HoaDon tamTinh) {
-        String sql = "{call sp_LapHoaDon(?, ?, ?, ?, ?, ?, ?, ?, ?)}";
+        String sql = "{call sp_LapHoaDon(?, ?, ?, ?, ?, ?, ?, ?, ?, ?)}";
         HoaDon tien = tamTinh != null ? tamTinh : new HoaDon();
         try (Connection con = DbUtil.getConnection(); CallableStatement cs = con.prepareCall(sql)) {
             cs.setString(1, maPhieu);
@@ -123,6 +147,7 @@ public class HoaDon_DAO {
             cs.setDouble(7, tien.getTienGiam());
             cs.setDouble(8, tien.getThue());
             cs.setDouble(9, tien.getTongThanhToan());
+            cs.setInt(10, tien.getSoDiemSuDung());
             cs.execute();
             String code = cs.getString(4);
             return code == null ? null : code.trim();
@@ -254,7 +279,7 @@ public class HoaDon_DAO {
     }
 
     public boolean capNhatKhuyenMai(String maHoaDon, String maKM, HoaDon tamTinh) {
-        String sql = "UPDATE HoaDon SET maKM=?, tongTienDichVu=?, tongTienLinhKien=?, tienGiam=?, thue=?, tongThanhToan=? " +
+        String sql = "UPDATE HoaDon SET maKM=?, tongTienDichVu=?, tongTienLinhKien=?, tienGiam=?, thue=?, tongThanhToan=?, soDiemSuDung=? " +
                      "WHERE maHoaDon=? AND trangThaiThanhToan='CHUA_THANH_TOAN'";
         HoaDon tien = tamTinh != null ? tamTinh : new HoaDon();
         try (Connection con = DbUtil.getConnection(); PreparedStatement ps = con.prepareStatement(sql)) {
@@ -264,7 +289,8 @@ public class HoaDon_DAO {
             ps.setDouble(4, tien.getTienGiam());
             ps.setDouble(5, tien.getThue());
             ps.setDouble(6, tien.getTongThanhToan());
-            ps.setString(7, maHoaDon.trim());
+            ps.setInt(7, tien.getSoDiemSuDung());
+            ps.setString(8, maHoaDon.trim());
             return ps.executeUpdate() > 0;
         } catch (SQLException e) { throw new RuntimeException("Lỗi cập nhật khuyến mãi: " + e.getMessage(), e); }
     }
@@ -346,6 +372,7 @@ public class HoaDon_DAO {
         hd.setTienGiam(rs.getDouble("tienGiam"));
         hd.setThue(rs.getDouble("thue"));
         hd.setTongThanhToan(rs.getDouble("tongThanhToan"));
+        hd.setSoDiemSuDung(rs.getInt("soDiemSuDung"));
 
         return hd;
     }

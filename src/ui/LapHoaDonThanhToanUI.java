@@ -120,13 +120,13 @@ public class LapHoaDonThanhToanUI extends JPanel {
     private Timer timerGoiYPhieuChoTT;
     private int lanGoiYPhieuChoTT;
     private boolean dangChonGoiYPhieuChoTT;
-    private JComboBox<String> cboTinhTrangHoaDonChoTT;
     private JComboBox<String> cboKyNgayTab1;
     private DatePickerField dpTuNgayTab1;
     private DatePickerField dpDenNgayTab1;
     private JButton btnThanhToan;
     private JButton btnLamMoiChoTT;
     private JLabel lblSoLuongChoTT;
+    private JLabel lblTieuDeDanhSachChoTT;
     private JLabel lblPhamViTab1;
     private JLabel lblThongTinTrangTab1;
     private JButton btnTrangDauTab1;
@@ -320,13 +320,6 @@ public class LapHoaDonThanhToanUI extends JPanel {
         });
         left.add(txtTimKiemChoTT);
 
-        cboTinhTrangHoaDonChoTT = new JComboBox<>(new String[]{
-                "Tất cả tình trạng", "Chưa lập hóa đơn", "Đã lập, chưa thanh toán"});
-        cboTinhTrangHoaDonChoTT.setFont(f(Font.PLAIN, 12));
-        cboTinhTrangHoaDonChoTT.setPreferredSize(new Dimension(180, 36));
-        cboTinhTrangHoaDonChoTT.setToolTipText("Lọc phiếu hoàn tất theo tiến độ lập hóa đơn");
-        left.add(cboTinhTrangHoaDonChoTT);
-
         dpTuNgayTab1 = new DatePickerField();
         dpDenNgayTab1 = new DatePickerField();
         cboKyNgayTab1 = taoChonKyNgay(dpTuNgayTab1, dpDenNgayTab1);
@@ -373,10 +366,10 @@ public class LapHoaDonThanhToanUI extends JPanel {
 
         JPanel head = new JPanel(new BorderLayout());
         head.setOpaque(false);
-        JLabel lblT1 = new JLabel("Danh sách các xe đã hoàn tất sửa chữa cần thanh toán");
-        lblT1.setFont(f(Font.BOLD, 14));
-        lblT1.setForeground(C_TEXT_HEAD);
-        head.add(lblT1, BorderLayout.WEST);
+        lblTieuDeDanhSachChoTT = new JLabel("Danh sách các xe đã hoàn tất sửa chữa cần thanh toán");
+        lblTieuDeDanhSachChoTT.setFont(f(Font.BOLD, 14));
+        lblTieuDeDanhSachChoTT.setForeground(C_TEXT_HEAD);
+        head.add(lblTieuDeDanhSachChoTT, BorderLayout.WEST);
 
         lblSoLuongChoTT = new JLabel("Chọn khoảng ngày rồi bấm Tìm kiếm");
         lblSoLuongChoTT.setFont(f(Font.PLAIN, 12));
@@ -530,7 +523,7 @@ public class LapHoaDonThanhToanUI extends JPanel {
     private void timGoiYPhieuChoTT(String tuKhoa) {
         String keyword = tuKhoa == null ? "" : tuKhoa.trim();
         int request = ++lanGoiYPhieuChoTT;
-        if (keyword.length() < 2) { modelGoiYPhieuChoTT.clear(); popupGoiYPhieuChoTT.setVisible(false); return; }
+        if (keyword.length() < 3) { modelGoiYPhieuChoTT.clear(); popupGoiYPhieuChoTT.setVisible(false); return; }
         new SwingWorker<List<PhieuTiepNhanSuaChua>, Void>() {
             @Override protected List<PhieuTiepNhanSuaChua> doInBackground() {
                 return controller.timGoiYPhieuDuDieuKienLapHoaDon(keyword);
@@ -811,7 +804,6 @@ public class LapHoaDonThanhToanUI extends JPanel {
 
     private void datLaiBoLocTab1() {
         txtTimKiemChoTT.setText("");
-        cboTinhTrangHoaDonChoTT.setSelectedIndex(0);
         cboKyNgayTab1.setSelectedIndex(0);
         datKhoangNgay(0, dpTuNgayTab1, dpDenNgayTab1);
     }
@@ -858,14 +850,25 @@ public class LapHoaDonThanhToanUI extends JPanel {
     }
 
     private void taiTrangTab1(int trang, boolean focusDanhSachSauTimKiem) {
+        String kw = txtTimKiemChoTT != null ? txtTimKiemChoTT.getText().trim() : "";
+        if (!kw.isEmpty() && kw.length() < 3) {
+            if (popupGoiYPhieuChoTT != null) popupGoiYPhieuChoTT.setVisible(false);
+            if (workerTab1 != null && !workerTab1.isDone()) workerTab1.cancel(true);
+            xoaKetQuaTab1();
+            lblSoLuongChoTT.setText("Nhập ít nhất 3 ký tự để tìm kiếm.");
+            return;
+        }
         Date[] khoangNgay = layKhoangNgay(dpTuNgayTab1, dpDenNgayTab1);
         if (khoangNgay == null) return;
+        if (kw.isEmpty() && khoangNgay[0] == null && khoangNgay[1] == null) {
+            if (workerTab1 != null && !workerTab1.isDone()) workerTab1.cancel(true);
+            xoaKetQuaTab1();
+            lblSoLuongChoTT.setText("Nhập từ khóa hoặc chọn kỳ/ngày để tìm kiếm.");
+            return;
+        }
         if (workerTab1 != null && !workerTab1.isDone()) {
             workerTab1.cancel(true);
         }
-        String kw = txtTimKiemChoTT != null ? txtTimKiemChoTT.getText().trim() : "";
-        String tinhTrangHoaDon = cboTinhTrangHoaDonChoTT == null || cboTinhTrangHoaDonChoTT.getSelectedIndex() == 0
-                ? null : cboTinhTrangHoaDonChoTT.getSelectedIndex() == 1 ? "CHUA_LAP" : "CHUA_THANH_TOAN";
         lblSoLuongChoTT.setText("Đang tải dữ liệu...");
         btnThanhToan.setEnabled(false);
         setPhanTrangTab1Enabled(false);
@@ -874,7 +877,7 @@ public class LapHoaDonThanhToanUI extends JPanel {
             @Override
             protected Map<String, Object> doInBackground() {
                 return controller.layPhieuDuDieuKienLapHoaDonPhanTrang(
-                        kw, khoangNgay[0], khoangNgay[1], tinhTrangHoaDon, trang, PAGE_SIZE);
+                        kw, khoangNgay[0], khoangNgay[1], trang, PAGE_SIZE);
             }
 
             @Override
@@ -968,7 +971,7 @@ public class LapHoaDonThanhToanUI extends JPanel {
         boolean coTuKhoa = txtTimKiemChoTT != null && !txtTimKiemChoTT.getText().trim().isEmpty();
         if (tongSoPhieuTab1 == 0) {
             lblSoLuongChoTT.setText(coTuKhoa
-                    ? "Không tìm thấy xe hoàn tất chờ thanh toán phù hợp"
+                    ? "Không tìm thấy phiếu phù hợp"
                     : "Hiện chưa có xe hoàn tất chờ thanh toán");
         } else {
             lblSoLuongChoTT.setText("Tổng " + tongSoPhieuTab1 + " xe hoàn tất chờ thanh toán");
@@ -1198,8 +1201,13 @@ public class LapHoaDonThanhToanUI extends JPanel {
         private JLabel lblTongDV;
         private JLabel lblTongLK;
         private JLabel lblGiamGia;
+        private JLabel lblGiamGiaDiem;
         private JLabel lblThue;
         private JLabel lblTongThanhToan;
+        private JLabel lblDiemNhan;
+        private JLabel lblDiemThanhVien;
+        private JSpinner spnDiemSuDung;
+        private Map<String, Object> thongTinDiem = Map.of();
 
         private JComboBox<String> cboPhuongThuc;
         private JPanel pnlVietQr;
@@ -1351,9 +1359,26 @@ public class LapHoaDonThanhToanUI extends JPanel {
             lblChiTietKM.setAlignmentX(Component.LEFT_ALIGNMENT);
             pnlKmWrap.add(lblChiTietKM);
 
+            pnlKmWrap.add(Box.createVerticalStrut(12));
+            lblDiemThanhVien = new JLabel("Đang tải thông tin điểm thành viên...");
+            lblDiemThanhVien.setFont(f(Font.PLAIN, 12));
+            lblDiemThanhVien.setForeground(C_TEXT_MAIN);
+            lblDiemThanhVien.setAlignmentX(Component.LEFT_ALIGNMENT);
+            pnlKmWrap.add(lblDiemThanhVien);
+            pnlKmWrap.add(Box.createVerticalStrut(6));
+            JPanel rowDiem = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
+            rowDiem.setOpaque(false);
+            rowDiem.setAlignmentX(Component.LEFT_ALIGNMENT);
+            rowDiem.add(new JLabel("Sử dụng điểm (tối thiểu 50):"));
+            spnDiemSuDung = new JSpinner(new SpinnerNumberModel(0, 0, 1000000, 1));
+            spnDiemSuDung.setPreferredSize(new Dimension(110, 32));
+            rowDiem.add(spnDiemSuDung);
+            pnlKmWrap.add(rowDiem);
+            spnDiemSuDung.addChangeListener(e -> tinhToanLaiTien());
+
             pnlC3.add(pnlKmWrap);
 
-            JPanel pnlTien = new JPanel(new GridLayout(5, 2, 10, 6));
+            JPanel pnlTien = new JPanel(new GridLayout(7, 2, 10, 6));
             pnlTien.setOpaque(false);
 
             pnlTien.add(taoLabelTien("Tổng tiền dịch vụ:"));
@@ -1369,6 +1394,11 @@ public class LapHoaDonThanhToanUI extends JPanel {
             lblGiamGia.setForeground(C_SUCCESS);
             pnlTien.add(lblGiamGia);
 
+            pnlTien.add(taoLabelTien("Giảm giá từ điểm:") );
+            lblGiamGiaDiem = taoValTien("0 đ");
+            lblGiamGiaDiem.setForeground(C_SUCCESS);
+            pnlTien.add(lblGiamGiaDiem);
+
             pnlTien.add(taoLabelTien("Thuế VAT:"));
             lblThue = taoValTien("0 đ");
             pnlTien.add(lblThue);
@@ -1382,6 +1412,11 @@ public class LapHoaDonThanhToanUI extends JPanel {
             lblTongThanhToan.setFont(f(Font.BOLD, 18));
             lblTongThanhToan.setForeground(C_PRIMARY);
             pnlTien.add(lblTongThanhToan);
+
+            pnlTien.add(taoLabelTien("Điểm tích lũy khi thanh toán:"));
+            lblDiemNhan = taoValTien("+0 điểm");
+            lblDiemNhan.setForeground(C_SUCCESS);
+            pnlTien.add(lblDiemNhan);
 
             pnlC3.add(pnlTien);
             card3.add(pnlC3, BorderLayout.CENTER);
@@ -1524,6 +1559,7 @@ public class LapHoaDonThanhToanUI extends JPanel {
                 List<ChiTietLinhKien> lks;
                 KhuyenMai kmTotNhat;
                 HoaDon hdCu;
+                Map<String, Object> diem;
 
                 @Override
                 protected Void doInBackground() {
@@ -1531,6 +1567,7 @@ public class LapHoaDonThanhToanUI extends JPanel {
                     lks = controller.layChiTietLinhKien(phieu.getMaPhieu());
                     kmTotNhat = controller.chonKhuyenMaiTotNhat(dvs, lks);
                     hdCu = controller.timHoaDonTheoPhieu(phieu.getMaPhieu());
+                    diem = controller.layThongTinDiemTheoPhieu(phieu.getMaPhieu());
                     return null;
                 }
 
@@ -1539,6 +1576,22 @@ public class LapHoaDonThanhToanUI extends JPanel {
                     dsDV = dvs != null ? dvs : List.of();
                     dsLK = lks != null ? lks : List.of();
                     kmTuDongApDung = kmTotNhat;
+                    thongTinDiem = diem == null ? Map.of() : diem;
+                    boolean thanhVienThanThiet = Boolean.TRUE.equals(thongTinDiem.get("thanhVienThanThiet"));
+                    double diemTichLuy = ((Number) thongTinDiem.getOrDefault("diemTichLuy", 0)).doubleValue();
+                    double diemKhaDung = ((Number) thongTinDiem.getOrDefault("diemKhaDung", 0)).doubleValue();
+                    lblDiemThanhVien.setText(String.format("Hạng: %s | Tổng điểm tích lũy: %.0f | Điểm khả dụng: %.0f",
+                            thanhVienThanThiet ? "Thân thiết" : "Thường", diemTichLuy, diemKhaDung));
+                    HoaDon preview = controller.tinhTamTinhHoaDon(dsDV, dsLK, kmTuDongApDung);
+                    int maxDiem = business.DiemThuong_Business.tinhSoDiemToiDaSuDung(thanhVienThanThiet,
+                            diemKhaDung, preview.getTongThanhToan(),
+                            controller.tinhGiaTriDichVuHopLe(dsDV, kmTuDongApDung));
+                    spnDiemSuDung.setEnabled(maxDiem >= business.DiemThuong_Business.DIEM_SU_DUNG_TOI_THIEU);
+                    ((SpinnerNumberModel) spnDiemSuDung.getModel()).setMaximum(Math.max(0, maxDiem));
+                    spnDiemSuDung.setValue(0);
+                    if (hdCu != null && hdCu.getSoDiemSuDung() > 0) {
+                        spnDiemSuDung.setValue(hdCu.getSoDiemSuDung());
+                    }
 
                     if (hdCu != null) {
                         txtMaHD.setText(hdCu.getMaHoaDon());
@@ -1580,7 +1633,19 @@ public class LapHoaDonThanhToanUI extends JPanel {
         }
 
         private void tinhToanLaiTien() {
-            HoaDon tamTinh = controller.tinhTamTinhHoaDon(dsDV, dsLK, kmTuDongApDung);
+            HoaDon tamTinh;
+            try {
+                tamTinh = controller.tinhTamTinhHoaDon(dsDV, dsLK, kmTuDongApDung,
+                        (Integer) spnDiemSuDung.getValue(), thongTinDiem);
+                lblCanhBao.setText("Kiểm tra đầy đủ số tiền và phương thức trước khi xác nhận thu tiền.");
+                lblCanhBao.setForeground(C_TEXT_SUBTLE);
+                btnXacNhanThanhToan.setEnabled(true);
+            } catch (IllegalArgumentException ex) {
+                lblCanhBao.setText(ex.getMessage());
+                lblCanhBao.setForeground(C_DANGER);
+                btnXacNhanThanhToan.setEnabled(false);
+                tamTinh = controller.tinhTamTinhHoaDon(dsDV, dsLK, kmTuDongApDung);
+            }
 
             if (kmTuDongApDung != null && tamTinh.getTienGiam() > 0) {
                 String pct = new DecimalFormat("0.##").format(kmTuDongApDung.getMucGiamPhanTram());
@@ -1599,15 +1664,18 @@ public class LapHoaDonThanhToanUI extends JPanel {
             lblTongDV.setText(moneyFmt.format(tamTinh.getTongTienDichVu()));
             lblTongLK.setText(moneyFmt.format(tamTinh.getTongTienLinhKien()));
             lblGiamGia.setText(moneyFmt.format(tamTinh.getTienGiam()));
+            lblGiamGiaDiem.setText(moneyFmt.format((Integer) spnDiemSuDung.getValue() * 3000L));
             lblThue.setText(moneyFmt.format(tamTinh.getThue()));
             lblTongThanhToan.setText(moneyFmt.format(tamTinh.getTongThanhToan()));
+            lblDiemNhan.setText("+" + business.DiemThuong_Business.tinhDiemTichLuy(tamTinh.getTongThanhToan()) + " điểm");
             if (cboPhuongThuc != null && cboPhuongThuc.getSelectedIndex() == 1) {
                 capNhatMaVietQr();
             }
         }
 
         private void capNhatMaVietQr() {
-            long soTien = Math.round(controller.tinhTamTinhHoaDon(dsDV, dsLK, kmTuDongApDung).getTongThanhToan());
+            long soTien = Math.round(controller.tinhTamTinhHoaDon(dsDV, dsLK, kmTuDongApDung,
+                    (Integer) spnDiemSuDung.getValue(), thongTinDiem).getTongThanhToan());
             int lanTai = ++lanTaiVietQr;
             lblVietQr.setIcon(null);
             lblVietQr.setText("Đang tạo mã QR...");
@@ -1689,6 +1757,7 @@ public class LapHoaDonThanhToanUI extends JPanel {
             boolean isCK = cboPhuongThuc.getSelectedIndex() == 1;
 
             final String finalMaKM = kmTuDongApDung != null ? kmTuDongApDung.getMaKM() : null;
+            final int finalSoDiemSuDung = (Integer) spnDiemSuDung.getValue();
             final PhuongThucThanhToan finalPT = isCK ? PhuongThucThanhToan.CHUYEN_KHOAN : PhuongThucThanhToan.TIEN_MAT;
             final String finalMaGD = null;
 
@@ -1702,10 +1771,10 @@ public class LapHoaDonThanhToanUI extends JPanel {
                     HoaDon hd = controller.timHoaDonTheoPhieu(phieu.getMaPhieu());
                     String maHD;
                     if (hd == null) {
-                        maHD = controller.lapHoaDon(phieu.getMaPhieu(), finalMaKM);
+                        maHD = controller.lapHoaDon(phieu.getMaPhieu(), finalMaKM, finalSoDiemSuDung);
                     } else {
                         maHD = hd.getMaHoaDon();
-                        controller.capNhatKhuyenMai(maHD, finalMaKM);
+                        controller.capNhatKhuyenMai(maHD, finalMaKM, finalSoDiemSuDung);
                     }
 
                     boolean ok = controller.thanhToanHoaDon(maHD, finalPT, finalMaGD);

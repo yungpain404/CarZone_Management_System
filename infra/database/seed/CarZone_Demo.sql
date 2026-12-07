@@ -61,7 +61,7 @@ IF NOT EXISTS (SELECT 1 FROM Xe WHERE bienSoXe = '51G-123.45')
 
 IF NOT EXISTS (SELECT 1 FROM KhachHang WHERE soDienThoai = '0987654321')
     INSERT INTO KhachHang (hoTen, soDienThoai, ghiChu, thanhVienThanThiet, diemTichLuy)
-    VALUES (N'Trần Thị Mai', '0987654321', N'Khách VIP bảo dưỡng định kỳ đúng hạn', 1, 150);
+    VALUES (N'Trần Thị Mai', '0987654321', N'Khách VIP bảo dưỡng định kỳ đúng hạn', 0, 0);
 
 IF NOT EXISTS (SELECT 1 FROM Xe WHERE bienSoXe = '51H-888.88')
     INSERT INTO Xe (bienSoXe, hangXe, model, mauSac, namSanXuat, soKmHienTai, maKH)
@@ -69,7 +69,7 @@ IF NOT EXISTS (SELECT 1 FROM Xe WHERE bienSoXe = '51H-888.88')
 
 IF NOT EXISTS (SELECT 1 FROM KhachHang WHERE soDienThoai = '0903112233')
     INSERT INTO KhachHang (hoTen, soDienThoai, ghiChu, thanhVienThanThiet, diemTichLuy)
-    VALUES (N'Lê Hoàng Nam', '0903112233', N'Xe công tác nhiều, cần kiểm tra kỹ gầm phanh', 1, 85);
+    VALUES (N'Lê Hoàng Nam', '0903112233', N'Xe công tác nhiều, cần kiểm tra kỹ gầm phanh', 0, 0);
 
 IF NOT EXISTS (SELECT 1 FROM Xe WHERE bienSoXe = '59A-777.66')
     INSERT INTO Xe (bienSoXe, hangXe, model, mauSac, namSanXuat, soKmHienTai, maKH)
@@ -93,7 +93,7 @@ IF NOT EXISTS (SELECT 1 FROM Xe WHERE bienSoXe = '60B-333.22')
 
 IF NOT EXISTS (SELECT 1 FROM KhachHang WHERE soDienThoai = '0918990011')
     INSERT INTO KhachHang (hoTen, soDienThoai, ghiChu, thanhVienThanThiet, diemTichLuy)
-    VALUES (N'Đặng Quốc Bảo', '0918990011', N'Xe bán tải chở hàng nặng, kiểm tra lốp và phanh định kỳ', 1, 210);
+    VALUES (N'Đặng Quốc Bảo', '0918990011', N'Xe bán tải chở hàng nặng, kiểm tra lốp và phanh định kỳ', 0, 0);
 
 IF NOT EXISTS (SELECT 1 FROM Xe WHERE bienSoXe = '51F-555.44')
     INSERT INTO Xe (bienSoXe, hangXe, model, mauSac, namSanXuat, soKmHienTai, maKH)

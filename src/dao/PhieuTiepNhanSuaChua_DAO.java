@@ -38,7 +38,7 @@ public class PhieuTiepNhanSuaChua_DAO {
                 "SELECT COUNT(*) FROM PhieuTiepNhanSuaChua p "
                 + "JOIN Xe x ON p.bienSoXe=x.bienSoXe "
                 + "JOIN KhachHang kh ON x.maKH=kh.maKH "
-                + WHERE_CHO_THANH_TOAN_BASE);
+                + "WHERE p.trangThai='HOAN_TAT' ");
         themDieuKienTinhTrangHoaDon(sql, tinhTrangHoaDon);
         boolean coTuKhoa = tuKhoa != null && !tuKhoa.isBlank();
         if (coTuKhoa) {
@@ -83,7 +83,7 @@ public class PhieuTiepNhanSuaChua_DAO {
         int size = Math.max(1, kichThuocTrang);
         int offset = (page - 1) * size;
         boolean coTuKhoa = tuKhoa != null && !tuKhoa.isBlank();
-        StringBuilder sql = new StringBuilder(SELECT_TNV_BASE).append(WHERE_CHO_THANH_TOAN_BASE);
+        StringBuilder sql = new StringBuilder(SELECT_TNV_BASE).append("WHERE p.trangThai='HOAN_TAT' ");
         themDieuKienTinhTrangHoaDon(sql, tinhTrangHoaDon);
         if (coTuKhoa) {
             sql.append("AND (p.maPhieu LIKE ? OR p.bienSoXe LIKE ? OR kh.hoTen LIKE ? OR kh.soDienThoai LIKE ?) ");
@@ -122,6 +122,8 @@ public class PhieuTiepNhanSuaChua_DAO {
             sql.append("AND NOT EXISTS (SELECT 1 FROM HoaDon hd WHERE hd.maPhieu = p.maPhieu) ");
         } else if ("CHUA_THANH_TOAN".equals(tinhTrangHoaDon)) {
             sql.append("AND EXISTS (SELECT 1 FROM HoaDon hd WHERE hd.maPhieu = p.maPhieu AND hd.trangThaiThanhToan = 'CHUA_THANH_TOAN') ");
+        } else {
+            sql.append("AND NOT EXISTS (SELECT 1 FROM HoaDon hd WHERE hd.maPhieu=p.maPhieu AND hd.trangThaiThanhToan='DA_THANH_TOAN') ");
         }
     }
 
@@ -132,7 +134,7 @@ public class PhieuTiepNhanSuaChua_DAO {
                 + "ORDER BY p.ngayGioTiepNhan DESC";
         String pattern = "%" + tuKhoa.trim() + "%";
         List<PhieuTiepNhanSuaChua> result = new ArrayList<>();
-        try (Connection con = DbUtil.getConnection(); PreparedStatement ps = con.prepareStatement(sql)) {
+        try (Connection con = DbUtil.getConnection(); PreparedStatement ps = con.prepareStatement(sql.toString())) {
             ps.setString(1, pattern);
             ps.setString(2, pattern);
             ps.setNString(3, pattern);

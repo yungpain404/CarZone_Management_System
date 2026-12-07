@@ -23,6 +23,7 @@ public class HoaDon {
     private double tienGiam;
     private double thue;
     private double tongThanhToan;
+    private int soDiemSuDung;
 
     public HoaDon() {
         trangThaiThanhToan = TrangThaiThanhToan.CHUA_THANH_TOAN;
@@ -121,6 +122,10 @@ public class HoaDon {
         return tongThanhToan;
     }
 
+    public int getSoDiemSuDung() {
+        return soDiemSuDung;
+    }
+
     public void setPhieuSuaChua(PhieuTiepNhanSuaChua phieuSuaChua) {
         if (phieuSuaChua == null) throw new IllegalArgumentException("Hóa đơn phải gắn với một phiếu sửa chữa.");
         if (phieuSuaChua.getTrangThai() != TrangThaiPhieu.HOAN_TAT) {
@@ -183,6 +188,11 @@ public class HoaDon {
     public void setTongThanhToan(double tongThanhToan) {
         if (!Double.isFinite(tongThanhToan) || tongThanhToan < 0) throw new IllegalArgumentException("Tổng thanh toán không hợp lệ.");
         this.tongThanhToan = tongThanhToan;
+    }
+
+    public void setSoDiemSuDung(int soDiemSuDung) {
+        if (soDiemSuDung < 0) throw new IllegalArgumentException("Số điểm sử dụng không được âm.");
+        this.soDiemSuDung = soDiemSuDung;
     }
 
     public void setMaHoaDon(String maHoaDon) {

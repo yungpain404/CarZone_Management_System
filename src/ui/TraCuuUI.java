@@ -488,7 +488,7 @@ public class TraCuuUI extends JPanel {
 
     private final class CustomerPanel extends SearchPanel<Map<String, Object>> {
         CustomerPanel() {
-            super("Mã khách hàng", "Họ tên", "Số điện thoại", "CCCD", "Số xe", "Số phiếu");
+            super("Mã khách hàng", "Họ tên", "Số điện thoại", "CCCD", "Hạng thành viên", "Điểm tích lũy", "Số xe", "Số phiếu");
         }
 
         JComponent build() {
@@ -509,6 +509,8 @@ public class TraCuuUI extends JPanel {
                         kh.get("hoTen"),
                         kh.get("soDienThoai"),
                         blankDash((String) kh.get("CCCD")),
+                        Boolean.TRUE.equals(kh.get("thanhVienThanThiet")) ? "Thân thiết" : "Thường",
+                        number(((Number) kh.get("diemTichLuy")).doubleValue()),
                         kh.get("soXe"),
                         kh.get("soPhieu")
                 });

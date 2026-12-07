@@ -40,6 +40,7 @@ Nguồn: báo cáo `Nhom01_v3_ApplicationDevelopment.docx`, bảng Q&A, và migr
   - Không liệt kê dịch vụ/linh kiện nào (hai danh sách rỗng) = giảm tất cả, không điều kiện ràng buộc.
   - Có liệt kê = chỉ các mặt hàng nằm trong danh sách được giảm, mặt hàng khác không giảm (kể cả khi chỉ liệt kê dịch vụ thì linh kiện không được giảm, và ngược lại).
   - View `vw_HoaDon_TongTien` đã cài đúng như vậy.
+- **Điểm thành viên (07/12/2026):** Mọi khách hàng tích lũy 1 điểm cho mỗi 100.000 VNĐ thanh toán thực tế; phần lẻ làm tròn xuống. Chỉ thanh toán thành công mới phát sinh điểm. `KhachHang.diemTichLuy` là tổng điểm đã nhận và không bị trừ khi đổi; hạng thân thiết tự bật khi tổng tích lũy đạt 50 điểm. Điểm khả dụng được suy ra từ sổ giao dịch điểm (cộng điểm nhận, trừ điểm đã dùng), không thêm cột số dư trùng lặp. Chỉ hạng thân thiết được đổi tối thiểu 50 điểm nguyên; 1 điểm giảm 3.000 VNĐ. Mức giảm không vượt 10% tổng phải thu trước khi đổi điểm hoặc giá trị dịch vụ hợp lệ. Điểm đổi chỉ bị trừ và điểm mới chỉ được cộng khi hóa đơn chuyển `CHUA_THANH_TOAN → DA_THANH_TOAN`; việc cập nhật trạng thái, sổ điểm, tổng tích lũy và nâng hạng là nguyên tử, mỗi hóa đơn chỉ ghi tối đa một giao dịch đổi và một giao dịch cộng điểm.
 - `tongThanhToan = tongTienDichVu + tongTienLinhKien − tienGiam + thue`. (Công thức `× (1 − khuyenMai)` trong báo cáo đã cũ, cần sửa báo cáo.)
 - `ChiTietDoiTra.thanhTien = soLuong × donGia` nếu `HOAN_TIEN`, ngược lại `0`. `soTienHoanTra` = tổng các dòng `HOAN_TIEN`. Tổng số lượng đổi trả không vượt số đã thực hiện/đã dùng.
 

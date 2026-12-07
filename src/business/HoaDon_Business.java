@@ -29,6 +29,7 @@ public class HoaDon_Business {
     private final PhieuTiepNhanSuaChua_DAO phieuDao;
     private final ChiTietDichVu_DAO chiTietDichVu_DAO;
     private final ChiTietLinhKien_DAO chiTietLinhKien_DAO;
+    private final DiemThuong_Business diemThuongBusiness = new DiemThuong_Business();
 
     public HoaDon_Business() {
         this.hoaDonDao = new HoaDon_DAO();
@@ -156,6 +157,12 @@ public class HoaDon_Business {
         return chiTietLinhKien_DAO.layTheoPhieu(maPhieu.trim());
     }
 
+    public Map<String, Object> layThongTinDiemTheoPhieu(String maPhieu) {
+        kiemTraQuyen();
+        if (maPhieu == null || maPhieu.isBlank()) return Map.of();
+        return diemThuongBusiness.layThongTinTheoPhieu(maPhieu.trim());
+    }
+
     public HoaDon tinhTamTinhHoaDon(List<ChiTietDichVu> dsDV, List<ChiTietLinhKien> dsLK, KhuyenMai km) {
         double tongTienDV = 0;
         if (dsDV != null) {
@@ -220,7 +227,42 @@ public class HoaDon_Business {
         return hoaDon;
     }
 
+    public HoaDon tinhTamTinhHoaDon(List<ChiTietDichVu> dsDV, List<ChiTietLinhKien> dsLK, KhuyenMai km,
+                                    int soDiemSuDung, Map<String, Object> diemKhachHang) {
+        HoaDon tamTinh = tinhTamTinhHoaDon(dsDV, dsLK, km);
+        boolean thanhVienThanThiet = Boolean.TRUE.equals(diemKhachHang.get("thanhVienThanThiet"));
+        double diemKhaDung = ((Number) diemKhachHang.getOrDefault("diemKhaDung", 0)).doubleValue();
+        double giaTriDichVuHopLe = tinhGiaTriDichVuHopLe(dsDV, km);
+        long tienGiamDiem = DiemThuong_Business.tinhTienGiamDiem(soDiemSuDung, thanhVienThanThiet,
+                diemKhaDung, tamTinh.getTongThanhToan(), giaTriDichVuHopLe);
+        tamTinh.setSoDiemSuDung(soDiemSuDung);
+        tamTinh.setTienGiam(tamTinh.getTienGiam() + tienGiamDiem);
+        tamTinh.setTongThanhToan(Math.max(0, tamTinh.getTongThanhToan() - tienGiamDiem));
+        return tamTinh;
+    }
+
+    public double tinhGiaTriDichVuHopLe(List<ChiTietDichVu> dsDV, KhuyenMai km) {
+        double tongDichVu = 0;
+        double tongDichVuApDung = 0;
+        if (dsDV != null) {
+            for (ChiTietDichVu chiTiet : dsDV) {
+                double thanhTien = chiTiet.getDonGia() * chiTiet.getSoLuong();
+                tongDichVu += thanhTien;
+                if (km != null && (km.apDungTatCa() || (chiTiet.getDichVu() != null
+                        && km.getDichVuApDung().stream().anyMatch(dv -> dv.getMaDV().equals(chiTiet.getDichVu().getMaDV()))))) {
+                    tongDichVuApDung += thanhTien;
+                }
+            }
+        }
+        double tienGiamDichVu = km == null ? 0 : Math.round(tongDichVuApDung * (km.getMucGiamPhanTram() / 100.0));
+        return Math.max(0, tongDichVu - tienGiamDichVu);
+    }
+
     public String lapHoaDon(String maPhieu, String maKM) {
+        return lapHoaDon(maPhieu, maKM, 0);
+    }
+
+    public String lapHoaDon(String maPhieu, String maKM, int soDiemSuDung) {
         kiemTraQuyen();
         if (maPhieu == null || maPhieu.isBlank()) {
             throw new IllegalArgumentException("Vui lòng chọn phiếu sửa chữa.");
@@ -230,7 +272,8 @@ public class HoaDon_Business {
         String maPhieuClean = maPhieu.trim();
         String maKMFinal = (maKM == null || maKM.isBlank()) ? null : maKM.trim();
 
-        HoaDon tamTinh = tinhTamTinhChoPhieu(maPhieuClean, maKMFinal);
+        Map<String, Object> diemKhachHang = diemThuongBusiness.layThongTinTheoPhieu(maPhieuClean);
+        HoaDon tamTinh = tinhTamTinhChoPhieu(maPhieuClean, maKMFinal, soDiemSuDung, diemKhachHang);
         String maHD = hoaDonDao.lapHoaDon(maPhieuClean, maNV, maKMFinal, tamTinh);
         if (maHD == null || maHD.isBlank()) {
             throw new RuntimeException("Lập hóa đơn thất bại. Vui lòng kiểm tra lại phiếu sửa chữa và khuyến mãi.");
@@ -239,6 +282,11 @@ public class HoaDon_Business {
     }
 
     public boolean capNhatKhuyenMai(String maHoaDon, String maKM) {
+        HoaDon hd = maHoaDon == null || maHoaDon.isBlank() ? null : hoaDonDao.timTheoMa(maHoaDon.trim());
+        return capNhatKhuyenMai(maHoaDon, maKM, hd == null ? 0 : hd.getSoDiemSuDung());
+    }
+
+    public boolean capNhatKhuyenMai(String maHoaDon, String maKM, int soDiemSuDung) {
         kiemTraQuyen();
         if (maHoaDon == null || maHoaDon.isBlank()) return false;
         String maHoaDonClean = maHoaDon.trim();
@@ -247,11 +295,18 @@ public class HoaDon_Business {
             return false;
         }
         String maKMFinal = (maKM != null && !maKM.isBlank()) ? maKM.trim() : null;
-        HoaDon tamTinh = tinhTamTinhChoPhieu(hd.getPhieuSuaChua().getMaPhieu(), maKMFinal);
+        String maPhieu = hd.getPhieuSuaChua().getMaPhieu();
+        Map<String, Object> diemKhachHang = diemThuongBusiness.layThongTinTheoPhieu(maPhieu);
+        HoaDon tamTinh = tinhTamTinhChoPhieu(maPhieu, maKMFinal, soDiemSuDung, diemKhachHang);
         return hoaDonDao.capNhatKhuyenMai(maHoaDonClean, maKMFinal, tamTinh);
     }
 
     private HoaDon tinhTamTinhChoPhieu(String maPhieu, String maKM) {
+        return tinhTamTinhChoPhieu(maPhieu, maKM, 0, Map.of());
+    }
+
+    private HoaDon tinhTamTinhChoPhieu(String maPhieu, String maKM, int soDiemSuDung,
+                                       Map<String, Object> diemKhachHang) {
         List<ChiTietDichVu> dsDV = chiTietDichVu_DAO.layTheoPhieu(maPhieu);
         List<ChiTietLinhKien> dsLK = chiTietLinhKien_DAO.layTheoPhieu(maPhieu);
         KhuyenMai km = null;
@@ -261,7 +316,7 @@ public class HoaDon_Business {
                 throw new IllegalArgumentException("Không tìm thấy chương trình khuyến mãi \"" + maKM + "\".");
             }
         }
-        return tinhTamTinhHoaDon(dsDV, dsLK, km);
+        return tinhTamTinhHoaDon(dsDV, dsLK, km, soDiemSuDung, diemKhachHang);
     }
 
     public boolean thanhToanHoaDon(String maHoaDon, PhuongThucThanhToan phuongThucTT, String maGiaoDich) {
