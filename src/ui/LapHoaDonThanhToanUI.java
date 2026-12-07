@@ -111,6 +111,7 @@ public class LapHoaDonThanhToanUI extends JPanel {
     private DefaultTableModel modelChoTT;
     private JTable tblChoTT;
     private JTextField txtTimKiemChoTT;
+    private JComboBox<String> cboTinhTrangHoaDonChoTT;
     private JComboBox<String> cboKyNgayTab1;
     private DatePickerField dpTuNgayTab1;
     private DatePickerField dpDenNgayTab1;
@@ -292,7 +293,7 @@ public class LapHoaDonThanhToanUI extends JPanel {
 
         txtTimKiemChoTT = new JTextField();
         txtTimKiemChoTT.setFont(f(Font.PLAIN, 13));
-        txtTimKiemChoTT.setPreferredSize(new Dimension(320, 36));
+        txtTimKiemChoTT.setPreferredSize(new Dimension(250, 36));
         txtTimKiemChoTT.putClientProperty("JTextField.placeholderText", "Tìm mã phiếu, biển số xe, khách hàng, SĐT...");
         txtTimKiemChoTT.putClientProperty("CarZone.enterSearch", Boolean.TRUE);
         txtTimKiemChoTT.setBorder(BorderFactory.createCompoundBorder(
@@ -300,6 +301,13 @@ public class LapHoaDonThanhToanUI extends JPanel {
                 new EmptyBorder(4, 10, 4, 10)));
         txtTimKiemChoTT.addActionListener(e -> locTab1(true));
         left.add(txtTimKiemChoTT);
+
+        cboTinhTrangHoaDonChoTT = new JComboBox<>(new String[]{
+                "Tất cả tình trạng", "Chưa lập hóa đơn", "Đã lập, chưa thanh toán"});
+        cboTinhTrangHoaDonChoTT.setFont(f(Font.PLAIN, 12));
+        cboTinhTrangHoaDonChoTT.setPreferredSize(new Dimension(180, 36));
+        cboTinhTrangHoaDonChoTT.setToolTipText("Lọc phiếu hoàn tất theo tiến độ lập hóa đơn");
+        left.add(cboTinhTrangHoaDonChoTT);
 
         dpTuNgayTab1 = new DatePickerField();
         dpDenNgayTab1 = new DatePickerField();
@@ -695,6 +703,7 @@ public class LapHoaDonThanhToanUI extends JPanel {
 
     private void datLaiBoLocTab1() {
         txtTimKiemChoTT.setText("");
+        cboTinhTrangHoaDonChoTT.setSelectedIndex(0);
         cboKyNgayTab1.setSelectedIndex(0);
         datKhoangNgay(0, dpTuNgayTab1, dpDenNgayTab1);
     }
@@ -744,6 +753,8 @@ public class LapHoaDonThanhToanUI extends JPanel {
             workerTab1.cancel(true);
         }
         String kw = txtTimKiemChoTT != null ? txtTimKiemChoTT.getText().trim() : "";
+        String tinhTrangHoaDon = cboTinhTrangHoaDonChoTT == null || cboTinhTrangHoaDonChoTT.getSelectedIndex() == 0
+                ? null : cboTinhTrangHoaDonChoTT.getSelectedIndex() == 1 ? "CHUA_LAP" : "CHUA_THANH_TOAN";
         lblSoLuongChoTT.setText("Đang tải dữ liệu...");
         btnThanhToan.setEnabled(false);
         setPhanTrangTab1Enabled(false);
@@ -752,7 +763,7 @@ public class LapHoaDonThanhToanUI extends JPanel {
             @Override
             protected Map<String, Object> doInBackground() {
                 return controller.layPhieuDuDieuKienLapHoaDonPhanTrang(
-                        kw, khoangNgay[0], khoangNgay[1], trang, PAGE_SIZE);
+                        kw, khoangNgay[0], khoangNgay[1], tinhTrangHoaDon, trang, PAGE_SIZE);
             }
 
             @Override
@@ -786,7 +797,7 @@ public class LapHoaDonThanhToanUI extends JPanel {
         tongTrangTab1 = 1;
         tongSoPhieuTab1 = 0;
         modelChoTT.setRowCount(0);
-        lblSoLuongChoTT.setText("Chọn khoảng ngày rồi bấm Tìm kiếm");
+        lblSoLuongChoTT.setText("Chọn kỳ, tình trạng hóa đơn rồi bấm Tìm kiếm");
         btnThanhToan.setEnabled(false);
         capNhatTrangThaiPhanTrangTab1();
     }

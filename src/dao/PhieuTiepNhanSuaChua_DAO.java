@@ -30,11 +30,16 @@ public class PhieuTiepNhanSuaChua_DAO {
     }
 
     public int demPhieuDuDieuKienLapHoaDon(String tuKhoa, Date tuNgay, Date denNgay) {
+        return demPhieuDuDieuKienLapHoaDon(tuKhoa, tuNgay, denNgay, null);
+    }
+
+    public int demPhieuDuDieuKienLapHoaDon(String tuKhoa, Date tuNgay, Date denNgay, String tinhTrangHoaDon) {
         StringBuilder sql = new StringBuilder(
                 "SELECT COUNT(*) FROM PhieuTiepNhanSuaChua p "
                 + "JOIN Xe x ON p.bienSoXe=x.bienSoXe "
                 + "JOIN KhachHang kh ON x.maKH=kh.maKH "
                 + WHERE_CHO_THANH_TOAN_BASE);
+        themDieuKienTinhTrangHoaDon(sql, tinhTrangHoaDon);
         boolean coTuKhoa = tuKhoa != null && !tuKhoa.isBlank();
         if (coTuKhoa) {
             sql.append("AND (p.maPhieu LIKE ? OR p.bienSoXe LIKE ? OR kh.hoTen LIKE ? OR kh.soDienThoai LIKE ?) ");
@@ -69,11 +74,17 @@ public class PhieuTiepNhanSuaChua_DAO {
 
     public List<PhieuTiepNhanSuaChua> layPhieuDuDieuKienLapHoaDonPhanTrang(String tuKhoa, Date tuNgay, Date denNgay,
                                                                            int trang, int kichThuocTrang) {
+        return layPhieuDuDieuKienLapHoaDonPhanTrang(tuKhoa, tuNgay, denNgay, null, trang, kichThuocTrang);
+    }
+
+    public List<PhieuTiepNhanSuaChua> layPhieuDuDieuKienLapHoaDonPhanTrang(String tuKhoa, Date tuNgay, Date denNgay,
+                                                                           String tinhTrangHoaDon, int trang, int kichThuocTrang) {
         int page = Math.max(1, trang);
         int size = Math.max(1, kichThuocTrang);
         int offset = (page - 1) * size;
         boolean coTuKhoa = tuKhoa != null && !tuKhoa.isBlank();
         StringBuilder sql = new StringBuilder(SELECT_TNV_BASE).append(WHERE_CHO_THANH_TOAN_BASE);
+        themDieuKienTinhTrangHoaDon(sql, tinhTrangHoaDon);
         if (coTuKhoa) {
             sql.append("AND (p.maPhieu LIKE ? OR p.bienSoXe LIKE ? OR kh.hoTen LIKE ? OR kh.soDienThoai LIKE ?) ");
         }
@@ -103,6 +114,14 @@ public class PhieuTiepNhanSuaChua_DAO {
             return result;
         } catch (SQLException e) {
             throw new RuntimeException("Lỗi tải danh sách phiếu đủ điều kiện lập hóa đơn: " + e.getMessage(), e);
+        }
+    }
+
+    private void themDieuKienTinhTrangHoaDon(StringBuilder sql, String tinhTrangHoaDon) {
+        if ("CHUA_LAP".equals(tinhTrangHoaDon)) {
+            sql.append("AND NOT EXISTS (SELECT 1 FROM HoaDon hd WHERE hd.maPhieu = p.maPhieu) ");
+        } else if ("CHUA_THANH_TOAN".equals(tinhTrangHoaDon)) {
+            sql.append("AND EXISTS (SELECT 1 FROM HoaDon hd WHERE hd.maPhieu = p.maPhieu AND hd.trangThaiThanhToan = 'CHUA_THANH_TOAN') ");
         }
     }
 

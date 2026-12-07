@@ -79,9 +79,12 @@ public class CapNhatPhieuSuaChuaUI extends JPanel {
     private final JTable tblBaoGiaDV = new JTable(modelBaoGiaDV);
     private final JTable tblBaoGiaLK = new JTable(modelBaoGiaLK);
     private final List<JComponent> quoteEditControls = new ArrayList<>();
-    private final JButton btnLapBaoGia = button("Báo giá / điều chỉnh", true, 205);
-    private final JButton btnXacNhanBaoGia = button("Xác nhận báo giá", false, 180);
+    private final JButton btnLapBaoGia = button("Cập nhật", true, 145);
+    private final JButton btnXacNhanBaoGia = button("Bắt đầu sửa chữa", false, 180);
     private final JLabel lblBaoGiaTamTinh = label("Tổng chi phí dự kiến: 0 ₫", 14, PRIMARY, Font.BOLD);
+    private final CardLayout cardLayoutCapNhat = new CardLayout();
+    private JPanel panelCapNhatTheoTrangThai;
+    private final JLabel lblHuongDanCapNhat = label("Chưa chọn phiếu sửa chữa.", 12, SUBTLE, Font.PLAIN);
 
     private final JTextField txtNoiDungThucHien = new JTextField();
 
@@ -154,7 +157,19 @@ public class CapNhatPhieuSuaChuaUI extends JPanel {
         boxGhiChu.setBorder(new TraCuuUI.RoundedLineBorder(new Color(0xC9D5E5), 10));
         boxGhiChu.add(txtNoiDungThucHien);
         capNhatPanel.add(createLabeledGroup("Nội dung thực hiện / ghi chú", boxGhiChu));
-        capNhatPanel.add(Box.createVerticalStrut(16));
+
+        panelCapNhatTheoTrangThai = new JPanel(cardLayoutCapNhat);
+        panelCapNhatTheoTrangThai.setOpaque(false);
+        panelCapNhatTheoTrangThai.setAlignmentX(Component.LEFT_ALIGNMENT);
+        panelCapNhatTheoTrangThai.add(capNhatPanel, "THUC_HIEN");
+        panelCapNhatTheoTrangThai.add(buildKhoiBaoGia(), "DU_KIEN");
+
+        addFull(formCard, label("Cập nhật dịch vụ và linh kiện", 18, TEXT, Font.BOLD));
+        formCard.add(Box.createVerticalStrut(6));
+        addFull(formCard, lblHuongDanCapNhat);
+        formCard.add(Box.createVerticalStrut(12));
+        addFull(formCard, panelCapNhatTheoTrangThai);
+        formCard.add(Box.createVerticalStrut(16));
 
         JPanel btnRow = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 0));
         btnRow.setOpaque(false);
@@ -162,16 +177,11 @@ public class CapNhatPhieuSuaChuaUI extends JPanel {
         btnRow.add(btnHoanTat);
         btnRow.add(btnHuy);
         btnRow.add(btnQuayLai);
-        capNhatPanel.add(btnRow);
-        capNhatPanel.add(Box.createVerticalStrut(8));
-        addFull(capNhatPanel, lblFooterHint);
+        addFull(formCard, btnRow);
+        formCard.add(Box.createVerticalStrut(8));
+        addFull(formCard, lblFooterHint);
 
-        JTabbedPane tabs = new JTabbedPane();
-        tabs.addTab("Cập nhật", capNhatPanel);
-        tabs.addTab("Báo giá", buildTabBaoGia());
-        tabs.setMaximumSize(new Dimension(Integer.MAX_VALUE, Integer.MAX_VALUE));
-        tabs.setAlignmentX(Component.LEFT_ALIGNMENT);
-        formCard.add(tabs);
+        cardLayoutCapNhat.show(panelCapNhatTheoTrangThai, "DU_KIEN");
 
         addFull(root, formCard);
 
@@ -188,15 +198,15 @@ public class CapNhatPhieuSuaChuaUI extends JPanel {
         napDanhSachDanhMuc();
     }
 
-    private JPanel buildTabBaoGia() {
+    private JPanel buildKhoiBaoGia() {
         JPanel panel = new JPanel();
         panel.setOpaque(false);
         panel.setLayout(new BoxLayout(panel, BoxLayout.Y_AXIS));
-        addFull(panel, label("Dịch vụ và linh kiện đề xuất được tính độc lập với nội dung đã cập nhật và tồn kho.", 12, SUBTLE, Font.PLAIN));
-        panel.add(Box.createVerticalStrut(12));
-        addFull(panel, buildKhoiBaoGia("Dịch vụ đề xuất", cboBaoGiaDV, txtSoLuongBaoGiaDV, tblBaoGiaDV, true));
+        panel.setAlignmentX(Component.LEFT_ALIGNMENT);
+        panel.add(Box.createVerticalStrut(4));
+        addFull(panel, buildKhoiBaoGia("Dịch vụ", cboBaoGiaDV, txtSoLuongBaoGiaDV, tblBaoGiaDV, true));
         panel.add(Box.createVerticalStrut(14));
-        addFull(panel, buildKhoiBaoGia("Linh kiện đề xuất", cboBaoGiaLK, txtSoLuongBaoGiaLK, tblBaoGiaLK, false));
+        addFull(panel, buildKhoiBaoGia("Linh kiện", cboBaoGiaLK, txtSoLuongBaoGiaLK, tblBaoGiaLK, false));
         panel.add(Box.createVerticalStrut(14));
         JPanel actions = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
         actions.setOpaque(false);
@@ -319,7 +329,7 @@ public class CapNhatPhieuSuaChuaUI extends JPanel {
             return;
         }
         if (modelBaoGiaDV.getRowCount() == 0 && modelBaoGiaLK.getRowCount() == 0) {
-            JOptionPane.showMessageDialog(this, "Thêm ít nhất một dịch vụ hoặc linh kiện vào báo giá.", "Thông báo", JOptionPane.WARNING_MESSAGE);
+            JOptionPane.showMessageDialog(this, "Thêm ít nhất một dịch vụ hoặc linh kiện trước khi gửi cập nhật.", "Thông báo", JOptionPane.WARNING_MESSAGE);
             return;
         }
         Map<String, Object> quote = controller.tongHopBaoGia(dongBaoGia(modelBaoGiaDV), dongBaoGia(modelBaoGiaLK));
@@ -328,7 +338,7 @@ public class CapNhatPhieuSuaChuaUI extends JPanel {
         List<Map<String,Object>> parts = dongBaoGia(modelBaoGiaLK);
         btnLapBaoGia.setEnabled(false);
         for (JComponent component : quoteEditControls) component.setEnabled(false);
-        lblFooterHint.setText("Đang gửi báo giá và cập nhật trạng thái phiếu...");
+        lblFooterHint.setText("Đang gửi nội dung cập nhật...");
         new SwingWorker<Map<String,Object>, Void>() {
             @Override protected Map<String,Object> doInBackground() {
                 return controller.guiBaoGia(maPhieu, services, parts);
@@ -342,7 +352,7 @@ public class CapNhatPhieuSuaChuaUI extends JPanel {
                 } catch (Exception ex) {
                     capNhatDieuKhienTheoTrangThai(field(phieuDangChon, "trangThai"));
                     Throwable cause = ex.getCause() == null ? ex : ex.getCause();
-                    JOptionPane.showMessageDialog(CapNhatPhieuSuaChuaUI.this, cause.getMessage(), "Không thể gửi báo giá", JOptionPane.ERROR_MESSAGE);
+                    JOptionPane.showMessageDialog(CapNhatPhieuSuaChuaUI.this, cause.getMessage(), "Không thể gửi cập nhật", JOptionPane.ERROR_MESSAGE);
                 }
             }
         }.execute();
@@ -361,13 +371,13 @@ public class CapNhatPhieuSuaChuaUI extends JPanel {
         content.add(Box.createVerticalStrut(6));
         content.add(label("Phiếu sửa chữa: " + field(phieuDangChon, "maPhieu"), 13, BODY, Font.PLAIN));
         content.add(Box.createVerticalStrut(6));
-        content.add(label("Phiên báo giá: #" + quote.get("lanBaoGia"), 13, PRIMARY, Font.BOLD));
+        content.add(label("Lần cập nhật: #" + quote.get("lanBaoGia"), 13, PRIMARY, Font.BOLD));
         content.add(Box.createVerticalStrut(16));
-        content.add(label("DỊCH VỤ ĐỀ XUẤT", 14, TEXT, Font.BOLD));
+        content.add(label("NỘI DUNG DỊCH VỤ", 14, TEXT, Font.BOLD));
         content.add(Box.createVerticalStrut(6));
         content.add(buildBangModal((List<Map<String, Object>>) quote.get("dichVu")));
         content.add(Box.createVerticalStrut(12));
-        content.add(label("LINH KIỆN ĐỀ XUẤT", 14, TEXT, Font.BOLD));
+        content.add(label("NỘI DUNG LINH KIỆN", 14, TEXT, Font.BOLD));
         content.add(Box.createVerticalStrut(6));
         content.add(buildBangModal((List<Map<String, Object>>) quote.get("linhKien")));
         content.add(Box.createVerticalStrut(14));
@@ -381,19 +391,19 @@ public class CapNhatPhieuSuaChuaUI extends JPanel {
         content.add(total);
         JScrollPane scroll = new JScrollPane(content);
         scroll.setPreferredSize(new Dimension(720, 560));
-        JOptionPane.showMessageDialog(this, scroll, "Báo giá sửa chữa", JOptionPane.PLAIN_MESSAGE);
+        JOptionPane.showMessageDialog(this, scroll, "Nội dung cập nhật gửi khách hàng", JOptionPane.PLAIN_MESSAGE);
     }
 
     private void xuLyXacNhanBaoGia() {
         if (phieuDangChon == null || !"CHO_XAC_NHAN".equals(field(phieuDangChon, "trangThai"))) return;
         int choice = JOptionPane.showConfirmDialog(this,
-                "Khách hàng đã đồng ý báo giá và cho phép bắt đầu sửa chữa?",
-                "Xác nhận báo giá", JOptionPane.YES_NO_OPTION, JOptionPane.QUESTION_MESSAGE);
+                "Khách hàng đã đồng ý nội dung cập nhật và cho phép bắt đầu sửa chữa?",
+                "Xác nhận bắt đầu sửa chữa", JOptionPane.YES_NO_OPTION, JOptionPane.QUESTION_MESSAGE);
         if (choice != JOptionPane.YES_OPTION) return;
         String maPhieu = field(phieuDangChon, "maPhieu");
         btnXacNhanBaoGia.setEnabled(false);
         for (JComponent component : quoteEditControls) component.setEnabled(false);
-        lblFooterHint.setText("Đang xác nhận báo giá...");
+        lblFooterHint.setText("Đang xác nhận bắt đầu sửa chữa...");
         new SwingWorker<Void, Void>() {
             @Override protected Void doInBackground() {
                 controller.xacNhanBaoGia(maPhieu);
@@ -403,11 +413,11 @@ public class CapNhatPhieuSuaChuaUI extends JPanel {
                 try {
                     get();
                     capNhatTrangThaiDangChon("DANG_SUA");
-                    JOptionPane.showMessageDialog(CapNhatPhieuSuaChuaUI.this, "Đã xác nhận báo giá. Phiếu chuyển sang trạng thái Đang sửa.", "Thông báo", JOptionPane.INFORMATION_MESSAGE);
+                    JOptionPane.showMessageDialog(CapNhatPhieuSuaChuaUI.this, "Đã xác nhận nội dung cập nhật. Phiếu chuyển sang trạng thái Đang sửa.", "Thông báo", JOptionPane.INFORMATION_MESSAGE);
                 } catch (Exception ex) {
                     capNhatDieuKhienTheoTrangThai(field(phieuDangChon, "trangThai"));
                     Throwable cause = ex.getCause() == null ? ex : ex.getCause();
-                    JOptionPane.showMessageDialog(CapNhatPhieuSuaChuaUI.this, cause.getMessage(), "Không thể xác nhận báo giá", JOptionPane.ERROR_MESSAGE);
+                    JOptionPane.showMessageDialog(CapNhatPhieuSuaChuaUI.this, cause.getMessage(), "Không thể bắt đầu sửa chữa", JOptionPane.ERROR_MESSAGE);
                 }
             }
         }.execute();
@@ -435,17 +445,25 @@ public class CapNhatPhieuSuaChuaUI extends JPanel {
         btnThemLK.setEnabled(dangThucHien);
         btnBoDongLK.setEnabled(dangThucHien);
         boolean coTheLapBaoGia = "CHO_SUA".equals(trangThai) || choXacNhan;
+        cardLayoutCapNhat.show(panelCapNhatTheoTrangThai, coTheLapBaoGia ? "DU_KIEN" : "THUC_HIEN");
+        lblHuongDanCapNhat.setText(coTheLapBaoGia
+                ? "Cập nhật dịch vụ và linh kiện dự kiến để khách xác nhận trước khi sửa chữa."
+                : "Ghi nhận dịch vụ và linh kiện thực tế đã thực hiện trên phiếu.");
+        btnLapBaoGia.setText(choXacNhan ? "Cập nhật lại" : "Cập nhật");
+        btnXacNhanBaoGia.setText("Bắt đầu sửa chữa");
         btnLapBaoGia.setEnabled(coTheLapBaoGia);
         btnXacNhanBaoGia.setEnabled(choXacNhan);
         for (JComponent component : quoteEditControls) component.setEnabled(coTheLapBaoGia);
         if ("HOAN_TAT".equals(trangThai)) {
             lblFooterHint.setText("Phiếu đã Hoàn tất và bị khóa chỉnh sửa.");
         } else if (choXacNhan) {
-            lblFooterHint.setText("Đang chờ khách hàng xác nhận báo giá.");
+            lblFooterHint.setText("Đang chờ khách hàng xác nhận nội dung cập nhật.");
         } else if ("CHO_SUA".equals(trangThai)) {
-            lblFooterHint.setText("Lập báo giá và chờ khách hàng xác nhận trước khi bắt đầu sửa chữa.");
+            lblFooterHint.setText("Gửi nội dung cập nhật để khách hàng xác nhận trước khi bắt đầu sửa chữa.");
         } else if ("CHO_LINH_KIEN".equals(trangThai)) {
             lblFooterHint.setText("Phiếu đang chờ linh kiện. Thêm linh kiện khi tồn kho đã được bổ sung để tiếp tục sửa.");
+        } else if (trangThai == null) {
+            lblFooterHint.setText("Chưa thể cập nhật: chưa chọn phiếu sửa chữa được phân công.");
         } else {
             lblFooterHint.setText("Có thể cập nhật dịch vụ, linh kiện hoặc hoàn tất phiếu.");
         }
@@ -996,7 +1014,7 @@ public class CapNhatPhieuSuaChuaUI extends JPanel {
     private static String tenTrangThai(String status) {
         return switch (status == null ? "" : status) {
             case "CHO_SUA" -> "Chờ sửa";
-            case "CHO_XAC_NHAN" -> "Chờ xác nhận báo giá";
+            case "CHO_XAC_NHAN" -> "Chờ khách xác nhận cập nhật";
             case "DANG_SUA" -> "Đang sửa";
             case "CHO_LINH_KIEN" -> "Chờ linh kiện";
             case "HOAN_TAT" -> "Hoàn tất";

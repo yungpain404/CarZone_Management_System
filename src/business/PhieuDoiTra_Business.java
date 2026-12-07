@@ -186,14 +186,24 @@ public class PhieuDoiTra_Business {
     }
 
     public List<PhieuDoiTra> timKiemTheoVaiTro(String tuKhoa) {
+        return timKiemTheoVaiTro(tuKhoa, null, null);
+    }
+
+    public List<PhieuDoiTra> timKiemTheoVaiTro(String tuKhoa, TrangThaiHoanTien trangThaiHoanTien,
+                                                TrangThaiDoiMoi trangThaiDoiMoi) {
         kiemTraQuyenXemDoiTra();
-        if (tuKhoa == null || tuKhoa.isBlank()) return List.of();
         VaiTro vaiTro = UserSession.getInstance().getVaiTro();
         String maNV = UserSession.getInstance().getMaNV();
-        if (vaiTro == VaiTro.KY_THUAT_VIEN)
-            return phieuDoiTraDao.timKiemLinhKienChoXuLyCuaKyThuatVien(tuKhoa, maNV);
+        if (vaiTro == VaiTro.KY_THUAT_VIEN) {
+            if (trangThaiHoanTien != null || (trangThaiDoiMoi != null
+                    && trangThaiDoiMoi != TrangThaiDoiMoi.CHO_KY_THUAT
+                    && trangThaiDoiMoi != TrangThaiDoiMoi.DANG_XU_LY)) {
+                throw new IllegalArgumentException("Trạng thái lọc linh kiện không hợp lệ.");
+            }
+            return phieuDoiTraDao.timKiemLinhKienChoXuLyCuaKyThuatVien(tuKhoa, maNV, trangThaiDoiMoi);
+        }
         if (vaiTro == VaiTro.TIEP_NHAN_VIEN)
-            return phieuDoiTraDao.timKiem(tuKhoa, maNV);
+            return phieuDoiTraDao.timKiem(tuKhoa, maNV, trangThaiHoanTien, trangThaiDoiMoi);
         throw new SecurityException("Bạn không có quyền tra cứu phiếu đổi trả.");
     }
 

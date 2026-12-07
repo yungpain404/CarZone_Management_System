@@ -4,6 +4,8 @@ import connectDB.DbUtil;
 import entity.*;
 import enums.HuongXuLyDoiTra;
 import enums.TrangThaiPhieu;
+import enums.TrangThaiDoiMoi;
+import enums.TrangThaiHoanTien;
 import enums.TrangThaiThanhToan;
 import enums.VaiTro;
 
@@ -180,7 +182,12 @@ public class PhieuDoiTra_DAO {
         }
     }
     public List<PhieuDoiTra> timKiem(String tuKhoa, String maNV) {
-        if (tuKhoa == null || tuKhoa.isBlank()) return List.of();
+        return timKiem(tuKhoa, maNV, null, null);
+    }
+
+    public List<PhieuDoiTra> timKiem(String tuKhoa, String maNV, TrangThaiHoanTien trangThaiHoanTien,
+                                     TrangThaiDoiMoi trangThaiDoiMoi) {
+        if ((tuKhoa == null || tuKhoa.isBlank()) && trangThaiHoanTien == null && trangThaiDoiMoi == null) return List.of();
         StringBuilder sql = new StringBuilder(SELECT_BASE).append("WHERE 1=1 ");
         List<Object> params = new ArrayList<>();
 
@@ -188,10 +195,18 @@ public class PhieuDoiTra_DAO {
             sql.append("AND p.maNV = ? ");
             params.add(maNV);
         }
+        if (trangThaiHoanTien != null) {
+            sql.append("AND p.trangThaiHoanTien = ? ");
+            params.add(trangThaiHoanTien.name());
+        }
+        if (trangThaiDoiMoi != null) {
+            sql.append("AND p.trangThaiDoiMoi = ? ");
+            params.add(trangThaiDoiMoi.name());
+        }
         if (tuKhoa != null && !tuKhoa.isBlank()) {
-            sql.append("AND (p.maPhieuDT LIKE ? OR p.maHoaDon LIKE ? OR h.maPhieu LIKE ? OR pt.bienSoXe LIKE ? OR kh.hoTen LIKE ?) ");
+            sql.append("AND (p.maPhieuDT LIKE ? OR p.maHoaDon LIKE ? OR h.maPhieu LIKE ? OR pt.bienSoXe LIKE ? OR kh.hoTen LIKE ? OR kh.soDienThoai LIKE ?) ");
             String p = "%" + tuKhoa.trim() + "%";
-            for (int i = 0; i < 5; i++) params.add(p);
+            for (int i = 0; i < 6; i++) params.add(p);
         }
         sql.append("ORDER BY p.ngayLap DESC");
 
@@ -213,20 +228,34 @@ public class PhieuDoiTra_DAO {
     }
 
     public List<PhieuDoiTra> timKiemLinhKienChoXuLyCuaKyThuatVien(String tuKhoa, String maNVKyThuat) {
-        if (tuKhoa == null || tuKhoa.isBlank() || maNVKyThuat == null || maNVKyThuat.isBlank()) return List.of();
-        String sql = SELECT_BASE +
-                "WHERE pt.maNVKyThuat = ? " +
-                "AND (EXISTS (SELECT 1 FROM ChiTietDoiTra c WHERE c.maPhieuDT = p.maPhieuDT AND c.maLK IS NOT NULL " +
-                "AND c.soLuongKhachTra > (SELECT COALESCE(SUM(x.soLuong), 0) FROM XuLyLinhKienDoiTra x " +
-                "WHERE x.maPhieuDT = c.maPhieuDT AND x.stt = c.stt AND x.loaiThaoTac = 'PHAN_LOAI_LINH_KIEN')) " +
-                "OR p.trangThaiDoiMoi IN ('CHO_KY_THUAT', 'DANG_XU_LY')) " +
-                "AND (p.maPhieuDT LIKE ? OR p.maHoaDon LIKE ? OR h.maPhieu LIKE ? OR pt.bienSoXe LIKE ? OR kh.hoTen LIKE ?) " +
-                "ORDER BY p.ngayLap DESC";
-        String pattern = "%" + tuKhoa.trim() + "%";
+        return timKiemLinhKienChoXuLyCuaKyThuatVien(tuKhoa, maNVKyThuat, null);
+    }
+
+    public List<PhieuDoiTra> timKiemLinhKienChoXuLyCuaKyThuatVien(String tuKhoa, String maNVKyThuat,
+                                                                  TrangThaiDoiMoi trangThaiDoiMoi) {
+        if (((tuKhoa == null || tuKhoa.isBlank()) && trangThaiDoiMoi == null)
+                || maNVKyThuat == null || maNVKyThuat.isBlank()) return List.of();
+        StringBuilder sql = new StringBuilder(SELECT_BASE)
+                .append("WHERE pt.maNVKyThuat = ? ")
+                .append("AND (EXISTS (SELECT 1 FROM ChiTietDoiTra c WHERE c.maPhieuDT = p.maPhieuDT AND c.maLK IS NOT NULL ")
+                .append("AND c.soLuongKhachTra > (SELECT COALESCE(SUM(x.soLuong), 0) FROM XuLyLinhKienDoiTra x ")
+                .append("WHERE x.maPhieuDT = c.maPhieuDT AND x.stt = c.stt AND x.loaiThaoTac = 'PHAN_LOAI_LINH_KIEN')) ")
+                .append("OR p.trangThaiDoiMoi IN ('CHO_KY_THUAT', 'DANG_XU_LY')) ");
+        List<Object> params = new ArrayList<>();
+        params.add(maNVKyThuat);
+        if (trangThaiDoiMoi != null) {
+            sql.append("AND p.trangThaiDoiMoi = ? ");
+            params.add(trangThaiDoiMoi.name());
+        }
+        if (tuKhoa != null && !tuKhoa.isBlank()) {
+            sql.append("AND (p.maPhieuDT LIKE ? OR p.maHoaDon LIKE ? OR h.maPhieu LIKE ? OR pt.bienSoXe LIKE ? OR kh.hoTen LIKE ? OR kh.soDienThoai LIKE ?) ");
+            String pattern = "%" + tuKhoa.trim() + "%";
+            for (int i = 0; i < 6; i++) params.add(pattern);
+        }
+        sql.append("ORDER BY p.ngayLap DESC");
         List<PhieuDoiTra> list = new ArrayList<>();
-        try (Connection con = DbUtil.getConnection(); PreparedStatement ps = con.prepareStatement(sql)) {
-            ps.setString(1, maNVKyThuat);
-            for (int i = 2; i <= 6; i++) ps.setString(i, pattern);
+        try (Connection con = DbUtil.getConnection(); PreparedStatement ps = con.prepareStatement(sql.toString())) {
+            for (int i = 0; i < params.size(); i++) ps.setObject(i + 1, params.get(i));
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) list.add(mapRow(rs));
             }

@@ -5,6 +5,7 @@ import entity.*;
 import enums.HuongXuLyDoiTra;
 import enums.PhuongThucThanhToan;
 import enums.HuongXuLyLinhKienDoiTra;
+import enums.TrangThaiHoanTien;
 import enums.TrangThaiDoiMoi;
 import enums.VaiTro;
 import session.UserSession;
@@ -41,7 +42,7 @@ public class TaoPhieuDoiTraUI extends JPanel {
     private JTable tblPhieu;
 
     private JTextField txtTimKiem;
-    private JComboBox<String> cboLocHuongXuLy;
+    private JComboBox<String> cboLocTrangThai;
     private JButton btnTim;
     private JButton btnLamMoi;
     private JButton btnXemChiTiet;
@@ -92,39 +93,51 @@ public class TaoPhieuDoiTraUI extends JPanel {
     }
 
     private JPanel buildToolbar() {
-        JPanel card = new JPanel(new BorderLayout(12, 0));
+        JPanel card = new JPanel();
         card.setBackground(C_WHITE);
+        card.setLayout(new BoxLayout(card, BoxLayout.Y_AXIS));
         card.setBorder(BorderFactory.createCompoundBorder(
                 BorderFactory.createLineBorder(C_BORDER, 1),
                 new EmptyBorder(10, 14, 10, 14)));
 
-        JPanel left = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 0));
-        left.setOpaque(false);
+        JPanel rowTimKiem = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
+        rowTimKiem.setOpaque(false);
+        JPanel rowNut = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
+        rowNut.setOpaque(false);
 
         txtTimKiem = new JTextField();
         txtTimKiem.setFont(f(Font.PLAIN, 13));
-        txtTimKiem.setPreferredSize(new Dimension(320, 36));
-        txtTimKiem.putClientProperty("JTextField.placeholderText", "Tìm mã phiếu ĐT, mã HĐ gốc, biển số, khách hàng...");
+        txtTimKiem.setPreferredSize(new Dimension(260, 36));
+        txtTimKiem.putClientProperty("JTextField.placeholderText", "Tìm mã phiếu, mã HĐ, biển số, khách hàng, SĐT...");
         txtTimKiem.putClientProperty("CarZone.enterSearch", Boolean.TRUE);
         txtTimKiem.setBorder(BorderFactory.createCompoundBorder(
                 BorderFactory.createLineBorder(C_BORDER, 1),
                 new EmptyBorder(4, 10, 4, 10)));
+        boolean laKTV = UserSession.getInstance().getVaiTro() == VaiTro.KY_THUAT_VIEN;
+        cboLocTrangThai = new JComboBox<>(laKTV
+                ? new String[]{"Tất cả việc cần xử lý", "Chờ kỹ thuật viên", "Đang xử lý kỹ thuật"}
+                : new String[]{"Tất cả trạng thái", "Chờ hoàn tiền", "Đã hoàn tiền", "Không phát sinh hoàn tiền",
+                        "Chờ kỹ thuật viên", "Đang xử lý kỹ thuật", "Chờ bàn giao", "Hoàn tất đổi mới"});
+        cboLocTrangThai.setFont(f(Font.PLAIN, 12));
+        cboLocTrangThai.setPreferredSize(new Dimension(190, 36));
+        cboLocTrangThai.setToolTipText("Lọc phiếu theo trạng thái hoàn tiền hoặc xử lý linh kiện");
+        rowTimKiem.add(txtTimKiem);
+        rowTimKiem.add(cboLocTrangThai);
         btnTim = new RoundedButton("Tìm kiếm", 8, C_WHITE, new Color(0xF1F5F9), C_BORDER);
         btnTim.setFont(f(Font.PLAIN, 12));
         btnTim.setForeground(C_TEXT_MAIN);
         btnTim.setPreferredSize(new Dimension(90, 36));
         btnTim.setEnabled(false);
         txtTimKiem.getDocument().addDocumentListener(new javax.swing.event.DocumentListener() {
-            private void update() { btnTim.setEnabled(!txtTimKiem.getText().isBlank()); }
+            private void update() { btnTim.setEnabled(coBoLocPhieu()); }
             public void insertUpdate(javax.swing.event.DocumentEvent e) { update(); }
             public void removeUpdate(javax.swing.event.DocumentEvent e) { update(); }
             public void changedUpdate(javax.swing.event.DocumentEvent e) { update(); }
         });
+        cboLocTrangThai.addActionListener(e -> btnTim.setEnabled(coBoLocPhieu()));
         txtTimKiem.addActionListener(e -> thucHienLoc(true));
-        left.add(txtTimKiem);
-
         btnTim.addActionListener(e -> thucHienLoc());
-        left.add(btnTim);
+        rowNut.add(btnTim);
 
         btnLamMoi = new RoundedButton("↺ Làm mới", 8, C_WHITE, new Color(0xF1F5F9), C_BORDER);
         btnLamMoi.setFont(f(Font.PLAIN, 12));
@@ -132,11 +145,10 @@ public class TaoPhieuDoiTraUI extends JPanel {
         btnLamMoi.setPreferredSize(new Dimension(95, 36));
         btnLamMoi.addActionListener(e -> {
             txtTimKiem.setText("");
+            cboLocTrangThai.setSelectedIndex(0);
             xoaKetQuaTimKiem();
         });
-        left.add(btnLamMoi);
-
-        card.add(left, BorderLayout.WEST);
+        rowNut.add(btnLamMoi);
 
         JPanel right = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 0));
         right.setOpaque(false);
@@ -157,7 +169,15 @@ public class TaoPhieuDoiTraUI extends JPanel {
         btnThemPhieu.addActionListener(e -> moModalTaoPhieu());
         right.add(btnThemPhieu);
 
-        card.add(right, BorderLayout.EAST);
+        JPanel rowActions = new JPanel(new BorderLayout(12, 0));
+        rowActions.setOpaque(false);
+        rowActions.setAlignmentX(Component.LEFT_ALIGNMENT);
+        rowActions.setBorder(new EmptyBorder(8, 0, 0, 0));
+        rowActions.add(rowNut, BorderLayout.WEST);
+        rowActions.add(right, BorderLayout.EAST);
+        rowTimKiem.setAlignmentX(Component.LEFT_ALIGNMENT);
+        card.add(rowTimKiem);
+        card.add(rowActions);
         return card;
     }
 
@@ -348,7 +368,7 @@ public class TaoPhieuDoiTraUI extends JPanel {
     private void xoaKetQuaTimKiem() {
         dsPhieuDoiTra = new ArrayList<>();
         modelPhieu.setRowCount(0);
-        lblSoLuong.setText("Nhập từ khóa rồi bấm Tìm kiếm");
+        lblSoLuong.setText("Nhập từ khóa hoặc chọn trạng thái rồi bấm Tìm kiếm");
         btnXemChiTiet.setEnabled(false);
         pnlChiTietNhanh.setVisible(false);
     }
@@ -363,16 +383,35 @@ public class TaoPhieuDoiTraUI extends JPanel {
 
     private void thucHienLoc(boolean focusDanhSachSauTimKiem) {
         String tuKhoa = txtTimKiem.getText().trim();
-        if (tuKhoa.isEmpty()) {
+        if (tuKhoa.isEmpty() && cboLocTrangThai.getSelectedIndex() == 0) {
             xoaKetQuaTimKiem();
             if (focusDanhSachSauTimKiem) tblPhieu.requestFocusInWindow();
             return;
         }
         lblSoLuong.setText("Đang tìm kiếm...");
+        TrangThaiHoanTien trangThaiHoanTien = null;
+        TrangThaiDoiMoi trangThaiDoiMoi = null;
+        if (UserSession.getInstance().getVaiTro() == VaiTro.KY_THUAT_VIEN) {
+            trangThaiDoiMoi = cboLocTrangThai.getSelectedIndex() == 1 ? TrangThaiDoiMoi.CHO_KY_THUAT
+                    : cboLocTrangThai.getSelectedIndex() == 2 ? TrangThaiDoiMoi.DANG_XU_LY : null;
+        } else {
+            switch (cboLocTrangThai.getSelectedIndex()) {
+                case 1 -> trangThaiHoanTien = TrangThaiHoanTien.CHO_HOAN_TIEN;
+                case 2 -> trangThaiHoanTien = TrangThaiHoanTien.DA_HOAN_TIEN;
+                case 3 -> trangThaiHoanTien = TrangThaiHoanTien.KHONG_CAN_HOAN_TIEN;
+                case 4 -> trangThaiDoiMoi = TrangThaiDoiMoi.CHO_KY_THUAT;
+                case 5 -> trangThaiDoiMoi = TrangThaiDoiMoi.DANG_XU_LY;
+                case 6 -> trangThaiDoiMoi = TrangThaiDoiMoi.CHO_BAN_GIAO;
+                case 7 -> trangThaiDoiMoi = TrangThaiDoiMoi.HOAN_TAT;
+                default -> { }
+            }
+        }
+        TrangThaiHoanTien locHoanTien = trangThaiHoanTien;
+        TrangThaiDoiMoi locDoiMoi = trangThaiDoiMoi;
         new SwingWorker<List<PhieuDoiTra>, Void>() {
             @Override
             protected List<PhieuDoiTra> doInBackground() {
-                return controller.timKiemTheoVaiTro(tuKhoa);
+                return controller.timKiemTheoVaiTro(tuKhoa, locHoanTien, locDoiMoi);
             }
 
             @Override
@@ -400,6 +439,10 @@ public class TaoPhieuDoiTraUI extends JPanel {
                 }
             }
         }.execute();
+    }
+
+    private boolean coBoLocPhieu() {
+        return !txtTimKiem.getText().isBlank() || cboLocTrangThai.getSelectedIndex() > 0;
     }
 
     private void capNhatBangPhieu(List<PhieuDoiTra> list) {
@@ -490,7 +533,7 @@ public class TaoPhieuDoiTraUI extends JPanel {
         am.put("lamMoiF5", new AbstractAction() {
             @Override
             public void actionPerformed(java.awt.event.ActionEvent e) {
-                if (txtTimKiem.getText().isBlank()) xoaKetQuaTimKiem();
+                if (!coBoLocPhieu()) xoaKetQuaTimKiem();
                 else thucHienLoc();
             }
         });
