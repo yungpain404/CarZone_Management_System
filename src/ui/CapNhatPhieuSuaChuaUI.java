@@ -84,6 +84,7 @@ public class CapNhatPhieuSuaChuaUI extends JPanel {
     private final JLabel lblBaoGiaTamTinh = label("Tổng chi phí dự kiến: 0 ₫", 14, PRIMARY, Font.BOLD);
     private final CardLayout cardLayoutCapNhat = new CardLayout();
     private JPanel panelCapNhatTheoTrangThai;
+    private final JLabel lblTieuDeKhuVuc = label("Cập nhật dịch vụ và linh kiện", 18, TEXT, Font.BOLD);
     private final JLabel lblHuongDanCapNhat = label("Chưa chọn phiếu sửa chữa.", 12, SUBTLE, Font.PLAIN);
 
     private final JTextField txtNoiDungThucHien = new JTextField();
@@ -164,7 +165,7 @@ public class CapNhatPhieuSuaChuaUI extends JPanel {
         panelCapNhatTheoTrangThai.add(capNhatPanel, "THUC_HIEN");
         panelCapNhatTheoTrangThai.add(buildKhoiBaoGia(), "DU_KIEN");
 
-        addFull(formCard, label("Cập nhật dịch vụ và linh kiện", 18, TEXT, Font.BOLD));
+        addFull(formCard, lblTieuDeKhuVuc);
         formCard.add(Box.createVerticalStrut(6));
         addFull(formCard, lblHuongDanCapNhat);
         formCard.add(Box.createVerticalStrut(12));
@@ -446,10 +447,11 @@ public class CapNhatPhieuSuaChuaUI extends JPanel {
         btnBoDongLK.setEnabled(dangThucHien);
         boolean coTheLapBaoGia = "CHO_SUA".equals(trangThai) || choXacNhan;
         cardLayoutCapNhat.show(panelCapNhatTheoTrangThai, coTheLapBaoGia ? "DU_KIEN" : "THUC_HIEN");
+        lblTieuDeKhuVuc.setText(coTheLapBaoGia ? "Báo giá" : "Cập nhật dịch vụ và linh kiện");
         lblHuongDanCapNhat.setText(coTheLapBaoGia
                 ? "Cập nhật dịch vụ và linh kiện dự kiến để khách xác nhận trước khi sửa chữa."
                 : "Ghi nhận dịch vụ và linh kiện thực tế đã thực hiện trên phiếu.");
-        btnLapBaoGia.setText(choXacNhan ? "Cập nhật lại" : "Cập nhật");
+        btnLapBaoGia.setText(choXacNhan ? "Điều chỉnh báo giá" : "Gửi báo giá");
         btnXacNhanBaoGia.setText("Bắt đầu sửa chữa");
         btnLapBaoGia.setEnabled(coTheLapBaoGia);
         btnXacNhanBaoGia.setEnabled(choXacNhan);
