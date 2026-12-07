@@ -51,6 +51,7 @@ public class TaoPhieuDoiTraUI extends JPanel {
     private JPanel pnlChiTietNhanh;
     private JLabel lblChiTietNhanh;
     private String maPhieuCanChonSauTimKiem;
+    private boolean dangXemDanhSachChoXacNhan;
 
     public TaoPhieuDoiTraUI() {
         setLayout(new BorderLayout(0, 0));
@@ -127,7 +128,7 @@ public class TaoPhieuDoiTraUI extends JPanel {
         btnTim.setFont(f(Font.PLAIN, 12));
         btnTim.setForeground(C_TEXT_MAIN);
         btnTim.setPreferredSize(new Dimension(90, 36));
-        btnTim.setEnabled(false);
+        btnTim.setEnabled(laKTV);
         txtTimKiem.getDocument().addDocumentListener(new javax.swing.event.DocumentListener() {
             private void update() { btnTim.setEnabled(coBoLocPhieu()); }
             public void insertUpdate(javax.swing.event.DocumentEvent e) { update(); }
@@ -146,7 +147,11 @@ public class TaoPhieuDoiTraUI extends JPanel {
         btnLamMoi.addActionListener(e -> {
             txtTimKiem.setText("");
             cboLocTrangThai.setSelectedIndex(0);
-            xoaKetQuaTimKiem();
+            if (UserSession.getInstance().getVaiTro() == VaiTro.KY_THUAT_VIEN) {
+                taiDanhSachChoXuLyKTV();
+            } else {
+                xoaKetQuaTimKiem();
+            }
         });
         rowNut.add(btnLamMoi);
 
@@ -322,6 +327,7 @@ public class TaoPhieuDoiTraUI extends JPanel {
 
     public void taiDanhSachChoXuLyKTV() {
         if (UserSession.getInstance().getVaiTro() != VaiTro.KY_THUAT_VIEN) return;
+        dangXemDanhSachChoXacNhan = false;
         lblSoLuong.setText("Đang tải phiếu đổi trả chờ xử lý...");
         new SwingWorker<List<PhieuDoiTra>, Void>() {
             @Override
@@ -344,6 +350,7 @@ public class TaoPhieuDoiTraUI extends JPanel {
 
     public void taiDanhSachChoTiepNhanVienXacNhan() {
         if (UserSession.getInstance().getVaiTro() != VaiTro.TIEP_NHAN_VIEN) return;
+        dangXemDanhSachChoXacNhan = true;
         txtTimKiem.setText("");
         lblSoLuong.setText("Đang tải phiếu đổi trả chờ xác nhận...");
         new SwingWorker<List<PhieuDoiTra>, Void>() {
@@ -366,6 +373,7 @@ public class TaoPhieuDoiTraUI extends JPanel {
     }
 
     private void xoaKetQuaTimKiem() {
+        dangXemDanhSachChoXacNhan = false;
         dsPhieuDoiTra = new ArrayList<>();
         modelPhieu.setRowCount(0);
         lblSoLuong.setText("Nhập từ khóa hoặc chọn trạng thái rồi bấm Tìm kiếm");
@@ -382,9 +390,14 @@ public class TaoPhieuDoiTraUI extends JPanel {
     }
 
     private void thucHienLoc(boolean focusDanhSachSauTimKiem) {
+        dangXemDanhSachChoXacNhan = false;
         String tuKhoa = txtTimKiem.getText().trim();
         if (tuKhoa.isEmpty() && cboLocTrangThai.getSelectedIndex() == 0) {
-            xoaKetQuaTimKiem();
+            if (UserSession.getInstance().getVaiTro() == VaiTro.KY_THUAT_VIEN) {
+                taiDanhSachChoXuLyKTV();
+            } else {
+                xoaKetQuaTimKiem();
+            }
             if (focusDanhSachSauTimKiem) tblPhieu.requestFocusInWindow();
             return;
         }
@@ -442,6 +455,7 @@ public class TaoPhieuDoiTraUI extends JPanel {
     }
 
     private boolean coBoLocPhieu() {
+        if (UserSession.getInstance().getVaiTro() == VaiTro.KY_THUAT_VIEN) return true;
         return !txtTimKiem.getText().isBlank() || cboLocTrangThai.getSelectedIndex() > 0;
     }
 
@@ -560,7 +574,13 @@ public class TaoPhieuDoiTraUI extends JPanel {
         Window parent = SwingUtilities.getWindowAncestor(this);
         ChiTietPhieuDoiTraModalDialog dialog = new ChiTietPhieuDoiTraModalDialog(parent, pdt);
         dialog.setVisible(true);
-        if (!txtTimKiem.getText().isBlank()) thucHienLoc();
+        if (!txtTimKiem.getText().isBlank() || cboLocTrangThai.getSelectedIndex() > 0) {
+            thucHienLoc();
+        } else if (UserSession.getInstance().getVaiTro() == VaiTro.KY_THUAT_VIEN) {
+            taiDanhSachChoXuLyKTV();
+        } else if (dangXemDanhSachChoXacNhan) {
+            taiDanhSachChoTiepNhanVienXacNhan();
+        }
     }
 
     public static class ChiTietPhieuDoiTraModalDialog extends JDialog {
@@ -574,10 +594,11 @@ public class TaoPhieuDoiTraUI extends JPanel {
         private JTable tblChiTiet;
         private List<ChiTietDoiTra> dsChiTiet = new ArrayList<>();
         private List<Map<String, Object>> dsXuLyLinhKien = new ArrayList<>();
-        private JButton btnXuLyLinhKien;
-        private JButton btnCapLinhKienDoiMoi;
-        private JButton btnLapDatKiemTraDoiMoi;
-        private JButton btnSuaLaiDichVuMienPhi;
+        private JButton btnThaoTacKyThuat;
+        private JLabel lblBuocKyThuat;
+        private JPanel pnlFooter;
+        private JLabel lblTrangThaiThongTinChung;
+        private JLabel lblTrangThaiDoiMoi;
         private JButton btnXacNhanBanGiaoDoiMoi;
         private JButton btnXacNhanHoanTien;
         private JComboBox<String> cboPhuongThucHoanTien;
@@ -589,6 +610,15 @@ public class TaoPhieuDoiTraUI extends JPanel {
         private JLabel lblChoKiemTra;
         private JLabel lblTongHoanTra;
         private JLabel lblBangChu;
+
+        private enum BuocKyThuat {
+            PHAN_LOAI_LINH_KIEN,
+            CAP_LINH_KIEN_MOI,
+            LAP_DAT_KIEM_TRA,
+            SUA_LAI_DICH_VU,
+            HOAN_THANH,
+            KHONG_AP_DUNG
+        }
 
         public ChiTietPhieuDoiTraModalDialog(Window owner, PhieuDoiTra pdt) {
             super(owner, "Chi tiết phiếu đổi trả – " + (pdt != null ? pdt.getMaPhieuDT() : ""), ModalityType.APPLICATION_MODAL);
@@ -693,7 +723,9 @@ public class TaoPhieuDoiTraUI extends JPanel {
             content.add(taoFieldInfo("Biển số xe", bienSo));
             content.add(taoFieldInfo("Mã phiếu sửa chữa", maPhieuSC));
             content.add(taoFieldInfo("Số điện thoại liên hệ", sdt));
-            content.add(taoFieldInfo("Trạng thái xử lý", tenTrangThaiXuLy(phieuDT)));
+            JPanel pTrangThai = taoFieldInfo("Trạng thái xử lý", tenTrangThaiXuLy(phieuDT));
+            lblTrangThaiThongTinChung = (JLabel) pTrangThai.getComponent(1);
+            content.add(pTrangThai);
             NhanVien ktv = phieuDT != null && phieuDT.getHoaDon() != null
                     && phieuDT.getHoaDon().getPhieuSuaChua() != null
                     ? phieuDT.getHoaDon().getPhieuSuaChua().getNhanVienSuaChua() : null;
@@ -747,7 +779,7 @@ public class TaoPhieuDoiTraUI extends JPanel {
             content.setOpaque(false);
 
             String[] cols = {
-                    "STT", "Phân loại", "Mã", "Tên hạng mục", "ĐVT", "Số lượng", "SL khách giao lại", "Đơn giá", "Hướng xử lý", "Thành tiền hoàn"
+                    "STT", "Phân loại", "Mã", "Tên hạng mục", "ĐVT", "Số lượng", "SL khách giao lại", "Đơn giá", "Hướng xử lý", "Tiến độ KTV", "Thành tiền hoàn"
             };
             modelChiTiet = new DefaultTableModel(cols, 0) {
                 @Override public boolean isCellEditable(int r, int c) { return false; }
@@ -757,20 +789,22 @@ public class TaoPhieuDoiTraUI extends JPanel {
             tblChiTiet.setFont(f(Font.PLAIN, 13));
             tblChiTiet.setRowHeight(32);
             tblChiTiet.setShowGrid(false);
+            tblChiTiet.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
             tblChiTiet.getTableHeader().setFont(f(Font.BOLD, 12));
             tblChiTiet.getTableHeader().setBackground(new Color(0xF8FAFC));
             tblChiTiet.getTableHeader().setPreferredSize(new Dimension(0, 36));
 
             tblChiTiet.getColumnModel().getColumn(0).setPreferredWidth(45);
-            tblChiTiet.getColumnModel().getColumn(1).setPreferredWidth(90);
-            tblChiTiet.getColumnModel().getColumn(2).setPreferredWidth(90);
-            tblChiTiet.getColumnModel().getColumn(3).setPreferredWidth(210);
-            tblChiTiet.getColumnModel().getColumn(4).setPreferredWidth(60);
-            tblChiTiet.getColumnModel().getColumn(5).setPreferredWidth(70);
-            tblChiTiet.getColumnModel().getColumn(6).setPreferredWidth(110);
-            tblChiTiet.getColumnModel().getColumn(7).setPreferredWidth(100);
-            tblChiTiet.getColumnModel().getColumn(8).setPreferredWidth(130);
-            tblChiTiet.getColumnModel().getColumn(9).setPreferredWidth(110);
+            tblChiTiet.getColumnModel().getColumn(1).setPreferredWidth(85);
+            tblChiTiet.getColumnModel().getColumn(2).setPreferredWidth(85);
+            tblChiTiet.getColumnModel().getColumn(3).setPreferredWidth(190);
+            tblChiTiet.getColumnModel().getColumn(4).setPreferredWidth(55);
+            tblChiTiet.getColumnModel().getColumn(5).setPreferredWidth(65);
+            tblChiTiet.getColumnModel().getColumn(6).setPreferredWidth(100);
+            tblChiTiet.getColumnModel().getColumn(7).setPreferredWidth(95);
+            tblChiTiet.getColumnModel().getColumn(8).setPreferredWidth(125);
+            tblChiTiet.getColumnModel().getColumn(9).setPreferredWidth(175);
+            tblChiTiet.getColumnModel().getColumn(10).setPreferredWidth(110);
 
             DefaultTableCellRenderer centerRender = new DefaultTableCellRenderer();
             centerRender.setHorizontalAlignment(SwingConstants.CENTER);
@@ -784,7 +818,7 @@ public class TaoPhieuDoiTraUI extends JPanel {
             DefaultTableCellRenderer rightRender = new DefaultTableCellRenderer();
             rightRender.setHorizontalAlignment(SwingConstants.RIGHT);
             tblChiTiet.getColumnModel().getColumn(7).setCellRenderer(rightRender);
-            tblChiTiet.getColumnModel().getColumn(9).setCellRenderer(rightRender);
+            tblChiTiet.getColumnModel().getColumn(10).setCellRenderer(rightRender);
 
             tblChiTiet.getColumnModel().getColumn(8).setCellRenderer(new HuongXuLyBadgeRenderer());
 
@@ -847,10 +881,10 @@ public class TaoPhieuDoiTraUI extends JPanel {
             JPanel card = taoCardTrang("Lịch sử xử lý kỹ thuật");
             JPanel content = new JPanel(new BorderLayout(0, 8));
             content.setOpaque(false);
-            JLabel lblTrangThai = new JLabel("Trạng thái: " + tenTrangThaiDoiMoi(phieuDT.getTrangThaiDoiMoi()));
-            lblTrangThai.setFont(f(Font.BOLD, 12));
-            lblTrangThai.setForeground(C_TEXT_SUBTLE);
-            content.add(lblTrangThai, BorderLayout.NORTH);
+            lblTrangThaiDoiMoi = new JLabel("Trạng thái: " + tenTrangThaiDoiMoi(phieuDT.getTrangThaiDoiMoi()));
+            lblTrangThaiDoiMoi.setFont(f(Font.BOLD, 12));
+            lblTrangThaiDoiMoi.setForeground(C_TEXT_SUBTLE);
+            content.add(lblTrangThaiDoiMoi, BorderLayout.NORTH);
             modelDoiMoi = new DefaultTableModel(new String[]{"Dòng", "Hạng mục", "Thao tác", "Số lượng", "Kết quả", "Thời điểm", "Nhân viên", "Ghi chú"}, 0) {
                 @Override public boolean isCellEditable(int r, int c) { return false; }
             };
@@ -865,9 +899,9 @@ public class TaoPhieuDoiTraUI extends JPanel {
         }
 
         private JPanel buildFooter() {
-            JPanel pnl = new JPanel(new FlowLayout(FlowLayout.RIGHT, 14, 12));
-            pnl.setBackground(C_WHITE);
-            pnl.setBorder(BorderFactory.createMatteBorder(1, 0, 0, 0, C_BORDER));
+            pnlFooter = new JPanel(new FlowLayout(FlowLayout.RIGHT, 12, 12));
+            pnlFooter.setBackground(C_WHITE);
+            pnlFooter.setBorder(BorderFactory.createMatteBorder(1, 0, 0, 0, C_BORDER));
 
             JButton btnDong = new RoundedButton("Đóng", 8, C_WHITE, new Color(0xF1F5F9), C_BORDER);
             btnDong.setPreferredSize(new Dimension(100, 36));
@@ -907,40 +941,27 @@ public class TaoPhieuDoiTraUI extends JPanel {
                 btnXacNhanHoanTien.setForeground(C_WHITE);
                 btnXacNhanHoanTien.setPreferredSize(new Dimension(190, 36));
                 btnXacNhanHoanTien.addActionListener(e -> xacNhanHoanTien());
-                pnl.add(lblPhuongThuc);
-                pnl.add(cboPhuongThucHoanTien);
-                pnl.add(lblMaGiaoDichHoanTien);
-                pnl.add(txtMaGiaoDichHoanTien);
-                pnl.add(btnXacNhanHoanTien);
+                pnlFooter.add(lblPhuongThuc);
+                pnlFooter.add(cboPhuongThucHoanTien);
+                pnlFooter.add(lblMaGiaoDichHoanTien);
+                pnlFooter.add(txtMaGiaoDichHoanTien);
+                pnlFooter.add(btnXacNhanHoanTien);
             }
             if (vaiTro == VaiTro.KY_THUAT_VIEN) {
-                btnXuLyLinhKien = new RoundedButton("Kiểm tra linh kiện", 8, new Color(0xEFF6FF), new Color(0xDBEAFE), C_PRIMARY_BR);
-                btnXuLyLinhKien.setForeground(C_PRIMARY);
-                btnXuLyLinhKien.setPreferredSize(new Dimension(170, 36));
-                btnXuLyLinhKien.setEnabled(false);
-                btnXuLyLinhKien.addActionListener(e -> moDialogXuLyLinhKien());
+                lblBuocKyThuat = new JLabel("Chọn một hạng mục trên bảng để thực hiện bước tiếp theo");
+                lblBuocKyThuat.setFont(f(Font.ITALIC, 12));
+                lblBuocKyThuat.setForeground(C_TEXT_SUBTLE);
+                pnlFooter.add(lblBuocKyThuat);
+
+                btnThaoTacKyThuat = new RoundedButton("Xử lý hạng mục", 8, C_PRIMARY, C_PRIMARY_HV, C_PRIMARY);
+                btnThaoTacKyThuat.setFont(f(Font.BOLD, 12));
+                btnThaoTacKyThuat.setForeground(C_WHITE);
+                btnThaoTacKyThuat.setEnabled(false);
+                btnThaoTacKyThuat.addActionListener(e -> thucHienBuocKyThuatTiepTheo());
                 tblChiTiet.getSelectionModel().addListSelectionListener(e -> {
                     if (!e.getValueIsAdjusting()) capNhatNutKyThuat();
                 });
-                pnl.add(btnXuLyLinhKien);
-
-                btnCapLinhKienDoiMoi = new RoundedButton("Cấp linh kiện mới", 8, C_WHITE, new Color(0xF1F5F9), C_BORDER);
-                btnCapLinhKienDoiMoi.setPreferredSize(new Dimension(165, 36));
-                btnCapLinhKienDoiMoi.setEnabled(false);
-                btnCapLinhKienDoiMoi.addActionListener(e -> moDialogCapLinhKienDoiMoi());
-                pnl.add(btnCapLinhKienDoiMoi);
-
-                btnLapDatKiemTraDoiMoi = new RoundedButton("Ghi nhận lắp đặt & kiểm tra", 8, C_WHITE, new Color(0xF1F5F9), C_BORDER);
-                btnLapDatKiemTraDoiMoi.setPreferredSize(new Dimension(230, 36));
-                btnLapDatKiemTraDoiMoi.setEnabled(false);
-                btnLapDatKiemTraDoiMoi.addActionListener(e -> moDialogLapDatKiemTraDoiMoi());
-                pnl.add(btnLapDatKiemTraDoiMoi);
-
-                btnSuaLaiDichVuMienPhi = new RoundedButton("Ghi nhận sửa lại miễn phí", 8, C_WHITE, new Color(0xF1F5F9), C_BORDER);
-                btnSuaLaiDichVuMienPhi.setPreferredSize(new Dimension(220, 36));
-                btnSuaLaiDichVuMienPhi.setEnabled(false);
-                btnSuaLaiDichVuMienPhi.addActionListener(e -> moDialogSuaLaiDichVuMienPhi());
-                pnl.add(btnSuaLaiDichVuMienPhi);
+                pnlFooter.add(btnThaoTacKyThuat);
             }
             if (vaiTro == VaiTro.TIEP_NHAN_VIEN && phieuDT != null
                     && phieuDT.getTrangThaiDoiMoi() == TrangThaiDoiMoi.CHO_BAN_GIAO) {
@@ -948,14 +969,18 @@ public class TaoPhieuDoiTraUI extends JPanel {
                 btnXacNhanBanGiaoDoiMoi.setForeground(C_WHITE);
                 btnXacNhanBanGiaoDoiMoi.setPreferredSize(new Dimension(200, 36));
                 btnXacNhanBanGiaoDoiMoi.addActionListener(e -> xacNhanBanGiaoDoiMoi());
-                pnl.add(btnXacNhanBanGiaoDoiMoi);
+                pnlFooter.add(btnXacNhanBanGiaoDoiMoi);
             }
-            pnl.add(btnDong);
+            pnlFooter.add(btnDong);
 
-            return pnl;
+            return pnlFooter;
         }
 
         private void taiDuLieuChiTiet() {
+            taiDuLieuChiTiet(null);
+        }
+
+        private void taiDuLieuChiTiet(Integer preferredStt) {
             if (phieuDT == null || phieuDT.getMaPhieuDT() == null) return;
             new SwingWorker<Map<String, Object>, Void>() {
                 @Override
@@ -979,15 +1004,19 @@ public class TaoPhieuDoiTraUI extends JPanel {
                         dsXuLyLinhKien = xuLy;
                         dsXuLyDoiMoi = (List<Map<String, Object>>) result.get("xuLyDoiMoi");
                         dsChiTiet = ds;
+                        if (lblTrangThaiThongTinChung != null) {
+                            lblTrangThaiThongTinChung.setText(tenTrangThaiXuLy(phieuDT));
+                        }
+                        if (lblTrangThaiDoiMoi != null) {
+                            lblTrangThaiDoiMoi.setText("Trạng thái: " + tenTrangThaiDoiMoi(phieuDT.getTrangThaiDoiMoi()));
+                        }
                         modelChiTiet.setRowCount(0);
                         modelXuLyLinhKien.setRowCount(0);
                         modelDoiMoi.setRowCount(0);
                         int choKiemTra = 0;
                         for (ChiTietDoiTra ct : ds) {
                             if (ct.getMaLK() == null) continue;
-                            int daPhanLoai = xuLy.stream().filter(x -> ((Number) x.get("stt")).intValue() == ct.getStt())
-                                    .mapToInt(x -> ((Number) x.get("soLuong")).intValue()).sum();
-                            choKiemTra += Math.max(0, ct.getSoLuongKhachTra() - daPhanLoai);
+                            choKiemTra += Math.max(0, ct.getSoLuongKhachTra() - soLuongDaPhanLoaiDong(ct.getStt()));
                         }
                         lblChoKiemTra.setText("Số lượng linh kiện cũ còn chờ Kỹ thuật viên phân loại: " + choKiemTra);
                         for (Map<String, Object> row : xuLy) {
@@ -1009,12 +1038,19 @@ public class TaoPhieuDoiTraUI extends JPanel {
                         }
                         double tongHoan = controller.tinhTienHoanTra(ds);
                         int stt = 1;
-                        for (ChiTietDoiTra ct : ds) {
+                        int rowToSelect = -1;
+                        int firstActionableRow = -1;
+                        for (int i = 0; i < ds.size(); i++) {
+                            ChiTietDoiTra ct = ds.get(i);
                             String phanLoai = ct.getMaDV() != null ? "Dịch vụ" : "Linh kiện";
                             String ma = ct.getMaDV() != null ? ct.getMaDV() : ct.getMaLK();
                             String ten = ct.getTenHangMuc() != null ? ct.getTenHangMuc() : ma;
                             String dvt = ct.getDonViTinh() != null ? ct.getDonViTinh() : "--";
                             double thanhTienHoan = controller.tinhThanhTienHoanTra(ct);
+                            BuocKyThuat buoc = xacDinhBuocKyThuat(ct);
+                            boolean canXuLy = buoc != BuocKyThuat.HOAN_THANH && buoc != BuocKyThuat.KHONG_AP_DUNG;
+                            if (firstActionableRow < 0 && canXuLy) firstActionableRow = i;
+                            if (preferredStt != null && ct.getStt() == preferredStt && canXuLy) rowToSelect = i;
 
                             modelChiTiet.addRow(new Object[]{
                                     stt++,
@@ -1026,11 +1062,16 @@ public class TaoPhieuDoiTraUI extends JPanel {
                                     ct.getSoLuongKhachTra(),
                                     moneyFmt.format(ct.getDonGia()),
                                     ct.getHuongXuLy(),
+                                    moTaTienDoKyThuat(ct, buoc),
                                     moneyFmt.format(thanhTienHoan)
                             });
                         }
                         lblTongHoanTra.setText(moneyFmt.format(tongHoan));
                         lblBangChu.setText("Bằng chữ: " + LapHoaDonThanhToanUI.docSoTienBangChu((long) tongHoan));
+                        int targetRow = rowToSelect >= 0 ? rowToSelect : (firstActionableRow >= 0 ? firstActionableRow : (ds.isEmpty() ? -1 : 0));
+                        if (targetRow >= 0) {
+                            tblChiTiet.setRowSelectionInterval(targetRow, targetRow);
+                        }
                         capNhatNutKyThuat();
                     } catch (Exception ex) {
                         lblBangChu.setText("Lỗi tải chi tiết: " + ex.getMessage());
@@ -1078,37 +1119,136 @@ public class TaoPhieuDoiTraUI extends JPanel {
             }.execute();
         }
 
-        private void capNhatNutKyThuat() {
-            if (btnXuLyLinhKien == null) return;
-            int row = tblChiTiet.getSelectedRow();
-            boolean selected = row >= 0 && row < dsChiTiet.size();
-            if (!selected) {
-                btnXuLyLinhKien.setEnabled(false);
-                if (btnCapLinhKienDoiMoi != null) btnCapLinhKienDoiMoi.setEnabled(false);
-                if (btnLapDatKiemTraDoiMoi != null) btnLapDatKiemTraDoiMoi.setEnabled(false);
-                if (btnSuaLaiDichVuMienPhi != null) btnSuaLaiDichVuMienPhi.setEnabled(false);
-                return;
-            }
-            ChiTietDoiTra ct = dsChiTiet.get(row);
-            int daPhanLoai = dsXuLyLinhKien.stream()
-                    .filter(x -> ((Number) x.get("stt")).intValue() == ct.getStt())
+        private int soLuongDaPhanLoaiDong(int stt) {
+            return dsXuLyLinhKien.stream()
+                    .filter(x -> ((Number) x.get("stt")).intValue() == stt)
                     .mapToInt(x -> ((Number) x.get("soLuong")).intValue()).sum();
-            boolean doiMoi = ct.getHuongXuLy() == HuongXuLyDoiTra.DOI_MOI && ct.getMaLK() != null;
-            boolean suaLaiDichVu = ct.getHuongXuLy() == HuongXuLyDoiTra.SUA_LAI_MIEN_PHI && ct.getMaDV() != null;
-            boolean daCap = dsXuLyDoiMoi.stream().anyMatch(x -> ((Number) x.get("stt")).intValue() == ct.getStt()
-                    && "CAP_LINH_KIEN".equals(x.get("loaiThaoTac")));
-            boolean daSuaLai = dsXuLyDoiMoi.stream().anyMatch(x -> ((Number) x.get("stt")).intValue() == ct.getStt()
-                    && "SUA_LAI_DICH_VU".equals(x.get("loaiThaoTac")));
+        }
+
+        private boolean daCoThaoTac(int stt, String loaiThaoTac) {
+            return dsXuLyDoiMoi.stream()
+                    .anyMatch(x -> ((Number) x.get("stt")).intValue() == stt && loaiThaoTac.equals(x.get("loaiThaoTac")));
+        }
+
+        private String ketQuaKiemTraMoiNhat(int stt) {
+            String kq = null;
+            for (Map<String, Object> row : dsXuLyDoiMoi) {
+                if (((Number) row.get("stt")).intValue() == stt && "LAP_DAT_KIEM_TRA".equals(row.get("loaiThaoTac"))) {
+                    kq = row.get("ketQuaKiemTra") != null ? String.valueOf(row.get("ketQuaKiemTra")) : null;
+                }
+            }
+            return kq;
+        }
+
+        private BuocKyThuat xacDinhBuocKyThuat(ChiTietDoiTra ct) {
+            if (ct == null) return BuocKyThuat.KHONG_AP_DUNG;
+            int daPhanLoai = soLuongDaPhanLoaiDong(ct.getStt());
             boolean choXuLy = phieuDT.getTrangThaiDoiMoi() == TrangThaiDoiMoi.CHO_KY_THUAT
                     || phieuDT.getTrangThaiDoiMoi() == TrangThaiDoiMoi.DANG_XU_LY;
-            btnXuLyLinhKien.setEnabled(ct.getMaLK() != null && ct.getSoLuongKhachTra() > daPhanLoai);
-            if (btnCapLinhKienDoiMoi != null)
-                btnCapLinhKienDoiMoi.setEnabled(doiMoi && choXuLy && !daCap
-                        && ct.getSoLuongKhachTra() > 0 && daPhanLoai == ct.getSoLuongKhachTra());
-            if (btnLapDatKiemTraDoiMoi != null)
-                btnLapDatKiemTraDoiMoi.setEnabled(doiMoi && phieuDT.getTrangThaiDoiMoi() == TrangThaiDoiMoi.DANG_XU_LY && daCap);
-            if (btnSuaLaiDichVuMienPhi != null)
-                btnSuaLaiDichVuMienPhi.setEnabled(suaLaiDichVu && choXuLy && !daSuaLai);
+
+            if (ct.getHuongXuLy() == HuongXuLyDoiTra.HOAN_TIEN) {
+                if (ct.getMaLK() == null || ct.getSoLuongKhachTra() <= 0) return BuocKyThuat.KHONG_AP_DUNG;
+                return daPhanLoai < ct.getSoLuongKhachTra() ? BuocKyThuat.PHAN_LOAI_LINH_KIEN : BuocKyThuat.HOAN_THANH;
+            }
+            if (ct.getHuongXuLy() == HuongXuLyDoiTra.DOI_MOI && ct.getMaLK() != null) {
+                if (daPhanLoai < ct.getSoLuongKhachTra()) return BuocKyThuat.PHAN_LOAI_LINH_KIEN;
+                boolean daCap = daCoThaoTac(ct.getStt(), "CAP_LINH_KIEN");
+                if (!daCap) return choXuLy ? BuocKyThuat.CAP_LINH_KIEN_MOI : BuocKyThuat.HOAN_THANH;
+                String kq = ketQuaKiemTraMoiNhat(ct.getStt());
+                if ("DAT".equals(kq) || !choXuLy) return BuocKyThuat.HOAN_THANH;
+                return BuocKyThuat.LAP_DAT_KIEM_TRA;
+            }
+            if (ct.getHuongXuLy() == HuongXuLyDoiTra.SUA_LAI_MIEN_PHI && ct.getMaDV() != null) {
+                boolean daSuaLai = daCoThaoTac(ct.getStt(), "SUA_LAI_DICH_VU");
+                if (!daSuaLai && choXuLy) return BuocKyThuat.SUA_LAI_DICH_VU;
+                return BuocKyThuat.HOAN_THANH;
+            }
+            return BuocKyThuat.KHONG_AP_DUNG;
+        }
+
+        private String moTaTienDoKyThuat(ChiTietDoiTra ct, BuocKyThuat buoc) {
+            return switch (buoc) {
+                case PHAN_LOAI_LINH_KIEN -> "Chờ phân loại (" + soLuongDaPhanLoaiDong(ct.getStt()) + "/" + ct.getSoLuongKhachTra() + ")";
+                case CAP_LINH_KIEN_MOI -> "Bước 2/3 · Chờ cấp mới";
+                case LAP_DAT_KIEM_TRA -> "CHUA_DAT".equals(ketQuaKiemTraMoiNhat(ct.getStt()))
+                        ? "Chưa đạt — kiểm tra lại" : "Bước 3/3 · Chờ kiểm tra";
+                case SUA_LAI_DICH_VU -> "Chờ sửa lại miễn phí";
+                case HOAN_THANH -> ct.getHuongXuLy() == HuongXuLyDoiTra.DOI_MOI ? "Hoàn thành (Đạt)"
+                        : (ct.getHuongXuLy() == HuongXuLyDoiTra.SUA_LAI_MIEN_PHI ? "Đã sửa lại xong" : "Đã phân loại đủ");
+                case KHONG_AP_DUNG -> "Không cần KTV";
+            };
+        }
+
+        private void capNhatNutKyThuat() {
+            if (btnThaoTacKyThuat == null) return;
+            ChiTietDoiTra ct = chiTietDangChon();
+            if (ct == null) {
+                btnThaoTacKyThuat.setText("Xử lý hạng mục");
+                btnThaoTacKyThuat.setEnabled(false);
+                lblBuocKyThuat.setText("Chọn một hạng mục trên bảng để thực hiện");
+                capNhatBoCucFooter();
+                return;
+            }
+            BuocKyThuat buoc = xacDinhBuocKyThuat(ct);
+            switch (buoc) {
+                case PHAN_LOAI_LINH_KIEN -> {
+                    String text = ct.getHuongXuLy() == HuongXuLyDoiTra.DOI_MOI
+                            ? "Bước 1/3: Phân loại linh kiện cũ"
+                            : "Phân loại linh kiện khách trả";
+                    btnThaoTacKyThuat.setText(text);
+                    btnThaoTacKyThuat.setEnabled(true);
+                    lblBuocKyThuat.setText("Còn " + (ct.getSoLuongKhachTra() - soLuongDaPhanLoaiDong(ct.getStt())) + " linh kiện cũ cần phân loại kho");
+                }
+                case CAP_LINH_KIEN_MOI -> {
+                    btnThaoTacKyThuat.setText("Bước 2/3: Cấp linh kiện mới");
+                    btnThaoTacKyThuat.setEnabled(true);
+                    lblBuocKyThuat.setText("Đã phân loại đủ linh kiện cũ · Sẵn sàng xuất kho linh kiện mới");
+                }
+                case LAP_DAT_KIEM_TRA -> {
+                    btnThaoTacKyThuat.setText("Bước 3/3: Lắp đặt & kiểm tra");
+                    btnThaoTacKyThuat.setEnabled(true);
+                    lblBuocKyThuat.setText("CHUA_DAT".equals(ketQuaKiemTraMoiNhat(ct.getStt()))
+                            ? "Lần kiểm tra trước chưa đạt · Cần lắp đặt & kiểm tra lại"
+                            : "Đã cấp linh kiện mới · Ghi nhận kết quả lắp đặt & kiểm tra");
+                }
+                case SUA_LAI_DICH_VU -> {
+                    btnThaoTacKyThuat.setText("Ghi nhận sửa lại miễn phí");
+                    btnThaoTacKyThuat.setEnabled(true);
+                    lblBuocKyThuat.setText("Xác nhận sau khi KTV sửa lại dịch vụ miễn phí đạt yêu cầu");
+                }
+                case HOAN_THANH -> {
+                    btnThaoTacKyThuat.setText("Đã hoàn tất hạng mục");
+                    btnThaoTacKyThuat.setEnabled(false);
+                    lblBuocKyThuat.setText(phieuDT.getTrangThaiDoiMoi() == TrangThaiDoiMoi.CHO_BAN_GIAO
+                            ? "Phiếu đã chuyển sang Chờ bàn giao cho Tiếp nhận viên"
+                            : "Hạng mục này đã hoàn tất phần xử lý của KTV");
+                }
+                case KHONG_AP_DUNG -> {
+                    btnThaoTacKyThuat.setText("Không cần KTV xử lý");
+                    btnThaoTacKyThuat.setEnabled(false);
+                    lblBuocKyThuat.setText("Hạng mục này không phát sinh thao tác kỹ thuật");
+                }
+            }
+            capNhatBoCucFooter();
+        }
+
+        private void capNhatBoCucFooter() {
+            if (pnlFooter != null) {
+                pnlFooter.revalidate();
+                pnlFooter.repaint();
+            }
+        }
+
+        private void thucHienBuocKyThuatTiepTheo() {
+            ChiTietDoiTra ct = chiTietDangChon();
+            if (ct == null) return;
+            switch (xacDinhBuocKyThuat(ct)) {
+                case PHAN_LOAI_LINH_KIEN -> moDialogXuLyLinhKien();
+                case CAP_LINH_KIEN_MOI -> moDialogCapLinhKienDoiMoi();
+                case LAP_DAT_KIEM_TRA -> moDialogLapDatKiemTraDoiMoi();
+                case SUA_LAI_DICH_VU -> moDialogSuaLaiDichVuMienPhi();
+                default -> { }
+            }
         }
 
         private void moDialogSuaLaiDichVuMienPhi() {
@@ -1124,7 +1264,7 @@ public class TaoPhieuDoiTraUI extends JPanel {
             form.add(ghiChu);
             if (JOptionPane.showConfirmDialog(this, form, "Ghi nhận sửa lại dịch vụ miễn phí",
                     JOptionPane.OK_CANCEL_OPTION, JOptionPane.QUESTION_MESSAGE) != JOptionPane.OK_OPTION) return;
-            btnSuaLaiDichVuMienPhi.setEnabled(false);
+            btnThaoTacKyThuat.setEnabled(false);
             new SwingWorker<Void, Void>() {
                 @Override protected Void doInBackground() {
                     controller.ghiNhanSuaLaiDichVuMienPhi(phieuDT.getMaPhieuDT(), ct.getStt(), ghiChu.getText().trim());
@@ -1135,7 +1275,7 @@ public class TaoPhieuDoiTraUI extends JPanel {
                         get();
                         JOptionPane.showMessageDialog(ChiTietPhieuDoiTraModalDialog.this,
                                 "Đã ghi nhận sửa lại miễn phí. Khi các hạng mục kỹ thuật hoàn tất, phiếu sẽ chờ TNV bàn giao.");
-                        dispose();
+                        taiDuLieuChiTiet(ct.getStt());
                     } catch (Exception ex) {
                         capNhatNutKyThuat();
                         JOptionPane.showMessageDialog(ChiTietPhieuDoiTraModalDialog.this, loi(ex),
@@ -1159,9 +1299,9 @@ public class TaoPhieuDoiTraUI extends JPanel {
             form.add(soLuong);
             form.add(new JLabel("Ghi chú"));
             form.add(ghiChu);
-            if (JOptionPane.showConfirmDialog(this, form, "Cấp linh kiện đổi mới", JOptionPane.OK_CANCEL_OPTION,
+            if (JOptionPane.showConfirmDialog(this, form, "Bước 2/3 · Cấp linh kiện đổi mới", JOptionPane.OK_CANCEL_OPTION,
                     JOptionPane.PLAIN_MESSAGE) != JOptionPane.OK_OPTION) return;
-            btnCapLinhKienDoiMoi.setEnabled(false);
+            btnThaoTacKyThuat.setEnabled(false);
             new SwingWorker<Void, Void>() {
                 @Override protected Void doInBackground() {
                     controller.capLinhKienDoiMoi(phieuDT.getMaPhieuDT(), ct.getStt(), ct.getSoLuongKhachTra(), ghiChu.getText().trim());
@@ -1171,8 +1311,8 @@ public class TaoPhieuDoiTraUI extends JPanel {
                     try {
                         get();
                         JOptionPane.showMessageDialog(ChiTietPhieuDoiTraModalDialog.this,
-                                "Đã ghi nhận cấp linh kiện mới. Tồn khả dụng đã được trừ.");
-                        dispose();
+                                "Đã cấp linh kiện mới và trừ tồn kho khả dụng. Tiếp tục bước Lắp đặt & kiểm tra.");
+                        taiDuLieuChiTiet(ct.getStt());
                     } catch (Exception ex) {
                         capNhatNutKyThuat();
                         JOptionPane.showMessageDialog(ChiTietPhieuDoiTraModalDialog.this, loi(ex), "Không thể cấp linh kiện", JOptionPane.ERROR_MESSAGE);
@@ -1193,10 +1333,10 @@ public class TaoPhieuDoiTraUI extends JPanel {
             form.add(ketQua);
             form.add(new JLabel("Ghi chú lắp đặt / kiểm tra"));
             form.add(ghiChu);
-            if (JOptionPane.showConfirmDialog(this, form, "Ghi nhận lắp đặt và kiểm tra", JOptionPane.OK_CANCEL_OPTION,
+            if (JOptionPane.showConfirmDialog(this, form, "Bước 3/3 · Ghi nhận lắp đặt và kiểm tra", JOptionPane.OK_CANCEL_OPTION,
                     JOptionPane.PLAIN_MESSAGE) != JOptionPane.OK_OPTION) return;
             String code = ketQua.getSelectedIndex() == 0 ? "DAT" : "CHUA_DAT";
-            btnLapDatKiemTraDoiMoi.setEnabled(false);
+            btnThaoTacKyThuat.setEnabled(false);
             new SwingWorker<Void, Void>() {
                 @Override protected Void doInBackground() {
                     controller.ghiNhanLapDatDoiMoi(phieuDT.getMaPhieuDT(), ct.getStt(), code, ghiChu.getText().trim());
@@ -1206,9 +1346,9 @@ public class TaoPhieuDoiTraUI extends JPanel {
                     try {
                         get();
                         JOptionPane.showMessageDialog(ChiTietPhieuDoiTraModalDialog.this,
-                                code.equals("DAT") ? "Đã ghi nhận kiểm tra đạt. Khi mọi linh kiện đều đạt, phiếu sẽ chờ bàn giao." :
-                                        "Đã ghi nhận kết quả chưa đạt. Kỹ thuật viên cần xử lý tiếp trước khi bàn giao.");
-                        dispose();
+                                code.equals("DAT") ? "Đã ghi nhận kiểm tra đạt. Khi mọi hạng mục kỹ thuật hoàn tất, phiếu sẽ chờ bàn giao." :
+                                        "Đã ghi nhận kết quả chưa đạt. Kỹ thuật viên cần kiểm tra lại cho đến khi đạt.");
+                        taiDuLieuChiTiet(ct.getStt());
                     } catch (Exception ex) {
                         capNhatNutKyThuat();
                         JOptionPane.showMessageDialog(ChiTietPhieuDoiTraModalDialog.this, loi(ex), "Không thể ghi nhận kiểm tra", JOptionPane.ERROR_MESSAGE);
@@ -1279,6 +1419,7 @@ public class TaoPhieuDoiTraUI extends JPanel {
             if (ok != JOptionPane.OK_OPTION) return;
             int selected = action.getSelectedIndex();
             int quantity = (Integer) qty.getValue();
+            btnThaoTacKyThuat.setEnabled(false);
             new SwingWorker<List<Map<String, Object>>, Void>() {
                 @Override protected List<Map<String, Object>> doInBackground() {
                     controller.xuLyLinhKien(phieuDT.getMaPhieuDT(), ct.getStt(), quantity, codes[selected], note.getText().trim());
@@ -1291,11 +1432,14 @@ public class TaoPhieuDoiTraUI extends JPanel {
                                 .map(x -> x.get("soLuong") + " × " + tenHuongXuLyLinhKien(String.valueOf(x.get("huongXuLy"))) + " · " + x.get("tenNhanVien"))
                                 .reduce((a, b) -> a + "\n" + b).orElse("Chưa có");
                         JOptionPane.showMessageDialog(ChiTietPhieuDoiTraModalDialog.this,
-                                "Đã lưu xử lý.\n" + (codes[selected] == HuongXuLyLinhKienDoiTra.NHAP_KHO_KHA_DUNG
+                                "Đã lưu phân loại linh kiện.\n" + (codes[selected] == HuongXuLyLinhKienDoiTra.NHAP_KHO_KHA_DUNG
                                         ? "Tồn khả dụng đã tăng theo số lượng được duyệt.\n"
                                         : "Tồn linh kiện lỗi đã tăng theo số lượng được duyệt.\n") + summary);
-                        dispose();
-                    } catch (Exception ex) { JOptionPane.showMessageDialog(ChiTietPhieuDoiTraModalDialog.this, loi(ex), "Không thể xử lý linh kiện", JOptionPane.ERROR_MESSAGE); }
+                        taiDuLieuChiTiet(ct.getStt());
+                    } catch (Exception ex) {
+                        capNhatNutKyThuat();
+                        JOptionPane.showMessageDialog(ChiTietPhieuDoiTraModalDialog.this, loi(ex), "Không thể xử lý linh kiện", JOptionPane.ERROR_MESSAGE);
+                    }
                 }
             }.execute();
         }

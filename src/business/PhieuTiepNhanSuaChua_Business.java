@@ -104,9 +104,9 @@ public class PhieuTiepNhanSuaChua_Business {
         } catch (Exception e) { throw new RuntimeException(dichLoiDatabase(e.getMessage()), e); }
     }
 
-    public void xacNhanBaoGia(String maPhieu) {
+    public Map<String, Object> xacNhanBaoGia(String maPhieu) {
         kiemTraQuyenBaoGia(maPhieu);
-        try { baoGiaDao.xacNhanBaoGia(maPhieu.trim(), UserSession.getInstance().getNhanVien().getMaNV()); }
+        try { return baoGiaDao.xacNhanBaoGia(maPhieu.trim(), UserSession.getInstance().getNhanVien().getMaNV()); }
         catch (Exception e) { throw new RuntimeException(dichLoiDatabase(e.getMessage()), e); }
     }
 

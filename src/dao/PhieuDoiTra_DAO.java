@@ -34,6 +34,13 @@ public class PhieuDoiTra_DAO {
             "LEFT JOIN NhanVien ktv ON pt.maNVKyThuat = ktv.maNV " +
             "LEFT JOIN Xe x ON pt.bienSoXe = x.bienSoXe " +
             "LEFT JOIN KhachHang kh ON x.maKH = kh.maKH ";
+
+    private static final String WHERE_CHO_XU_LY_KTV =
+            "WHERE pt.maNVKyThuat = ? " +
+            "AND (EXISTS (SELECT 1 FROM ChiTietDoiTra c WHERE c.maPhieuDT = p.maPhieuDT AND c.maLK IS NOT NULL " +
+            "AND c.soLuongKhachTra > (SELECT COALESCE(SUM(x.soLuong), 0) FROM XuLyLinhKienDoiTra x " +
+            "WHERE x.maPhieuDT = c.maPhieuDT AND x.stt = c.stt AND x.loaiThaoTac = 'PHAN_LOAI_LINH_KIEN')) " +
+            "OR p.trangThaiDoiMoi IN ('CHO_KY_THUAT', 'DANG_XU_LY')) ";
     public PhieuDoiTra timTheoMa(String maPhieuDT) {
         String sql = SELECT_BASE + "WHERE p.maPhieuDT = ?";
         try (Connection con = DbUtil.getConnection();
@@ -235,12 +242,7 @@ public class PhieuDoiTra_DAO {
                                                                   TrangThaiDoiMoi trangThaiDoiMoi) {
         if (((tuKhoa == null || tuKhoa.isBlank()) && trangThaiDoiMoi == null)
                 || maNVKyThuat == null || maNVKyThuat.isBlank()) return List.of();
-        StringBuilder sql = new StringBuilder(SELECT_BASE)
-                .append("WHERE pt.maNVKyThuat = ? ")
-                .append("AND (EXISTS (SELECT 1 FROM ChiTietDoiTra c WHERE c.maPhieuDT = p.maPhieuDT AND c.maLK IS NOT NULL ")
-                .append("AND c.soLuongKhachTra > (SELECT COALESCE(SUM(x.soLuong), 0) FROM XuLyLinhKienDoiTra x ")
-                .append("WHERE x.maPhieuDT = c.maPhieuDT AND x.stt = c.stt AND x.loaiThaoTac = 'PHAN_LOAI_LINH_KIEN')) ")
-                .append("OR p.trangThaiDoiMoi IN ('CHO_KY_THUAT', 'DANG_XU_LY')) ");
+        StringBuilder sql = new StringBuilder(SELECT_BASE).append(WHERE_CHO_XU_LY_KTV);
         List<Object> params = new ArrayList<>();
         params.add(maNVKyThuat);
         if (trangThaiDoiMoi != null) {
@@ -269,7 +271,7 @@ public class PhieuDoiTra_DAO {
         String sql = "SELECT COUNT(*) FROM PhieuDoiTra p " +
                 "JOIN HoaDon h ON p.maHoaDon = h.maHoaDon " +
                 "JOIN PhieuTiepNhanSuaChua pt ON h.maPhieu = pt.maPhieu " +
-                "WHERE pt.maNVKyThuat = ? AND p.trangThaiDoiMoi IN ('CHO_KY_THUAT', 'DANG_XU_LY')";
+                WHERE_CHO_XU_LY_KTV;
         try (Connection con = DbUtil.getConnection(); PreparedStatement ps = con.prepareStatement(sql)) {
             ps.setString(1, maNVKyThuat);
             try (ResultSet rs = ps.executeQuery()) {
@@ -281,8 +283,7 @@ public class PhieuDoiTra_DAO {
     }
 
     public List<PhieuDoiTra> layPhieuChoXuLyCuaKyThuatVien(String maNVKyThuat) {
-        String sql = SELECT_BASE +
-                "WHERE pt.maNVKyThuat = ? AND p.trangThaiDoiMoi IN ('CHO_KY_THUAT', 'DANG_XU_LY') " +
+        String sql = SELECT_BASE + WHERE_CHO_XU_LY_KTV +
                 "ORDER BY h.ngayLap ASC, p.ngayLap ASC";
         List<PhieuDoiTra> list = new ArrayList<>();
         try (Connection con = DbUtil.getConnection(); PreparedStatement ps = con.prepareStatement(sql)) {

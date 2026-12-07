@@ -134,7 +134,7 @@ stateDiagram-v2
 - Mỗi phiếu có một KTV chính. Form KTV mở phiếu được điều hướng tới/phiếu đang giao, không tùy ý chọn phiếu của người khác.
 - Báo giá có tab dịch vụ và linh kiện đề xuất; báo giá linh kiện không kiểm tồn kho.
 - Mỗi lần gửi tạo phiên báo giá với số lần và snapshot tên/đơn vị/đơn giá. Phiên trước bị thay thế khi gửi bản mới; khi `CHO_XAC_NHAN`, KTV có thể nạp bản mới nhất và điều chỉnh lại.
-- KTV xác nhận báo giá để chuyển `CHO_XAC_NHAN → DANG_SUA`. Xác nhận chỉ đổi trạng thái, không tự chép hạng mục đề xuất vào danh sách thực tế.
+- KTV xác nhận báo giá để chuyển `CHO_XAC_NHAN → DANG_SUA`, đồng thời tự động đồng bộ dịch vụ và linh kiện đủ tồn kho từ báo giá vào danh sách thực tế (nếu thiếu tồn kho sẽ cảnh báo rõ để KTV chuyển `CHO_LINH_KIEN`).
 - Trong lúc sửa KTV ghi dịch vụ/linh kiện thực tế. Số lượng và đơn giá thực hiện được lưu theo từng dòng; DB trừ tồn linh kiện khả dụng.
 - Nếu thiếu tồn, phiếu có thể chuyển `DANG_SUA → CHO_LINH_KIEN`. Sau khi CCH nhập đủ, KTV ghi nhận dùng linh kiện; DB trừ kho và chuyển lại `DANG_SUA` nguyên tử.
 - Chỉ nút Hoàn tất đưa phiếu `DANG_SUA → HOAN_TAT`. Không hoàn tất khi còn chờ linh kiện; phiếu hoàn tất bị khóa chỉnh sửa hạng mục.

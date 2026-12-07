@@ -93,7 +93,9 @@ public class LapPhieuTiepNhan_Business {
     }
 
     public List<NhanVien> layDanhSachKyThuatVien() {
-        return nhanVienDao.timTheoVaiTro(VaiTro.KY_THUAT_VIEN);
+        return nhanVienDao.timTheoVaiTro(VaiTro.KY_THUAT_VIEN).stream()
+                .filter(nv -> nv.getTaiKhoan() != null && nv.getTaiKhoan().isTrangThaiHoatDong())
+                .toList();
     }
 
     public List<Map.Entry<NhanVien, Integer>> layDanhSachKyThuatVienKemSoPhieu(String maPhieuLoaiTru) {
@@ -231,13 +233,7 @@ public class LapPhieuTiepNhan_Business {
         phieu.setTrangThai(TrangThaiPhieu.CHO_SUA);
 
         if (maKTV != null && !maKTV.isBlank()) {
-            NhanVien ktv = nhanVienDao.timTheoMa(maKTV);
-            if (ktv != null) {
-                if (ktv.getMaNV().equals(nvTiepNhan.getMaNV())) {
-                    throw new IllegalArgumentException("Kỹ thuật viên chính phải khác với nhân viên tiếp nhận.");
-                }
-                phieu.setNhanVienSuaChua(ktv);
-            }
+            phieu.setNhanVienSuaChua(phanGiaiKtvPhanCong(maKTV, nvTiepNhan.getMaNV()));
         }
 
         return phieuDao.lapPhieuTiepNhan(phieu, dsDichVu);
@@ -301,15 +297,30 @@ public class LapPhieuTiepNhan_Business {
         phieu.setTrangThai(TrangThaiPhieu.CHO_SUA);
 
         if (maKTV != null && !maKTV.isBlank()) {
-            NhanVien ktv = nhanVienDao.timTheoMa(maKTV.trim());
-            if (ktv != null) {
-                if (phieuCu.getNhanVienLap() != null && ktv.getMaNV().equals(phieuCu.getNhanVienLap().getMaNV())) {
-                    throw new IllegalArgumentException("Kỹ thuật viên chính phải khác với nhân viên tiếp nhận.");
-                }
-                phieu.setNhanVienSuaChua(ktv);
-            }
+            String maNvTiepNhan = phieuCu.getNhanVienLap() != null ? phieuCu.getNhanVienLap().getMaNV() : null;
+            phieu.setNhanVienSuaChua(phanGiaiKtvPhanCong(maKTV, maNvTiepNhan));
         }
 
         return phieuDao.capNhatPhieu(phieu, dsDichVu);
+    }
+
+    private NhanVien phanGiaiKtvPhanCong(String maKTV, String maNvTiepNhan) {
+        NhanVien ktv = nhanVienDao.timTheoMa(maKTV.trim());
+        if (ktv == null) {
+            throw new IllegalArgumentException("Không tìm thấy kỹ thuật viên được chọn.");
+        }
+        if (ktv.getVaiTro() != VaiTro.KY_THUAT_VIEN) {
+            throw new IllegalArgumentException("Nhân viên được phân công phải có vai trò Kỹ thuật viên.");
+        }
+        if (ktv.getTaiKhoan() == null) {
+            throw new IllegalArgumentException("Không thể phân công cho kỹ thuật viên chưa có tài khoản đăng nhập.");
+        }
+        if (!ktv.getTaiKhoan().isTrangThaiHoatDong()) {
+            throw new IllegalArgumentException("Không thể phân công cho kỹ thuật viên có tài khoản đang bị khóa.");
+        }
+        if (maNvTiepNhan != null && ktv.getMaNV().equals(maNvTiepNhan)) {
+            throw new IllegalArgumentException("Kỹ thuật viên chính phải khác với nhân viên tiếp nhận.");
+        }
+        return ktv;
     }
 }

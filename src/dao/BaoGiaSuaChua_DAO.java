@@ -65,13 +65,241 @@ public class BaoGiaSuaChua_DAO {
         catch(SQLException e){throw new RuntimeException("Lỗi tải phiên báo giá: "+e.getMessage(),e);}
     }
 
-    public void xacNhanBaoGia(String maPhieu,String maKTV) {
-        try(Connection con=DbUtil.getConnection()){con.setAutoCommit(false);try{
-            String state,owner;try(PreparedStatement ps=con.prepareStatement("SELECT trangThai,maNVKyThuat FROM PhieuTiepNhanSuaChua WITH (UPDLOCK,HOLDLOCK) WHERE maPhieu=?")){ps.setString(1,maPhieu);try(ResultSet rs=ps.executeQuery()){if(!rs.next())throw new IllegalStateException("Không tìm thấy phiếu sửa chữa.");state=rs.getString(1);owner=rs.getString(2);}}
-            if(!"CHO_XAC_NHAN".equals(state))throw new IllegalStateException("Phiếu hiện không chờ xác nhận báo giá.");if(owner!=null&&!owner.equals(maKTV))throw new SecurityException("Bạn không được phân công phụ trách phiếu này.");
-            try(PreparedStatement ps=con.prepareStatement("UPDATE BaoGiaSuaChua SET trangThai='DA_CHAP_NHAN' WHERE maPhieu=? AND trangThai='CHO_XAC_NHAN'")){ps.setString(1,maPhieu);if(ps.executeUpdate()!=1)throw new IllegalStateException("Không tìm thấy phiên báo giá đang chờ xác nhận.");}
-            try(PreparedStatement ps=con.prepareStatement("UPDATE PhieuTiepNhanSuaChua SET trangThai='DANG_SUA' WHERE maPhieu=? AND trangThai='CHO_XAC_NHAN' AND (maNVKyThuat IS NULL OR maNVKyThuat=?)")){ps.setString(1,maPhieu);ps.setString(2,maKTV);if(ps.executeUpdate()!=1)throw new IllegalStateException("Phiếu đã được cập nhật hoặc không còn ở trạng thái phù hợp.");}
-            con.commit();}catch(Exception e){try{con.rollback();}catch(SQLException x){e.addSuppressed(x);}throw e;}}
-        catch(SQLException e){throw new RuntimeException("Lỗi xác nhận báo giá: "+e.getMessage(),e);}
+    public Map<String, Object> xacNhanBaoGia(String maPhieu, String maKTV) {
+        try (Connection con = DbUtil.getConnection()) {
+            con.setAutoCommit(false);
+            try {
+                String state, owner;
+                try (PreparedStatement ps = con.prepareStatement(
+                        "SELECT trangThai, maNVKyThuat FROM PhieuTiepNhanSuaChua WITH (UPDLOCK, HOLDLOCK) WHERE maPhieu = ?")) {
+                    ps.setString(1, maPhieu);
+                    try (ResultSet rs = ps.executeQuery()) {
+                        if (!rs.next()) throw new IllegalStateException("Không tìm thấy phiếu sửa chữa.");
+                        state = rs.getString(1);
+                        owner = rs.getString(2);
+                    }
+                }
+                if (!"CHO_XAC_NHAN".equals(state)) {
+                    throw new IllegalStateException("Phiếu hiện không chờ xác nhận báo giá.");
+                }
+                if (owner != null && !owner.equals(maKTV)) {
+                    throw new SecurityException("Bạn không được phân công phụ trách phiếu này.");
+                }
+
+                long maBaoGia;
+                try (PreparedStatement ps = con.prepareStatement(
+                        "SELECT TOP 1 maBaoGia FROM BaoGiaSuaChua WITH (UPDLOCK, HOLDLOCK) WHERE maPhieu = ? AND trangThai = 'CHO_XAC_NHAN' ORDER BY lanBaoGia DESC")) {
+                    ps.setString(1, maPhieu);
+                    try (ResultSet rs = ps.executeQuery()) {
+                        if (!rs.next()) throw new IllegalStateException("Không tìm thấy phiên báo giá đang chờ xác nhận.");
+                        maBaoGia = rs.getLong(1);
+                    }
+                }
+
+                try (PreparedStatement ps = con.prepareStatement(
+                        "UPDATE BaoGiaSuaChua SET trangThai = 'DA_CHAP_NHAN' WHERE maBaoGia = ? AND trangThai = 'CHO_XAC_NHAN'")) {
+                    ps.setLong(1, maBaoGia);
+                    if (ps.executeUpdate() != 1) {
+                        throw new IllegalStateException("Không tìm thấy phiên báo giá đang chờ xác nhận.");
+                    }
+                }
+
+                try (PreparedStatement ps = con.prepareStatement(
+                        "UPDATE PhieuTiepNhanSuaChua SET trangThai = 'DANG_SUA', maNVKyThuat = COALESCE(maNVKyThuat, ?) "
+                        + "WHERE maPhieu = ? AND trangThai = 'CHO_XAC_NHAN' AND (maNVKyThuat IS NULL OR maNVKyThuat = ?)")) {
+                    ps.setString(1, maKTV);
+                    ps.setString(2, maPhieu);
+                    ps.setString(3, maKTV);
+                    if (ps.executeUpdate() != 1) {
+                        throw new IllegalStateException("Phiếu đã được cập nhật hoặc không còn ở trạng thái phù hợp.");
+                    }
+                }
+
+                Map<String, Integer> dichVuBaoGia = new LinkedHashMap<>();
+                Map<String, Double> giaDichVu = new LinkedHashMap<>();
+                Map<String, Integer> linhKienBaoGia = new LinkedHashMap<>();
+                Map<String, Double> giaLinhKien = new LinkedHashMap<>();
+                docDongBaoGiaGop(con, maBaoGia, dichVuBaoGia, giaDichVu, linhKienBaoGia, giaLinhKien);
+
+                List<String> dichVuKhongKhaDung = new ArrayList<>();
+                int soDichVuDaThem = dongBoDichVuTuBaoGia(con, maPhieu, dichVuBaoGia, giaDichVu, dichVuKhongKhaDung);
+
+                List<Map<String, Object>> linhKienThieu = new ArrayList<>();
+                int soLinhKienDaThem = dongBoLinhKienTuBaoGia(con, maPhieu, linhKienBaoGia, giaLinhKien, linhKienThieu);
+
+                con.commit();
+                Map<String, Object> result = new LinkedHashMap<>();
+                result.put("soDichVuDaThem", soDichVuDaThem);
+                result.put("soLinhKienDaThem", soLinhKienDaThem);
+                result.put("linhKienThieu", linhKienThieu);
+                result.put("dichVuKhongKhaDung", dichVuKhongKhaDung);
+                return result;
+            } catch (Exception e) {
+                try { con.rollback(); } catch (SQLException x) { e.addSuppressed(x); }
+                throw e;
+            }
+        } catch (SQLException e) {
+            throw new RuntimeException("Lỗi xác nhận báo giá: " + e.getMessage(), e);
+        }
+    }
+
+    private void docDongBaoGiaGop(Connection con, long maBaoGia,
+            Map<String, Integer> dichVuQty, Map<String, Double> dichVuGia,
+            Map<String, Integer> linhKienQty, Map<String, Double> linhKienGia) throws SQLException {
+        String sql = "SELECT loaiHang, maDV, maLK, soLuong, donGia FROM ChiTietBaoGia WHERE maBaoGia = ? ORDER BY stt";
+        try (PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setLong(1, maBaoGia);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    String loai = rs.getString("loaiHang");
+                    int sl = rs.getInt("soLuong");
+                    double donGia = rs.getDouble("donGia");
+                    if ("DICH_VU".equals(loai)) {
+                        String maDV = rs.getString("maDV");
+                        dichVuQty.merge(maDV, sl, Integer::sum);
+                        dichVuGia.put(maDV, donGia);
+                    } else {
+                        String maLK = rs.getString("maLK");
+                        linhKienQty.merge(maLK, sl, Integer::sum);
+                        linhKienGia.put(maLK, donGia);
+                    }
+                }
+            }
+        }
+    }
+
+    private int dongBoDichVuTuBaoGia(Connection con, String maPhieu,
+            Map<String, Integer> dichVuQty, Map<String, Double> dichVuGia,
+            List<String> dichVuKhongKhaDung) throws SQLException {
+        int count = 0;
+        for (Map.Entry<String, Integer> entry : dichVuQty.entrySet()) {
+            String maDV = entry.getKey();
+            int sl = entry.getValue();
+            double donGia = dichVuGia.get(maDV);
+            boolean daTonTai = daCoChiTiet(con, "SELECT 1 FROM ChiTietDichVu WHERE maPhieu = ? AND maDV = ?", maPhieu, maDV);
+            if (daTonTai) {
+                try (PreparedStatement ps = con.prepareStatement(
+                        "UPDATE ChiTietDichVu SET soLuong = ?, donGiaThucHien = ?, ghiChu = COALESCE(ghiChu, N'Từ báo giá đã xác nhận') WHERE maPhieu = ? AND maDV = ?")) {
+                    ps.setInt(1, sl);
+                    ps.setDouble(2, donGia);
+                    ps.setString(3, maPhieu);
+                    ps.setString(4, maDV);
+                    ps.executeUpdate();
+                }
+                count++;
+                continue;
+            }
+            String tenDV = null;
+            boolean dangCungCap = false;
+            try (PreparedStatement ps = con.prepareStatement("SELECT tenDV, dangCungCap FROM DichVu WHERE maDV = ?")) {
+                ps.setString(1, maDV);
+                try (ResultSet rs = ps.executeQuery()) {
+                    if (rs.next()) {
+                        tenDV = rs.getString("tenDV");
+                        dangCungCap = rs.getBoolean("dangCungCap");
+                    }
+                }
+            }
+            if (!dangCungCap) {
+                dichVuKhongKhaDung.add(maDV + (tenDV != null ? " — " + tenDV : ""));
+                continue;
+            }
+            try (PreparedStatement ps = con.prepareStatement(
+                    "INSERT INTO ChiTietDichVu (maPhieu, maDV, soLuong, donGiaThucHien, ghiChu) VALUES (?, ?, ?, ?, N'Từ báo giá đã xác nhận')")) {
+                ps.setString(1, maPhieu);
+                ps.setString(2, maDV);
+                ps.setInt(3, sl);
+                ps.setDouble(4, donGia);
+                ps.executeUpdate();
+            }
+            count++;
+        }
+        return count;
+    }
+
+    private int dongBoLinhKienTuBaoGia(Connection con, String maPhieu,
+            Map<String, Integer> linhKienQty, Map<String, Double> linhKienGia,
+            List<Map<String, Object>> linhKienThieu) throws SQLException {
+        int count = 0;
+        for (Map.Entry<String, Integer> entry : linhKienQty.entrySet()) {
+            String maLK = entry.getKey();
+            int slBaoGia = entry.getValue();
+            double donGia = linhKienGia.get(maLK);
+
+            int soLuongDaCo = 0;
+            try (PreparedStatement ps = con.prepareStatement("SELECT soLuong FROM ChiTietLinhKien WHERE maPhieu = ? AND maLK = ?")) {
+                ps.setString(1, maPhieu);
+                ps.setString(2, maLK);
+                try (ResultSet rs = ps.executeQuery()) {
+                    if (rs.next()) soLuongDaCo = rs.getInt(1);
+                }
+            }
+            int slCanThem = Math.max(0, slBaoGia - soLuongDaCo);
+            if (slCanThem == 0) {
+                count++;
+                continue;
+            }
+
+            String tenLK = maLK;
+            String donVi = "";
+            int tonKho = 0;
+            boolean dangKinhDoanh = false;
+            try (PreparedStatement ps = con.prepareStatement(
+                    "SELECT tenLK, donViTinh, soLuongTon, dangKinhDoanh FROM LinhKien WITH (UPDLOCK, HOLDLOCK) WHERE maLK = ?")) {
+                ps.setString(1, maLK);
+                try (ResultSet rs = ps.executeQuery()) {
+                    if (rs.next()) {
+                        tenLK = rs.getString("tenLK");
+                        donVi = rs.getString("donViTinh");
+                        tonKho = rs.getInt("soLuongTon");
+                        dangKinhDoanh = rs.getBoolean("dangKinhDoanh");
+                    }
+                }
+            }
+
+            if (!dangKinhDoanh || tonKho < slCanThem) {
+                Map<String, Object> thieu = new LinkedHashMap<>();
+                thieu.put("maLK", maLK);
+                thieu.put("tenLK", tenLK);
+                thieu.put("donViTinh", donVi);
+                thieu.put("soLuongCan", slCanThem);
+                thieu.put("soLuongTon", tonKho);
+                thieu.put("lyDo", !dangKinhDoanh ? "Đã ngừng kinh doanh" : "Vượt tồn kho");
+                linhKienThieu.add(thieu);
+                continue;
+            }
+
+            if (soLuongDaCo == 0) {
+                try (PreparedStatement ps = con.prepareStatement(
+                        "INSERT INTO ChiTietLinhKien (maPhieu, maLK, soLuong, donGiaXuat, ghiChu) VALUES (?, ?, ?, ?, N'Từ báo giá đã xác nhận')")) {
+                    ps.setString(1, maPhieu);
+                    ps.setString(2, maLK);
+                    ps.setInt(3, slCanThem);
+                    ps.setDouble(4, donGia);
+                    ps.executeUpdate();
+                }
+            } else {
+                try (PreparedStatement ps = con.prepareStatement(
+                        "UPDATE ChiTietLinhKien SET soLuong = soLuong + ?, donGiaXuat = ?, ghiChu = COALESCE(ghiChu, N'Từ báo giá đã xác nhận') WHERE maPhieu = ? AND maLK = ?")) {
+                    ps.setInt(1, slCanThem);
+                    ps.setDouble(2, donGia);
+                    ps.setString(3, maPhieu);
+                    ps.setString(4, maLK);
+                    ps.executeUpdate();
+                }
+            }
+            count++;
+        }
+        return count;
+    }
+
+    private static boolean daCoChiTiet(Connection con, String sql, String maPhieu, String ma) throws SQLException {
+        try (PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setString(1, maPhieu);
+            ps.setString(2, ma);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next();
+            }
+        }
     }
 }

@@ -358,7 +358,7 @@ public class PhieuTiepNhanSuaChua_DAO {
             params.add(new Timestamp(denNgay.getTime()));
         }
 
-        sql.append("ORDER BY p.ngayGioTiepNhan DESC, p.maPhieu DESC");
+        sql.append("ORDER BY p.ngayGioTiepNhan ASC, p.maPhieu ASC");
 
         List<Map<String, Object>> list = new ArrayList<>();
         try (Connection con = DbUtil.getConnection();

@@ -2183,13 +2183,10 @@ public class MainFrame extends JFrame {
                     lblKpi2Sub.setText(dangSua + " phiếu đang được xử lý");
                     lblKpi3Num.setText(String.valueOf(choLK));
                     lblKpi3Sub.setText(choLK + " phiếu đang chờ linh kiện");
-                    lblKpi4Num.setText(String.valueOf(hoanTat));
-                    lblKpi4Sub.setText(hoanTat + " phiếu đã hoàn tất");
                 } catch (Exception ignored) {
                     lblKpi1Num.setText("?");
                     lblKpi2Num.setText("?");
                     lblKpi3Num.setText("?");
-                    lblKpi4Num.setText("?");
                 }
             }
         }.execute();
