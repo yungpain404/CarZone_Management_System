@@ -306,6 +306,71 @@ public class PhieuDoiTra_Business {
                 UserSession.getInstance().getMaNV(), ghiChu);
     }
 
+    public void xuLyDoiMoiGopBuoc(String maPhieuDT, int stt,
+                                   boolean thucHienBuoc1, int soLuongPhanLoai, HuongXuLyLinhKienDoiTra huongPhanLoai, String ghiChuBuoc1,
+                                   boolean thucHienBuoc2, String ghiChuBuoc2,
+                                   boolean thucHienBuoc3, String ketQuaKiemTra, String ghiChuBuoc3) {
+        kiemTraQuyenKyThuatVien();
+        if (!thucHienBuoc1 && !thucHienBuoc2 && !thucHienBuoc3) {
+            throw new IllegalArgumentException("Chọn ít nhất một bước xử lý kỹ thuật để thực hiện.");
+        }
+        if (thucHienBuoc3 && !thucHienBuoc2 && !daCapLinhKienDoiMoi(maPhieuDT, stt)) {
+            throw new IllegalStateException("Phải cấp linh kiện mới trước khi ghi nhận lắp đặt và kiểm tra.");
+        }
+
+        ChiTietDoiTra chiTiet = timChiTietDoiMoi(maPhieuDT, stt);
+        int daPhanLoai = soLuongDaPhanLoai(maPhieuDT, stt);
+
+        if (thucHienBuoc1) {
+            if (soLuongPhanLoai <= 0 || daPhanLoai + soLuongPhanLoai > chiTiet.getSoLuongKhachTra()) {
+                throw new IllegalArgumentException("Số lượng phân loại vượt quá số linh kiện cũ còn chờ kiểm tra.");
+            }
+            if (huongPhanLoai == null) {
+                throw new IllegalArgumentException("Vui lòng chọn hướng xử lý linh kiện cũ.");
+            }
+            if (ghiChuBuoc1 != null && ghiChuBuoc1.length() > 300) {
+                throw new IllegalArgumentException("Ghi chú bước 1 tối đa 300 ký tự.");
+            }
+        }
+
+        int tongSauPhanLoai = daPhanLoai + (thucHienBuoc1 ? soLuongPhanLoai : 0);
+        if (thucHienBuoc2) {
+            if (tongSauPhanLoai != chiTiet.getSoLuongKhachTra()) {
+                throw new IllegalStateException("Hãy phân loại đủ linh kiện cũ trước khi cấp linh kiện mới.");
+            }
+            if (ghiChuBuoc2 != null && ghiChuBuoc2.length() > 300) {
+                throw new IllegalArgumentException("Ghi chú bước 2 tối đa 300 ký tự.");
+            }
+            LinhKien linhKien = linhKienDao.timTheoMa(chiTiet.getMaLK());
+            int boSungTon = (thucHienBuoc1 && huongPhanLoai == HuongXuLyLinhKienDoiTra.NHAP_KHO_KHA_DUNG)
+                    ? soLuongPhanLoai : 0;
+            if (linhKien == null || (linhKien.getSoLuongTon() + boSungTon) < chiTiet.getSoLuongKhachTra()) {
+                throw new IllegalStateException("Tồn kho khả dụng không đủ để cấp linh kiện đổi mới.");
+            }
+        }
+
+        if (thucHienBuoc3) {
+            if (!"DAT".equals(ketQuaKiemTra) && !"CHUA_DAT".equals(ketQuaKiemTra)) {
+                throw new IllegalArgumentException("Chọn kết quả kiểm tra hoạt động của linh kiện.");
+            }
+            if (ghiChuBuoc3 != null && ghiChuBuoc3.length() > 300) {
+                throw new IllegalArgumentException("Ghi chú bước 3 tối đa 300 ký tự.");
+            }
+        }
+
+        phieuDoiTraDao.xuLyDoiMoiGopBuoc(
+                maPhieuDT.trim(), stt, UserSession.getInstance().getMaNV(),
+                thucHienBuoc1, soLuongPhanLoai, huongPhanLoai == null ? null : huongPhanLoai.name(), ghiChuBuoc1,
+                thucHienBuoc2, chiTiet.getSoLuongKhachTra(), ghiChuBuoc2,
+                thucHienBuoc3, ketQuaKiemTra, ghiChuBuoc3
+        );
+    }
+
+    private boolean daCapLinhKienDoiMoi(String maPhieuDT, int stt) {
+        return layLichSuXuLyKyThuat(maPhieuDT).stream()
+                .anyMatch(x -> ((Number) x.get("stt")).intValue() == stt && "CAP_LINH_KIEN".equals(x.get("loaiThaoTac")));
+    }
+
     public void ghiNhanSuaLaiDichVuMienPhi(String maPhieuDT, int stt, String ghiChu) {
         kiemTraQuyenKyThuatVien();
         if (ghiChu != null && ghiChu.length() > 300)

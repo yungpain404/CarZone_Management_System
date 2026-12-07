@@ -128,7 +128,7 @@ public class HoaDon_DAO {
         String sql = SELECT_BASE.replaceFirst("^SELECT ", "SELECT TOP (10) ")
                 + "WHERE h.trangThaiThanhToan = 'DA_THANH_TOAN' "
                 + "AND DATEDIFF(day, h.ngayLap, SYSDATETIME()) BETWEEN 0 AND 7 "
-                + "AND (p.maPhieu LIKE ? OR kh.soDienThoai LIKE ? OR x.bienSoXe LIKE ?) "
+                + "AND (h.maHoaDon LIKE ? OR kh.soDienThoai LIKE ? OR x.bienSoXe LIKE ?) "
                 + "ORDER BY h.ngayLap DESC";
         String pattern = "%" + tuKhoa.trim().replace("[", "[[]").replace("%", "[%]").replace("_", "[_]") + "%";
         return truyVanDanhSach(sql, List.of(pattern, pattern, pattern));

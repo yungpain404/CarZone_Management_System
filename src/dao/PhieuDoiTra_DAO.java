@@ -410,6 +410,63 @@ public class PhieuDoiTra_DAO {
         }
     }
 
+    public void xuLyDoiMoiGopBuoc(String maPhieuDT, int stt, String maNV,
+                                   boolean thucHienBuoc1, int soLuongPhanLoai, String huongPhanLoai, String ghiChuBuoc1,
+                                   boolean thucHienBuoc2, int soLuongCapMoi, String ghiChuBuoc2,
+                                   boolean thucHienBuoc3, String ketQuaKiemTra, String ghiChuBuoc3) {
+        try (Connection con = DbUtil.getConnection()) {
+            boolean originalAutoCommit = con.getAutoCommit();
+            con.setAutoCommit(false);
+            try {
+                if (thucHienBuoc1) {
+                    try (CallableStatement cs = con.prepareCall("{call sp_XuLyLinhKienDoiTra(?, ?, ?, ?, ?, ?)}")) {
+                        cs.setString(1, maPhieuDT);
+                        cs.setInt(2, stt);
+                        cs.setInt(3, soLuongPhanLoai);
+                        cs.setString(4, huongPhanLoai);
+                        cs.setString(5, maNV);
+                        cs.setString(6, ghiChuBuoc1);
+                        cs.execute();
+                    }
+                }
+                if (thucHienBuoc2) {
+                    try (CallableStatement cs = con.prepareCall("{call sp_CapLinhKienDoiMoi(?, ?, ?, ?, ?)}")) {
+                        cs.setString(1, maPhieuDT);
+                        cs.setInt(2, stt);
+                        cs.setInt(3, soLuongCapMoi);
+                        cs.setString(4, maNV);
+                        cs.setString(5, ghiChuBuoc2);
+                        cs.execute();
+                    }
+                }
+                if (thucHienBuoc3) {
+                    try (CallableStatement cs = con.prepareCall("{call sp_GhiNhanLapDatDoiMoi(?, ?, ?, ?, ?)}")) {
+                        cs.setString(1, maPhieuDT);
+                        cs.setInt(2, stt);
+                        cs.setString(3, ketQuaKiemTra);
+                        cs.setString(4, maNV);
+                        cs.setString(5, ghiChuBuoc3);
+                        cs.execute();
+                    }
+                }
+                con.commit();
+            } catch (SQLException ex) {
+                try {
+                    if (!con.isClosed()) con.rollback();
+                } catch (SQLException ignored) {
+                }
+                throw ex;
+            } finally {
+                try {
+                    if (!con.isClosed()) con.setAutoCommit(originalAutoCommit);
+                } catch (SQLException ignored) {
+                }
+            }
+        } catch (SQLException e) {
+            throw new RuntimeException("Lỗi xử lý kỹ thuật đổi mới: " + e.getMessage(), e);
+        }
+    }
+
     public void ghiNhanSuaLaiDichVuDoiTra(String maPhieuDT, int stt, String maNV, String ghiChu) {
         try (Connection con = DbUtil.getConnection();
              CallableStatement cs = con.prepareCall("{call sp_GhiNhanSuaLaiDichVuDoiTra(?, ?, ?, ?)}")) {
