@@ -146,6 +146,29 @@ public class PhieuTiepNhanSuaChua_DAO {
         }
     }
 
+    public List<PhieuTiepNhanSuaChua> timGoiYPhieuDuDieuKienLapHoaDon(String tuKhoa, int gioiHan) {
+        if (tuKhoa == null || tuKhoa.isBlank()) return List.of();
+        int limit = Math.max(1, Math.min(gioiHan, 20));
+        String sql = SELECT_TNV_BASE + WHERE_CHO_THANH_TOAN_BASE
+                + "AND (p.maPhieu LIKE ? OR p.bienSoXe LIKE ? OR kh.hoTen LIKE ? OR kh.soDienThoai LIKE ?) "
+                + "ORDER BY p.ngayGioTiepNhan DESC, p.maPhieu DESC OFFSET 0 ROWS FETCH NEXT ? ROWS ONLY";
+        String pattern = "%" + tuKhoa.trim() + "%";
+        List<PhieuTiepNhanSuaChua> result = new ArrayList<>();
+        try (Connection con = DbUtil.getConnection(); PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setString(1, pattern);
+            ps.setString(2, pattern);
+            ps.setNString(3, pattern);
+            ps.setString(4, pattern);
+            ps.setInt(5, limit);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) result.add(mapTiepNhanRow(rs));
+            }
+            return result;
+        } catch (SQLException e) {
+            throw new RuntimeException("Lỗi tìm gợi ý phiếu đủ điều kiện lập hóa đơn: " + e.getMessage(), e);
+        }
+    }
+
     public String lapPhieuTiepNhan(PhieuTiepNhanSuaChua phieu, List<ChiTietDichVu> dsDichVu) {
         String sql = "{call sp_LapPhieuTiepNhan(?, ?, ?, ?, ?)}";
         try (Connection con = DbUtil.getConnection()) {

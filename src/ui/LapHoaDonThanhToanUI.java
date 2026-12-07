@@ -16,11 +16,14 @@ import javax.swing.*;
 import javax.swing.border.EmptyBorder;
 import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
+import javax.swing.event.DocumentEvent;
+import javax.swing.event.DocumentListener;
 import java.awt.*;
 import java.awt.event.KeyAdapter;
 import java.awt.event.KeyEvent;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
+import java.awt.event.ActionEvent;
 import java.text.DecimalFormat;
 import java.text.ParsePosition;
 import java.text.SimpleDateFormat;
@@ -111,6 +114,12 @@ public class LapHoaDonThanhToanUI extends JPanel {
     private DefaultTableModel modelChoTT;
     private JTable tblChoTT;
     private JTextField txtTimKiemChoTT;
+    private JPopupMenu popupGoiYPhieuChoTT;
+    private JList<PhieuTiepNhanSuaChua> lstGoiYPhieuChoTT;
+    private DefaultListModel<PhieuTiepNhanSuaChua> modelGoiYPhieuChoTT;
+    private Timer timerGoiYPhieuChoTT;
+    private int lanGoiYPhieuChoTT;
+    private boolean dangChonGoiYPhieuChoTT;
     private JComboBox<String> cboTinhTrangHoaDonChoTT;
     private JComboBox<String> cboKyNgayTab1;
     private DatePickerField dpTuNgayTab1;
@@ -299,7 +308,11 @@ public class LapHoaDonThanhToanUI extends JPanel {
         txtTimKiemChoTT.setBorder(BorderFactory.createCompoundBorder(
                 BorderFactory.createLineBorder(C_BORDER, 1),
                 new EmptyBorder(4, 10, 4, 10)));
-        txtTimKiemChoTT.addActionListener(e -> locTab1(true));
+        caiDatGoiYTimKiemChoTT();
+        txtTimKiemChoTT.addActionListener(e -> {
+            if (popupGoiYPhieuChoTT.isVisible() && !modelGoiYPhieuChoTT.isEmpty()) chonGoiYPhieuChoTT();
+            else locTab1(true);
+        });
         left.add(txtTimKiemChoTT);
 
         cboTinhTrangHoaDonChoTT = new JComboBox<>(new String[]{
@@ -450,6 +463,96 @@ public class LapHoaDonThanhToanUI extends JPanel {
 
         pnl.add(cardTable, BorderLayout.CENTER);
         return pnl;
+    }
+
+    private void caiDatGoiYTimKiemChoTT() {
+        modelGoiYPhieuChoTT = new DefaultListModel<>();
+        lstGoiYPhieuChoTT = new JList<>(modelGoiYPhieuChoTT);
+        lstGoiYPhieuChoTT.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+        lstGoiYPhieuChoTT.setFont(f(Font.PLAIN, 13));
+        lstGoiYPhieuChoTT.setFixedCellHeight(36);
+        lstGoiYPhieuChoTT.setCellRenderer(new DefaultListCellRenderer() {
+            @Override public Component getListCellRendererComponent(JList<?> list, Object value, int index,
+                    boolean selected, boolean focus) {
+                PhieuTiepNhanSuaChua phieu = value instanceof PhieuTiepNhanSuaChua p ? p : null;
+                Xe xe = phieu == null ? null : phieu.getXe();
+                KhachHang kh = xe == null ? null : xe.getChuXe();
+                String label = phieu == null ? "" : phieu.getMaPhieu() + "  |  "
+                        + (xe == null ? "" : xe.getBienSoXe()) + "  |  "
+                        + (kh == null ? "" : kh.getHoTen()) + "  |  "
+                        + (kh == null ? "" : kh.getSoDienThoai());
+                JLabel result = (JLabel) super.getListCellRendererComponent(list, label, index, selected, focus);
+                result.setBorder(new EmptyBorder(5, 10, 5, 10));
+                return result;
+            }
+        });
+        popupGoiYPhieuChoTT = new JPopupMenu();
+        JScrollPane scroll = new JScrollPane(lstGoiYPhieuChoTT);
+        scroll.setPreferredSize(new Dimension(440, 180));
+        popupGoiYPhieuChoTT.add(scroll);
+        lstGoiYPhieuChoTT.addMouseListener(new MouseAdapter() {
+            @Override public void mouseClicked(MouseEvent e) { if (e.getClickCount() == 1) chonGoiYPhieuChoTT(); }
+        });
+        lstGoiYPhieuChoTT.getInputMap(JComponent.WHEN_FOCUSED).put(KeyStroke.getKeyStroke(KeyEvent.VK_ENTER, 0), "chon");
+        lstGoiYPhieuChoTT.getActionMap().put("chon", new AbstractAction() {
+            @Override public void actionPerformed(ActionEvent e) { chonGoiYPhieuChoTT(); }
+        });
+        txtTimKiemChoTT.getDocument().addDocumentListener(new DocumentListener() {
+            @Override public void insertUpdate(DocumentEvent e) { capNhatGoiYPhieuChoTT(); }
+            @Override public void removeUpdate(DocumentEvent e) { capNhatGoiYPhieuChoTT(); }
+            @Override public void changedUpdate(DocumentEvent e) { capNhatGoiYPhieuChoTT(); }
+        });
+        txtTimKiemChoTT.getInputMap(JComponent.WHEN_FOCUSED).put(KeyStroke.getKeyStroke(KeyEvent.VK_DOWN, 0), "moGoiY");
+        txtTimKiemChoTT.getActionMap().put("moGoiY", new AbstractAction() {
+            @Override public void actionPerformed(ActionEvent e) {
+                if (popupGoiYPhieuChoTT.isVisible() && !modelGoiYPhieuChoTT.isEmpty()) {
+                    lstGoiYPhieuChoTT.setSelectedIndex(0);
+                    lstGoiYPhieuChoTT.requestFocusInWindow();
+                }
+            }
+        });
+        timerGoiYPhieuChoTT = new Timer(300, e -> timGoiYPhieuChoTT(txtTimKiemChoTT.getText()));
+        timerGoiYPhieuChoTT.setRepeats(false);
+    }
+
+    private void capNhatGoiYPhieuChoTT() {
+        if (dangChonGoiYPhieuChoTT) return;
+        lanGoiYPhieuChoTT++;
+        popupGoiYPhieuChoTT.setVisible(false);
+        timerGoiYPhieuChoTT.restart();
+    }
+
+    private void timGoiYPhieuChoTT(String tuKhoa) {
+        String keyword = tuKhoa == null ? "" : tuKhoa.trim();
+        int request = ++lanGoiYPhieuChoTT;
+        if (keyword.length() < 2) { modelGoiYPhieuChoTT.clear(); popupGoiYPhieuChoTT.setVisible(false); return; }
+        new SwingWorker<List<PhieuTiepNhanSuaChua>, Void>() {
+            @Override protected List<PhieuTiepNhanSuaChua> doInBackground() {
+                return controller.timGoiYPhieuDuDieuKienLapHoaDon(keyword);
+            }
+            @Override protected void done() {
+                if (request != lanGoiYPhieuChoTT || !keyword.equals(txtTimKiemChoTT.getText().trim())) return;
+                try {
+                    modelGoiYPhieuChoTT.clear();
+                    for (PhieuTiepNhanSuaChua p : get()) modelGoiYPhieuChoTT.addElement(p);
+                    if (modelGoiYPhieuChoTT.isEmpty()) popupGoiYPhieuChoTT.setVisible(false);
+                    else {
+                        lstGoiYPhieuChoTT.setSelectedIndex(0);
+                        popupGoiYPhieuChoTT.show(txtTimKiemChoTT, 0, txtTimKiemChoTT.getHeight());
+                    }
+                } catch (Exception ex) { popupGoiYPhieuChoTT.setVisible(false); }
+            }
+        }.execute();
+    }
+
+    private void chonGoiYPhieuChoTT() {
+        PhieuTiepNhanSuaChua selected = lstGoiYPhieuChoTT.getSelectedValue();
+        if (selected == null) return;
+        popupGoiYPhieuChoTT.setVisible(false);
+        dangChonGoiYPhieuChoTT = true;
+        txtTimKiemChoTT.setText(selected.getMaPhieu());
+        dangChonGoiYPhieuChoTT = false;
+        locTab1(true);
     }
 
     private JButton taoNutPhanTrang(String text) {

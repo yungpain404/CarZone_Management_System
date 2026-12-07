@@ -57,6 +57,14 @@ public class HoaDon_Business {
         return phieuDao.timDuDieuKienLapHoaDon(tuKhoa.trim());
     }
 
+    public List<PhieuTiepNhanSuaChua> timGoiYPhieuDuDieuKienLapHoaDon(String tuKhoa) {
+        kiemTraQuyen();
+        if (tuKhoa == null || tuKhoa.isBlank()) return List.of();
+        String kw = tuKhoa.trim();
+        if (kw.length() > 150) throw new IllegalArgumentException("Từ khóa tìm kiếm tối đa 150 ký tự.");
+        return phieuDao.timGoiYPhieuDuDieuKienLapHoaDon(kw, 8);
+    }
+
     private <T> Map<String, Object> taoKetQuaPhanTrang(List<T> danhSach, int trangHopLe, int tongTrang,
                                                        int tongBanGhi, int pageSize) {
         Map<String, Object> result = new LinkedHashMap<>();
