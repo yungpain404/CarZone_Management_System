@@ -3,7 +3,7 @@
 > Đọc đầu phiên, cập nhật khi xong việc; giữ dưới 60 dòng. Mọi agent làm trên nhánh `refactor/three-tier`; chủ repo tự merge.
 
 ## Đã xong
-- **Gợi ý tìm kiếm phiếu chờ thanh toán (07/12/2026):** Ô tìm kiếm gợi ý tối đa 8 phiếu đủ điều kiện theo mã phiếu, biển số, tên khách hoặc số điện thoại; tìm chuỗi con nên nhập ba số cuối mã phiếu/SĐT vẫn ra kết quả. Chọn bằng chuột hoặc bàn phím để lọc danh sách.
+- **Gợi ý tìm kiếm phiếu chờ thanh toán (07/12/2026):** Ô tìm kiếm gợi ý tối đa 8 phiếu đủ điều kiện theo mã phiếu, biển số, tên khách hoặc số điện thoại; nhập ba số cuối vẫn khớp. Kỳ ngày mặc định để trống để gợi ý và tìm kiếm không bị giới hạn vào hôm nay; chọn kỳ/ngày thì áp dụng giới hạn ngày. Chọn gợi ý bằng chuột hoặc bàn phím.
 - **Bộ lọc tìm kiếm theo trạng thái (07/12/2026):** KTV lọc phiếu linh kiện chờ kỹ thuật/đang xử lý; TNV lọc tiến độ hoàn tiền và đổi mới; danh sách chờ thanh toán lọc phiếu chưa lập hóa đơn/đã lập chưa thanh toán. Lọc trạng thái có thể chạy không cần từ khóa và giữ nguyên kỳ ngày, phân trang.
 - **Gộp báo giá vào màn hình cập nhật phiếu (07/12/2026):** Dùng một khu vực theo trạng thái phiếu; khi nhập nội dung gửi khách tiêu đề là Báo giá, khi đang sửa tiêu đề là Cập nhật. Không hiển thị hai bộ thao tác cùng lúc; giữ riêng dữ liệu đề xuất và dữ liệu thực hiện. Maven compile đã thành công.
 - **Lý do nhanh khi lập phiếu đổi trả (06/12/2026):** Thêm các nút chọn nhanh cho lỗi/hư hỏng linh kiện, sai chủng loại, linh kiện thay thế không ổn định, dịch vụ chưa đạt và lỗi tái phát; cho phép chọn nhiều lý do, thêm vào nội dung đang nhập không xóa phần mô tả, vẫn hỗ trợ nhập tự do và giữ giới hạn 500 ký tự.

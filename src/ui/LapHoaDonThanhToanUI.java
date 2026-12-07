@@ -180,25 +180,30 @@ public class LapHoaDonThanhToanUI extends JPanel {
     }
 
     private JComboBox<String> taoChonKyNgay(DatePickerField tuNgay, DatePickerField denNgay) {
-        JComboBox<String> combo = new JComboBox<>(new String[]{"Hôm nay", "7 ngày gần nhất", "Tháng này", "Tùy chọn"});
+        JComboBox<String> combo = new JComboBox<>(new String[]{"-- Chưa chọn kỳ --", "Hôm nay", "7 ngày gần nhất", "Tháng này", "Tùy chọn"});
         combo.setFont(f(Font.PLAIN, 12));
         combo.setPreferredSize(new Dimension(150, 36));
         combo.addActionListener(e -> datKhoangNgay(combo.getSelectedIndex(), tuNgay, denNgay));
-        tuNgay.setOnDateChanged(() -> combo.setSelectedIndex(3));
-        denNgay.setOnDateChanged(() -> combo.setSelectedIndex(3));
+        tuNgay.setOnDateChanged(() -> combo.setSelectedIndex(4));
+        denNgay.setOnDateChanged(() -> combo.setSelectedIndex(4));
         combo.setSelectedIndex(0);
         return combo;
     }
 
     private void datKhoangNgay(int ky, DatePickerField tuNgay, DatePickerField denNgay) {
+        if (ky == 0) {
+            tuNgay.setDate(null);
+            denNgay.setDate(null);
+            return;
+        }
         Calendar tu = Calendar.getInstance();
         Calendar den = Calendar.getInstance();
-        if (ky == 1) {
+        if (ky == 2) {
             tu.add(Calendar.DAY_OF_YEAR, -6);
-        } else if (ky == 2) {
+        } else if (ky == 3) {
             tu.set(Calendar.DAY_OF_MONTH, 1);
         }
-        if (ky == 3) return;
+        if (ky == 4) return;
         tu.set(Calendar.HOUR_OF_DAY, 0);
         tu.set(Calendar.MINUTE, 0);
         tu.set(Calendar.SECOND, 0);
@@ -823,6 +828,9 @@ public class LapHoaDonThanhToanUI extends JPanel {
     private Date[] layKhoangNgay(DatePickerField tuNgayField, DatePickerField denNgayField) {
         Date tuNgay = docNgay(tuNgayField.getText());
         Date denNgay = docNgay(denNgayField.getText());
+        if (tuNgayField.getText().isEmpty() && denNgayField.getText().isEmpty()) {
+            return new Date[]{null, null};
+        }
         if (tuNgay == null || denNgay == null) {
             JOptionPane.showMessageDialog(this, "Vui lòng chọn đầy đủ ngày bắt đầu và ngày kết thúc.",
                     "Thiếu khoảng ngày", JOptionPane.WARNING_MESSAGE);
