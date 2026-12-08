@@ -61,6 +61,7 @@ public class SaoLuuPhucHoiUI extends JPanel {
     private final JLabel lblLastLog;
 
     private List<BanSaoLuuItem> danhSachHienTai = new ArrayList<>();
+    private long loadVersion = 0;
 
     public SaoLuuPhucHoiUI() {
         setLayout(new BorderLayout());
@@ -277,9 +278,9 @@ public class SaoLuuPhucHoiUI extends JPanel {
         btnLamMoi = new JButton("Làm mới", new RefreshIcon(C_DESC, 14));
         btnLamMoi.setIconTextGap(6);
         btnLamMoi.setFont(new Font("SansSerif", Font.PLAIN, 12));
-        btnLamMoi.setPreferredSize(new Dimension(105, 34));
+        btnLamMoi.setPreferredSize(new Dimension(118, 34));
         btnLamMoi.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-        btnLamMoi.addActionListener(e -> xoaDanhSachLichSu());
+        btnLamMoi.addActionListener(e -> taiDanhSachLichSu());
 
         btnPhucHoi = new JButton("Phục hồi từ bản sao lưu...", new RestoreIcon(C_DANGER, 15));
         btnPhucHoi.setIconTextGap(6);
@@ -387,7 +388,7 @@ public class SaoLuuPhucHoiUI extends JPanel {
         pageScroll.setHorizontalScrollBarPolicy(ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
         pageScroll.getVerticalScrollBar().setUnitIncrement(18);
         add(pageScroll, BorderLayout.CENTER);
-
+        taiDanhSachLichSu();
     }
 
     private JPanel taoScheduleRow(String badgeText, Color badgeBg, Color badgeFg, String scheduleText,
@@ -436,6 +437,7 @@ public class SaoLuuPhucHoiUI extends JPanel {
     }
 
     private void taiDanhSachLichSu() {
+        final long currentVersion = ++loadVersion;
         btnLamMoi.setEnabled(false);
         btnLamMoi.setText("Đang tải...");
 
@@ -447,6 +449,9 @@ public class SaoLuuPhucHoiUI extends JPanel {
 
             @Override
             protected void done() {
+                if (currentVersion != loadVersion) {
+                    return;
+                }
                 btnLamMoi.setEnabled(true);
                 btnLamMoi.setText("Làm mới");
                 try {
@@ -476,13 +481,13 @@ public class SaoLuuPhucHoiUI extends JPanel {
                     }
 
                     lblLastFull.setText("<html><font color='#64748B'>Gần nhất:</font> <font color='#1D4ED8'><b>"
-                            + (lastFull != null ? DATE_FMT.format(lastFull.thoiDiemTao()) : "Chưa có")
+                            + (lastFull != null && lastFull.thoiDiemTao() != null ? DATE_FMT.format(lastFull.thoiDiemTao()) : "Chưa có")
                             + "</b></font></html>");
                     lblLastDiff.setText("<html><font color='#64748B'>Gần nhất:</font> <font color='#D97706'><b>"
-                            + (lastDiff != null ? DATE_FMT.format(lastDiff.thoiDiemTao()) : "Chưa có")
+                            + (lastDiff != null && lastDiff.thoiDiemTao() != null ? DATE_FMT.format(lastDiff.thoiDiemTao()) : "Chưa có")
                             + "</b></font></html>");
                     lblLastLog.setText("<html><font color='#64748B'>Gần nhất:</font> <font color='#475569'><b>"
-                            + (lastLog != null ? DATE_FMT.format(lastLog.thoiDiemTao()) : "Chưa có")
+                            + (lastLog != null && lastLog.thoiDiemTao() != null ? DATE_FMT.format(lastLog.thoiDiemTao()) : "Chưa có")
                             + "</b></font></html>");
 
                     boolean schedulerRunning = controller.dangChayLichTuDong();
@@ -505,17 +510,17 @@ public class SaoLuuPhucHoiUI extends JPanel {
                     }
 
                 } catch (Exception ex) {
+                    Throwable cause = ex.getCause() != null ? ex.getCause() : ex;
+                    String msgErr = cause.getMessage() != null ? cause.getMessage() : "Không thể tải dữ liệu";
+                    lblLastFull.setText("<html><font color='#64748B'>Gần nhất:</font> <font color='#DC2626'>Không tải được</font></html>");
+                    lblLastDiff.setText("<html><font color='#64748B'>Gần nhất:</font> <font color='#DC2626'>Không tải được</font></html>");
+                    lblLastLog.setText("<html><font color='#64748B'>Gần nhất:</font> <font color='#DC2626'>Không tải được</font></html>");
                     JOptionPane.showMessageDialog(SaoLuuPhucHoiUI.this,
-                            "Không thể tải danh sách bản sao lưu: " + ex.getMessage(),
+                            "Không thể tải danh sách bản sao lưu: " + msgErr,
                             "Lỗi truy vấn", JOptionPane.ERROR_MESSAGE);
                 }
             }
         }.execute();
-    }
-
-    private void xoaDanhSachLichSu() {
-        danhSachHienTai = new ArrayList<>();
-        modelHistory.setRowCount(0);
     }
 
     private void xuLySaoLuuThuCong() {
@@ -556,7 +561,7 @@ public class SaoLuuPhucHoiUI extends JPanel {
                                         + "</b><br>"
                                         + "• Thời gian thực thi: <b>" + result.durationMs() + " ms</b></html>",
                                 "Thông báo thành công", JOptionPane.INFORMATION_MESSAGE);
-                        xoaDanhSachLichSu();
+                        taiDanhSachLichSu();
                     } else {
                         JOptionPane.showMessageDialog(SaoLuuPhucHoiUI.this,
                                 "Sao lưu thất bại: " + result.thongBaoLoi(),
@@ -799,7 +804,7 @@ public class SaoLuuPhucHoiUI extends JPanel {
                                         + "<font color='#16A34A'>Cơ sở dữ liệu đã sẵn sàng hoạt động trở lại.</font><br>"
                                         + "Khuyến nghị: Bạn có thể khởi động lại ứng dụng để làm mới toàn bộ bộ nhớ tạm.</html>",
                                 "Phục hồi thành công", JOptionPane.INFORMATION_MESSAGE);
-                        xoaDanhSachLichSu();
+                        taiDanhSachLichSu();
                     } else {
                         JOptionPane.showMessageDialog(SaoLuuPhucHoiUI.this,
                                 "Phục hồi thất bại: " + r.errorMessage(),

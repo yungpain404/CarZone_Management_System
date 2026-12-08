@@ -141,34 +141,34 @@ public class BackupService {
         long startTime = System.currentTimeMillis();
         String dbName = DatabaseConfig.layTenDatabase();
 
-        try (Connection checkCon = DbUtil.getRawConnection()) {
-            ThongTinBackupGanNhat info = layThongTinBackupGanNhatServer(checkCon, dbName, type);
-            if (info != null && info.hopLeTrongKhoang(type)) {
-                log.info(
-                        "[Multi-Client] Đã có máy trạm khác thực hiện backup {} lúc {} (cách đây {} phút) trên server. Bỏ qua để tránh bị đè dữ liệu.",
-                        type.getTenHienThi(), info.thoiDiem(), info.phutTruoc());
-                capNhatTimestampCucBo(type, info.thoiDiem().getTime());
-                return BackupResult.thanhCong(type, info.tenTep(), info.duongDan(), info.dungLuong(), 0);
-            }
-        } catch (Throwable t) {
-            log.warn("Không thể kiểm tra trạng thái sao lưu phân tán trước khóa: {}", t.getMessage());
-        }
-
         boolean localLockAcquired = false;
         try {
             if (type == BackupType.LOG) {
                 localLockAcquired = backupLock.tryLock(200, TimeUnit.MILLISECONDS);
                 if (!localLockAcquired) {
-                    log.warn("Bỏ qua mốc sao lưu Log [{}]: Máy cục bộ đang bận thực hiện Full/Diff.", dbName);
+                    log.warn("Bỏ qua mốc sao lưu Log [{}]: Đang có tác vụ sao lưu hoặc phục hồi khác.", dbName);
                     return BackupResult.thatBai(type, null, null, 0, "Bỏ qua do khóa cục bộ bận");
                 }
             } else {
-                localLockAcquired = backupLock.tryLock(10, TimeUnit.MINUTES);
+                localLockAcquired = backupLock.tryLock(30, TimeUnit.SECONDS);
                 if (!localLockAcquired) {
-                    String err = "Timeout 10 phút khi chờ khóa cục bộ sao lưu " + type.getTenHienThi();
-                    log.error(err);
+                    String err = "Hệ thống đang bận tác vụ sao lưu/phục hồi khác, vui lòng thử lại sau.";
+                    log.warn(err);
                     return BackupResult.thatBai(type, null, null, System.currentTimeMillis() - startTime, err);
                 }
+            }
+
+            try (Connection checkCon = DbUtil.getRawConnection()) {
+                ThongTinBackupGanNhat info = layThongTinBackupGanNhatServer(checkCon, dbName, type);
+                if (info != null && info.hopLeTrongKhoang(type)) {
+                    log.info(
+                            "[Multi-Client] Đã có máy trạm khác thực hiện backup {} lúc {} (cách đây {} phút) trên server. Bỏ qua để tránh bị đè dữ liệu.",
+                            type.getTenHienThi(), info.thoiDiem(), info.phutTruoc());
+                    capNhatTimestampCucBo(type, info.thoiDiem().getTime());
+                    return BackupResult.thanhCong(type, info.tenTep(), info.duongDan(), info.dungLuong(), 0);
+                }
+            } catch (Throwable t) {
+                log.warn("Không thể kiểm tra trạng thái sao lưu phân tán trước khóa: {}", t.getMessage());
             }
 
             try (Connection distCon = DbUtil.getRawConnection()) {
@@ -510,8 +510,9 @@ public class BackupService {
                 + "WHERE bs.database_name = ? AND bs.type IN ('D', 'I', 'L') "
                 + "ORDER BY bs.backup_finish_date DESC";
 
-        try (Connection con = DbUtil.getRawConnection();
+        try (Connection con = DbUtil.getMasterConnection();
                 PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setQueryTimeout(15);
             ps.setString(1, dbName);
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
@@ -539,6 +540,7 @@ public class BackupService {
             }
         } catch (Throwable t) {
             log.error("Lỗi truy vấn danh sách bản sao lưu: {}", t.getMessage(), t);
+            throw new RuntimeException(t.getMessage(), t);
         }
         return list;
     }
@@ -836,9 +838,10 @@ public class BackupService {
 
         boolean localLockAcquired = false;
         try {
-            localLockAcquired = backupLock.tryLock(15, TimeUnit.MINUTES);
+            localLockAcquired = backupLock.tryLock(15, TimeUnit.SECONDS);
             if (!localLockAcquired) {
-                return RestoreResult.thatBai(duongDanTepBak, 0, "Hệ thống đang bận thực hiện tác vụ khác.");
+                return RestoreResult.thatBai(duongDanTepBak, 0,
+                        "Hệ thống đang bận thực hiện tác vụ sao lưu khác. Vui lòng thử lại sau vài giây.");
             }
 
             try (Connection masterCon = DbUtil.getMasterConnection()) {
@@ -850,6 +853,7 @@ public class BackupService {
 
                 log.info("Đang chuyển CSDL [{}] sang SINGLE_USER để ngắt kết nối...", dbName);
                 try (Statement st = masterCon.createStatement()) {
+                    st.setQueryTimeout(120);
                     st.execute("ALTER DATABASE [" + dbName + "] SET SINGLE_USER WITH ROLLBACK IMMEDIATE");
                 }
 
@@ -877,8 +881,14 @@ public class BackupService {
 
                 log.info("Phục hồi thành công toàn bộ chuỗi! Chuyển CSDL [{}] về MULTI_USER...", dbName);
                 try (Statement st = masterCon.createStatement()) {
+                    st.setQueryTimeout(60);
                     st.execute("ALTER DATABASE [" + dbName + "] SET MULTI_USER");
                 }
+
+                lastFullBackupTime = layThoiDiemBackupGanNhatTuMsdb(masterCon, dbName, "D");
+                lastDiffBackupTime = layThoiDiemBackupGanNhatTuMsdb(masterCon, dbName, "I");
+                lastLogBackupTime = layThoiDiemBackupGanNhatTuMsdb(masterCon, dbName, "L");
+                DbUtil.resetOnlineCache();
 
                 long duration = System.currentTimeMillis() - start;
                 log.info("Phục hồi CSDL [{}] hoàn tất thành công trong {}ms với {} bước!", dbName, duration, steps.size());
@@ -890,6 +900,9 @@ public class BackupService {
 
                 try (Connection rescueCon = DbUtil.getMasterConnection();
                      Statement st = rescueCon.createStatement()) {
+                    st.setQueryTimeout(60);
+                    st.execute("IF EXISTS (SELECT 1 FROM sys.databases WHERE name = '" + dbName.replace("'", "''")
+                            + "' AND state_desc = 'RESTORING') RESTORE DATABASE [" + dbName + "] WITH RECOVERY;");
                     st.execute("ALTER DATABASE [" + dbName + "] SET MULTI_USER");
                 } catch (Throwable ignored) {}
 
